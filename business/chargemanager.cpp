@@ -58,7 +58,9 @@ void ChargeManager::stopCharging(int gunId, const QString &reason)
     state.chargeInfo.chargedAmount = energy * 1.5; // 假设每kWh 1.5元
 
     qDebug() << QString("Stop charging gun %1, reason: %2").arg(gunId).arg(reason);
+    qDebug() << QString("当前SOC: %1%, 是否达到充电完成条件? %2").arg(state.chargeInfo.currentSoc).arg(state.chargeInfo.currentSoc >= 100 ? "是" : "否");
     emit chargingStateChanged(gunId, false);
+    qDebug() << "发出充电完成信号";
     emit chargingCompleted(gunId, state.chargeInfo);
 }
 

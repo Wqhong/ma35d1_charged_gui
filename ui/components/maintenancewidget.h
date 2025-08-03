@@ -20,9 +20,6 @@ public:
     // 更新维护信息
     void updateMaintenanceInfo(const QString &info);
 
-    // 更新充电枪状态
-    void updateGunStatus(const QString &status);
-
     // 完成维护
     void finishMaintenance();
 
@@ -34,13 +31,11 @@ private:
     Ui::MaintenanceWidget *ui;
     QLabel *m_maintenanceInfoLabel;
     QLabel *m_gunIconLabel;
-    QLabel *m_gunStatusLabel;
     QVBoxLayout *m_mainLayout;
 
     // 创建UI元素
     void initUI();
     void createMaintenanceInfoArea();
-    void createGunStatusArea();
     void createActionButtons();
 
 private slots:

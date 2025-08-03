@@ -3,6 +3,8 @@
 
 #include "ui/components/basewidget.h"
 #include <QWidget>
+#include <QLabel>
+#include <QHBoxLayout>
 
 namespace Ui {
 class StartingStatusWidget;
@@ -19,13 +21,20 @@ public:
     // 更新启动进度
     void updateProgress(int progress);
 
+    // 更新二维码
+    void updateQrCode(const QString &qrCodeData);
+
 private:
     Ui::StartingStatusWidget *ui;
     QLabel *m_progressLabel;
     QLabel *m_statusMessageLabel;
+    QLabel *m_qrCodeLabel; // 二维码标签
 
     // 创建UI元素
     void initUI();
+
+    // 创建支付按钮
+    void createPaymentButton(QHBoxLayout *layout, const QString &text, const QString &iconPath);
 
 private slots:
     // 处理语言变更

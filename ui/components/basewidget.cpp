@@ -6,10 +6,10 @@
 
 BaseWidget::BaseWidget(QWidget *parent) :
     QWidget(parent),
-    ui(new Ui::BaseWidget),
     m_mainLayout(nullptr),
     m_gunIconLabel(nullptr),
-    m_gunStatusLabel(nullptr)
+    m_gunStatusLabel(nullptr),
+    ui(new Ui::BaseWidget)
 {
     // 不使用ui->setupUi(this)，因为我们要手动创建布局
 

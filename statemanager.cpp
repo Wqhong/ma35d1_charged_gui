@@ -14,6 +14,7 @@ StateManager::StateManager(QObject *parent)
     , m_mainWindow(nullptr)
     , m_currentStatus(MainWindow::Status::Standby)
     , m_chargeManager(nullptr)
+    , m_isChargingCompleted(false)
 {
 }
 
@@ -49,23 +50,24 @@ void StateManager::initialize(MainWindow *mainWindow)
     // 连接充电管理器信号
     if (m_chargeManager) {
         connect(m_chargeManager, &ChargeManager::chargingStateChanged,
-                this, [this](int gunId, bool isCharging) {
+            this, [this](int /*gunId*/, bool isCharging) {
                     if (isCharging) {
+                        m_isChargingCompleted = false; // 重置标志位
                         switchToState(MainWindow::Status::Charging);
                     } else {
-                        // 如果不是充电状态，检查是否已完成充电
-                        // 如果没有完成充电，则切换到待机状态
-                        switchToState(MainWindow::Status::Standby);
+                        // 如果不是充电状态，且充电未完成，则切换到待机状态
+                        if (!m_isChargingCompleted) {
+                            switchToState(MainWindow::Status::Standby);
+                        }
                     }
                 });
+        // 充电完成后设置标志位并切换到维护状态
         connect(m_chargeManager, &ChargeManager::chargingCompleted,
-                this, [this](int gunId, const ChargeManager::ChargeInfo &info) {
-                    switchToState(MainWindow::Status::Charged);
+                this, [this](int /*gunId*/, const ChargeManager::ChargeInfo &/*info*/) {
+                    m_isChargingCompleted = true;
+                    qDebug() << "充电完成信号已接收，准备切换到维护状态";
+                    switchToState(MainWindow::Status::Maintenance);
                 });
-        // 可以添加一个定时器来模拟维护请求，实际应用中应该由ChargeManager提供相应信号
-        QTimer::singleShot(300000, this, [this]() {
-            switchToState(MainWindow::Status::Maintenance);
-        });
     }
 
     // 设置初始状态
@@ -103,4 +105,11 @@ void StateManager::handleContinueCharging()
 {
     // 处理继续充电请求
     switchToState(MainWindow::Status::Charging);
+}
+
+void StateManager::testChargingCompleted()
+{
+    qDebug() << "手动触发充电完成测试";
+    m_isChargingCompleted = true;
+    switchToState(MainWindow::Status::Maintenance);
 }

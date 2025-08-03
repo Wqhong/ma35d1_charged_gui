@@ -1,28 +1,22 @@
 #include "ui/components/maintenancewidget.h"
 #include "ui_maintenancewidget.h"
 #include <QVBoxLayout>
-#include <QHBoxLayout>
 #include <QLabel>
-#include <QPushButton>
-#include <QPixmap>
 #include <QFrame>
-
-// 资源文件中应该包含这些图标
-const QString GUN_ICON = ":/images/gun_connected.svg";
+#include <QHBoxLayout>
+#include <QPushButton>
+#include <QDebug>
+#include <QPixmap>
 
 MaintenanceWidget::MaintenanceWidget(QWidget *parent)
     : BaseWidget(parent),
       ui(new Ui::MaintenanceWidget),
       m_maintenanceInfoLabel(nullptr),
       m_gunIconLabel(nullptr),
-      m_gunStatusLabel(nullptr)
+      m_mainLayout(nullptr)
 {
     // 不使用ui->setupUi(this)，因为我们要手动创建布局
     initUI();
-
-    // 初始状态
-    updateMaintenanceInfo(tr("设备正常，无需要维护的项目"));
-    updateGunStatus(tr("充电枪已连接"));
 
     // 连接语言变更信号
     connect(this, &BaseWidget::languageChanged, this, &MaintenanceWidget::onLanguageChanged);
@@ -35,88 +29,47 @@ MaintenanceWidget::~MaintenanceWidget()
 
 void MaintenanceWidget::initUI()
 {
+    // 设置背景颜色
+    setStyleSheet("background-color: #f8f8f8;");
+
     // 创建主布局
     m_mainLayout = new QVBoxLayout(this);
     m_mainLayout->setContentsMargins(20, 20, 20, 20);
     m_mainLayout->setSpacing(20);
 
     // 创建标题区域
-    QHBoxLayout *titleLayout = new QHBoxLayout();
-    QLabel *titleLabel = new QLabel(tr("维护状态"), this);
-    titleLabel->setStyleSheet("font-size: 24px; font-weight: bold;");
-    titleLayout->addWidget(titleLabel, 0, Qt::AlignCenter);
-    m_mainLayout->addLayout(titleLayout);
+    QWidget *titleArea = createTitleArea(tr("系统维护中"));
+    m_mainLayout->addWidget(titleArea);
 
-    // 创建充电枪状态区域
-    createGunStatusArea();
-    m_mainLayout->addWidget(m_gunIconLabel->parentWidget());
+    // 添加归还枪位提示到标题区域
+    QLabel *returnTipLabel = new QLabel(tr("请还枪归位，系统正在维护"), this);
+    returnTipLabel->setStyleSheet("font-size: 14px; color: #e74c3c; font-weight: bold;");
+
+    QHBoxLayout *titleLayout = qobject_cast<QHBoxLayout*>(titleArea->layout());
+    if (titleLayout) {
+        // 先移除占位符
+        QLayoutItem *stretchItem = titleLayout->takeAt(titleLayout->count() - 1);
+        delete stretchItem;
+
+        titleLayout->addWidget(returnTipLabel, 0, Qt::AlignCenter);
+        titleLayout->addStretch();
+    }
+
+    // 加载维护图标
+    if (m_gunIconLabel) {
+        loadIcon(m_gunIconLabel, "/root/arm-gui-demo/images/maintenance.svg", "qrc:/images/maintenance.svg", "维护图标");
+    } else {
+        qWarning() << "m_gunIconLabel is null in MaintenanceWidget";
+    }
 
     // 创建维护信息区域
     createMaintenanceInfoArea();
-    m_mainLayout->addWidget(m_maintenanceInfoLabel->parentWidget());
 
-    // 创建操作按钮区域
+    // 创建操作按钮
     createActionButtons();
-    m_mainLayout->addStretch();
-}
 
-void MaintenanceWidget::createGunStatusArea()
-{
-    QFrame *gunFrame = new QFrame(this);
-    gunFrame->setStyleSheet("QFrame { background-color: #f0f0f0; border-radius: 10px; }");
-    gunFrame->setFixedHeight(120);
-
-    QHBoxLayout *gunLayout = new QHBoxLayout(gunFrame);
-    gunLayout->setContentsMargins(20, 20, 20, 20);
-    gunLayout->setSpacing(20);
-
-    // 充电枪图标
-    m_gunIconLabel = new QLabel(this);
-    m_gunIconLabel->setFixedSize(80, 80);
-    QPixmap gunPixmap(GUN_ICON);
-    m_gunIconLabel->setPixmap(gunPixmap.scaled(m_gunIconLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
-    gunLayout->addWidget(m_gunIconLabel);
-
-    // 充电枪状态
-    m_gunStatusLabel = new QLabel(this);
-    m_gunStatusLabel->setStyleSheet("font-size: 18px;");
-    gunLayout->addWidget(m_gunStatusLabel, 0, Qt::AlignVCenter);
-}
-
-void MaintenanceWidget::createMaintenanceInfoArea()
-{
-    QFrame *infoFrame = new QFrame(this);
-    infoFrame->setStyleSheet("QFrame { background-color: #f0f0f0; border-radius: 10px; }");
-    infoFrame->setFixedHeight(200);
-
-    QVBoxLayout *infoLayout = new QVBoxLayout(infoFrame);
-    infoLayout->setContentsMargins(20, 20, 20, 20);
-
-    // 信息标题
-    QLabel *infoTitleLabel = new QLabel(tr("维护信息"), this);
-    infoTitleLabel->setStyleSheet("font-size: 20px; font-weight: bold;");
-    infoLayout->addWidget(infoTitleLabel, 0, Qt::AlignLeft);
-
-    // 维护信息内容
-    m_maintenanceInfoLabel = new QLabel(this);
-    m_maintenanceInfoLabel->setStyleSheet("font-size: 16px;");
-    m_maintenanceInfoLabel->setWordWrap(true);
-    m_maintenanceInfoLabel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    infoLayout->addWidget(m_maintenanceInfoLabel);
-}
-
-void MaintenanceWidget::createActionButtons()
-{
-    QHBoxLayout *buttonLayout = new QHBoxLayout();
-    buttonLayout->setSpacing(20);
-
-    // 完成维护按钮
-    QPushButton *finishButton = new QPushButton(tr("完成维护"), this);
-    finishButton->setStyleSheet("font-size: 18px; padding: 10px 20px;");
-    connect(finishButton, &QPushButton::clicked, this, &MaintenanceWidget::onFinishMaintenanceClicked);
-    buttonLayout->addWidget(finishButton, 0, Qt::AlignCenter);
-
-    m_mainLayout->addLayout(buttonLayout);
+    // 设置默认维护信息
+    updateMaintenanceInfo(tr("系统正在进行例行维护，请稍候..."));
 }
 
 void MaintenanceWidget::updateMaintenanceInfo(const QString &info)
@@ -126,16 +79,58 @@ void MaintenanceWidget::updateMaintenanceInfo(const QString &info)
     }
 }
 
-void MaintenanceWidget::updateGunStatus(const QString &status)
-{
-    if (m_gunStatusLabel) {
-        m_gunStatusLabel->setText(status);
-    }
-}
-
 void MaintenanceWidget::finishMaintenance()
 {
     emit maintenanceCompleted();
+}
+
+void MaintenanceWidget::createMaintenanceInfoArea()
+{
+    QWidget *infoWidget = new QWidget(this);
+    infoWidget->setStyleSheet("background-color: #ffffff; border-radius: 10px; padding: 40px; margin: 20px;");
+
+    QVBoxLayout *layout = new QVBoxLayout(infoWidget);
+    layout->setAlignment(Qt::AlignCenter);
+    layout->setSpacing(30);
+
+    // 维护图标
+    QLabel *iconLabel = new QLabel(this);
+    loadIcon(iconLabel, "/root/arm-gui-demo/images/maintenance.svg", "qrc:/images/maintenance.svg", "维护图标");
+    iconLabel->setAlignment(Qt::AlignCenter);
+    layout->addWidget(iconLabel);
+
+    // 维护信息标签
+    m_maintenanceInfoLabel = new QLabel(this);
+    m_maintenanceInfoLabel->setStyleSheet(
+        "font-size: 24px; "
+        "font-weight: bold; "
+        "color: #e74c3c; "
+        "text-align: center; "
+    );
+    m_maintenanceInfoLabel->setAlignment(Qt::AlignCenter);
+    m_maintenanceInfoLabel->setWordWrap(true);
+    layout->addWidget(m_maintenanceInfoLabel);
+
+    m_mainLayout->addWidget(infoWidget, 1, Qt::AlignCenter);
+}
+
+void MaintenanceWidget::createActionButtons()
+{
+    QHBoxLayout *buttonLayout = new QHBoxLayout();
+    buttonLayout->setSpacing(40);
+    buttonLayout->setAlignment(Qt::AlignCenter);
+    m_mainLayout->addLayout(buttonLayout);
+
+    // 完成维护按钮
+    QPushButton *finishButton = new QPushButton(tr("完成维护"));
+    finishButton->setFixedSize(200, 60);
+    finishButton->setStyleSheet(
+        "QPushButton { background-color: #4caf50; color: white; font-size: 18px; font-weight: bold; border-radius: 10px; }"
+        "QPushButton:hover { background-color: #45a049; }"
+        "QPushButton:pressed { background-color: #3d8b40; }"
+    );
+    buttonLayout->addWidget(finishButton);
+    connect(finishButton, &QPushButton::clicked, this, &MaintenanceWidget::onFinishMaintenanceClicked);
 }
 
 void MaintenanceWidget::onFinishMaintenanceClicked()
@@ -145,33 +140,16 @@ void MaintenanceWidget::onFinishMaintenanceClicked()
 
 void MaintenanceWidget::onLanguageChanged()
 {
-    // 更新标题
-    QLayoutItem *titleItem = layout()->itemAt(0);
-    if (titleItem && titleItem->layout()) {
-        QLabel *titleLabel = qobject_cast<QLabel*>(titleItem->layout()->itemAt(0)->widget());
-        if (titleLabel) {
-            titleLabel->setText(tr("维护状态"));
-        }
-    }
-
-    // 更新维护信息标题
-    QLayoutItem *infoItem = layout()->itemAt(2);
-    if (infoItem && infoItem->widget()) {
-        QFrame *infoFrame = qobject_cast<QFrame*>(infoItem->widget());
-        if (infoFrame && infoFrame->layout()) {
-            QLabel *infoTitleLabel = qobject_cast<QLabel*>(infoFrame->layout()->itemAt(0)->widget());
-            if (infoTitleLabel) {
-                infoTitleLabel->setText(tr("维护信息"));
-            }
-        }
+    // 更新维护信息
+    if (m_maintenanceInfoLabel) {
+        m_maintenanceInfoLabel->setText(tr("系统正在进行例行维护，请稍候..."));
     }
 
     // 更新按钮文本
-    QLayoutItem *buttonItem = layout()->itemAt(3);
-    if (buttonItem && buttonItem->layout()) {
-        QPushButton *finishButton = qobject_cast<QPushButton*>(buttonItem->layout()->itemAt(0)->widget());
-        if (finishButton) {
-            finishButton->setText(tr("完成维护"));
+    QList<QPushButton *> buttons = findChildren<QPushButton *>();
+    for (QPushButton *button : buttons) {
+        if (button->text() == tr("完成维护")) {
+            button->setText(tr("完成维护"));
         }
     }
 }

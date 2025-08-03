@@ -266,7 +266,7 @@ void ChargedStatusWidget::onReturnToStandbyClicked()
 
 void ChargedStatusWidget::mousePressEvent(QMouseEvent *event)
 {
-    // 鼠标点击任何位置返回待机状态
-    emit returnToStandbyRequested();
+    // 注释掉鼠标点击返回待机状态的功能，避免重复跳转
+    // emit returnToStandbyRequested();
     QWidget::mousePressEvent(event);
 }

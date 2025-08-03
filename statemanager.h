@@ -29,6 +29,9 @@ public:
     // 获取当前状态
     MainWindow::Status currentState() const;
 
+    // 测试方法：手动触发充电完成
+    void testChargingCompleted();
+
 private slots:
     // 处理从状态窗口发出的信号
     void handleReturnToStandby();
@@ -49,6 +52,9 @@ private:
 
     // 充电管理器指针
     ChargeManager *m_chargeManager;
+
+    // 跟踪充电是否已完成
+    bool m_isChargingCompleted;
 };
 
 #endif // STATEMANAGER_H

@@ -8,6 +8,7 @@
 #include "business/chargemanager.h"
 #include <QApplication>
 #include <QStyleFactory>
+#include <QKeyEvent>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -91,31 +92,23 @@ MainWindow::~MainWindow()
 
 bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 {
-    if (watched == this && event->type() == QEvent::MouseButtonPress) {
-        // 鼠标点击时切换状态，用于测试
-        if (m_stateManager) {
-            MainWindow::Status currentStatus = m_stateManager->currentState();
-            switch (currentStatus) {
-            case Status::Standby:
-                m_stateManager->switchToState(Status::Starting);
-                break;
-            case Status::Starting:
-                m_stateManager->switchToState(Status::Charging);
-                break;
-            case Status::Charging:
-                m_stateManager->switchToState(Status::Charged);
-                break;
-            case Status::Charged:
-                m_stateManager->switchToState(Status::Maintenance);
-                break;
-            case Status::Maintenance:
-                m_stateManager->switchToState(Status::Standby);
-                break;
-            default:
-                break;
-            }
-        }
+    // 测试用：点击窗口任意位置切换状态
+    if (watched == this && event->type() == QEvent::MouseButtonPress)
+    {
+        static int state = 0;
+        state = (state + 1) % 5; // 增加到5个状态
+        m_stateManager->switchToState(static_cast<MainWindow::Status>(state));
         return true;
+    }
+    // 测试用：按下Ctrl+T触发充电完成测试
+    else if (event->type() == QEvent::KeyPress)
+    {
+        QKeyEvent *keyEvent = static_cast<QKeyEvent*>(event);
+        if (keyEvent->modifiers() == Qt::ControlModifier && keyEvent->key() == Qt::Key_T)
+        {
+            m_stateManager->testChargingCompleted();
+            return true;
+        }
     }
     return QMainWindow::eventFilter(watched, event);
 }
