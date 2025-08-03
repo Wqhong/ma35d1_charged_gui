@@ -1,0 +1,33 @@
+# Qt generated files
+Makefile
+Makefile.*
+*.pro.user
+*.pro.user.*
+*.qmake.stash
+*.moc
+moc_*.cpp
+qrc_*.cpp
+ui_*.h
+
+# Compiled files
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.a
+*.lib
+
+# Build directory
+build/
+
+# IDE specific files
+.idea/
+.vscode/
+*.suo
+*.ntvs*.
+*.njsproj
+*.sln
+*.swp
+*.swo
+*~
