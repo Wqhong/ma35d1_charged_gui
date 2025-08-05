@@ -41,32 +41,45 @@ check_local_toolchain() {
     return 0
 }
 
-# 检查ARM交叉编译工具链
+# 检查ARM交叉编译工具链 (aarch64)
 check_arm_toolchain() {
     echo "\n===== ARM交叉编译工具链检查 ====="
     # 检查ARM GCC
-    if command -v arm-linux-gnueabi-gcc &> /dev/null
+    if command -v aarch64-linux-gnu-gcc &> /dev/null
     then
-        echo "ARM GCC 版本: $(arm-linux-gnueabi-gcc --version | head -n 1)"
+        echo "ARM GCC 版本: $(aarch64-linux-gnu-gcc --version | head -n 1)"
     else
-        echo "错误: 未找到 arm-linux-gnueabi-gcc，请安装ARM交叉编译工具链"
-        echo "建议: sudo apt-get install gcc-arm-linux-gnueabi"
+        echo "错误: 未找到 aarch64-linux-gnu-gcc，请安装ARM交叉编译工具链"
+        echo "建议: sudo apt-get install gcc-aarch64-linux-gnu"
         return 1
     fi
 
     # 检查其他ARM工具
     for tool in g++ ar strip
     do
-        if command -v arm-linux-gnueabi-$tool &> /dev/null
+        if command -v aarch64-linux-gnu-$tool &> /dev/null
         then
             echo "ARM $tool 已找到"
         else
-            echo "警告: 未找到 arm-linux-gnueabi-$tool"
+            echo "警告: 未找到 aarch64-linux-gnu-$tool"
         fi
     done
 
+    # 检查Qt交叉编译库
+    echo "\n===== Qt交叉编译库检查 ====="
+    if [ -d "/usr/aarch64-linux-gnu/include/qt6" ]; then
+        echo "Qt交叉编译库已找到"
+    else
+        echo "警告: 未找到Qt交叉编译库，这将导致链接失败"
+        echo "建议: 安装Qt交叉编译库或从源码交叉编译Qt"
+        echo "方法1: sudo apt-get install qt6-base-dev:arm64"
+        echo "方法2: 从Qt官网下载源码并交叉编译"
+    fi
+
     # 开发板信息
     echo "\n===== 开发板信息 ====="
+    echo "已检测到开发板架构: aarch64"
+    echo "内核版本: Linux buildroot 5.10.140"
     echo "提示: 若能通过SSH连接开发板，可运行以下命令获取内核信息:"
     echo "ssh user@board_ip 'uname -a && cat /proc/version'"
 
@@ -76,16 +89,35 @@ check_arm_toolchain() {
 # 配置本地构建
 configure_local() {
     echo "切换到本地构建配置"
-    qmake BUILD_TYPE=local
-    echo "配置完成，请运行 'make clean && make' 进行编译"
+    # 设置环境变量
+    export BUILD_TYPE=local
+    # 写入配置文件以便持久化
+    echo "BUILD_TYPE=local" > .build_config
+    # 创建构建目录
+    mkdir -p build/local
+    # 调用qmake，指定Makefile输出到构建目录
+    qmake BUILD_TYPE=local -o build/local/Makefile
+    echo "配置完成，请运行 'cd build/local && make clean && make' 进行编译"
 }
 
 # 配置ARM交叉编译
 configure_arm() {
     echo "切换到ARM交叉编译配置"
-    qmake BUILD_TYPE=arm
-    echo "配置完成，请运行 'make clean && make' 进行编译"
+    # 设置环境变量
+    export BUILD_TYPE=arm
+    # 写入配置文件以便持久化
+    echo "BUILD_TYPE=arm" > .build_config
+    # 创建构建目录
+    mkdir -p build/arm
+    # 调用qmake，指定Makefile输出到构建目录
+    qmake BUILD_TYPE=arm -o build/arm/Makefile
+    echo "配置完成，请运行 'cd build/arm && make clean && make' 进行编译"
 }
+
+# 加载保存的构建配置（如果存在）
+if [ -f .build_config ]; then
+    source .build_config
+fi
 
 # 根据命令行参数执行操作
 if [ $# -eq 0 ]; then

@@ -3,11 +3,6 @@ Makefile
 Makefile.*
 *.pro.user
 *.pro.user.*
-*.qmake.stash
-*.moc
-moc_*.cpp
-qrc_*.cpp
-ui_*.h
 
 # Compiled files
 *.o
@@ -18,8 +13,22 @@ ui_*.h
 *.a
 *.lib
 
-# Build directory
+# Build directory and intermediate files
 build/
+# Intermediate files directory (explicit rule)
+build/intermediate/
+# Legacy intermediate directories (to be removed)
+
+# qmake temporary files
+.qmake.stash
+# Build output directories
+bin/
+
+moc/
+obj/
+rcc/
+ui/arm/
+ui/local/
 
 # IDE specific files
 .idea/

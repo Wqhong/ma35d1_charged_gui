@@ -1,0 +1,9 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+  <qresource>
+    <file>../images/gun_unused.svg</file>
+    <file>../images/gun_connected.svg</file>
+    <file>../images/car_charging.svg</file>
+    <file>../images/car_charged.svg</file>
+  </qresource>
+</RCC>

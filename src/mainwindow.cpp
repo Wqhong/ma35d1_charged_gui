@@ -1,0 +1,225 @@
+#include "mainwindow.h"
+#include "ui/components/standbystatuswidget.h"
+#include "ui/components/startingstatuswidget.h"
+#include "ui/components/chargingstatuswidget.h"
+#include "ui/components/chargedstatuswidget.h"
+#include "ui/components/maintenancewidget.h"
+#include "statemanager.h"
+#include "business/chargemanager.h"
+#include <QApplication>
+#include <QStyleFactory>
+#include <QKeyEvent>
+
+MainWindow::MainWindow(QWidget *parent)
+    : QMainWindow(parent)
+    , m_topBar(nullptr)
+    , m_logoLabel(nullptr)
+    , m_timeLabel(nullptr)
+    , m_languageButton(nullptr)
+    , m_helpButton(nullptr)
+    , m_settingsButton(nullptr)
+    , m_networkButton(nullptr)
+    , m_gunSelection(nullptr)
+    , m_gunAButton(nullptr)
+    , m_gunBButton(nullptr)
+    , m_mainContent(nullptr)
+    , m_standbyWidget(nullptr)
+    , m_startingWidget(nullptr)
+    , m_chargingWidget(nullptr)
+    , m_chargedWidget(nullptr)
+    , m_maintenanceWidget(nullptr)
+    , m_timeTimer(nullptr)
+    , m_stateManager(nullptr)
+    , m_chargeManager(nullptr)
+{
+    // 设置窗口标题
+    setWindowTitle(tr("Arm Charger GUI"));
+
+    // 设置窗口大小
+    resize(800, 480);
+
+    // 创建中心部件
+    QWidget *centralWidget = new QWidget(this);
+    setCentralWidget(centralWidget);
+
+    // 创建主布局
+    QVBoxLayout *mainLayout = new QVBoxLayout(centralWidget);
+    mainLayout->setContentsMargins(0, 0, 0, 0);
+    mainLayout->setSpacing(0);
+
+    // 创建顶部状态栏
+    createTopBar();
+    mainLayout->addWidget(m_topBar);
+
+    // 创建充电枪选择区域和主内容区域的水平布局
+    QHBoxLayout *bottomLayout = new QHBoxLayout();
+    bottomLayout->setContentsMargins(0, 0, 0, 0);
+    bottomLayout->setSpacing(0);
+    mainLayout->addLayout(bottomLayout);
+
+    // 创建充电枪选择区域
+    createGunSelection();
+    bottomLayout->addWidget(m_gunSelection);
+
+    // 创建主内容区域
+    createMainContent();
+    bottomLayout->addWidget(m_mainContent, 1);
+
+    // 初始化定时器更新时间
+    m_timeTimer = new QTimer(this);
+    connect(m_timeTimer, &QTimer::timeout, this, &MainWindow::updateTime);
+    m_timeTimer->start(1000); // 每秒更新一次
+    updateTime(); // 立即更新一次
+
+    // 安装事件过滤器，用于检测鼠标点击
+    installEventFilter(this);
+
+    // 初始化充电管理器
+    m_chargeManager = new ChargeManager(this);
+
+    // 初始化状态管理器
+    m_stateManager = new StateManager(this);
+    m_stateManager->initialize(this);
+}
+
+MainWindow::~MainWindow()
+{
+    // 清理资源
+    delete m_timeTimer;
+}
+
+
+
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    // 测试用：点击窗口任意位置切换状态
+    if (watched == this && event->type() == QEvent::MouseButtonPress)
+    {
+        static int state = 0;
+        state = (state + 1) % 5; // 增加到5个状态
+        m_stateManager->switchToState(static_cast<MainWindow::Status>(state));
+        return true;
+    }
+    // 测试用：按下Ctrl+T触发充电完成测试
+    else if (event->type() == QEvent::KeyPress)
+    {
+        QKeyEvent *keyEvent = static_cast<QKeyEvent*>(event);
+        if (keyEvent->modifiers() == Qt::ControlModifier && keyEvent->key() == Qt::Key_T)
+        {
+            m_stateManager->testChargingCompleted();
+            return true;
+        }
+    }
+    return QMainWindow::eventFilter(watched, event);
+}
+
+void MainWindow::updateTime()
+{
+    QDateTime currentTime = QDateTime::currentDateTime();
+    m_timeLabel->setText(currentTime.toString("yyyy/MM/dd HH:mm:ss"));
+}
+
+void MainWindow::createTopBar()
+{
+    m_topBar = new QWidget(this);
+    m_topBar->setFixedHeight(40);
+    m_topBar->setStyleSheet("background-color: #f0f0f0;");
+
+    QHBoxLayout *layout = new QHBoxLayout(m_topBar);
+    layout->setContentsMargins(10, 0, 10, 0);
+
+    // LOGO
+    m_logoLabel = new QLabel(tr("LOGO"));
+    m_logoLabel->setStyleSheet("font-weight: bold; font-size: 16px;");
+    layout->addWidget(m_logoLabel);
+
+    // 占位符
+    layout->addStretch();
+
+    // 语言按钮
+    m_languageButton = new QPushButton(tr("语言"));
+    m_languageButton->setFixedSize(60, 30);
+    layout->addWidget(m_languageButton);
+
+    // 帮助按钮
+    m_helpButton = new QPushButton(tr("?"));
+    m_helpButton->setFixedSize(30, 30);
+    layout->addWidget(m_helpButton);
+
+    // 设置按钮
+    m_settingsButton = new QPushButton(tr("设置"));
+    m_settingsButton->setFixedSize(60, 30);
+    layout->addWidget(m_settingsButton);
+
+    // 网络按钮
+    m_networkButton = new QPushButton(tr("网络"));
+    m_networkButton->setFixedSize(60, 30);
+    layout->addWidget(m_networkButton);
+
+    // 时间显示
+    m_timeLabel = new QLabel();
+    m_timeLabel->setStyleSheet("font-size: 14px;");
+    layout->addWidget(m_timeLabel);
+}
+
+void MainWindow::createGunSelection()
+{
+    m_gunSelection = new QWidget(this);
+    m_gunSelection->setFixedWidth(120);
+    m_gunSelection->setStyleSheet("background-color: #e0e0e0;");
+
+    QVBoxLayout *layout = new QVBoxLayout(m_gunSelection);
+    layout->setContentsMargins(10, 20, 10, 10);
+    layout->setSpacing(20);
+
+    // 充电枪A按钮
+    m_gunAButton = new QPushButton();
+    m_gunAButton->setFixedSize(100, 100);
+    m_gunAButton->setStyleSheet(
+        "QPushButton { background-color: #4CAF50; border-radius: 10px; color: white; font-weight: bold; }"
+        "QPushButton:hover { background-color: #45a049; }"
+    );
+    m_gunAButton->setText(tr("A枪\n空闲"));
+    layout->addWidget(m_gunAButton);
+
+    // 充电枪B按钮
+    m_gunBButton = new QPushButton();
+    m_gunBButton->setFixedSize(100, 100);
+    m_gunBButton->setStyleSheet(
+        "QPushButton { background-color: #f44336; border-radius: 10px; color: white; font-weight: bold; }"
+        "QPushButton:hover { background-color: #d32f2f; }"
+    );
+    m_gunBButton->setText(tr("B枪\n离线"));
+    layout->addWidget(m_gunBButton);
+
+    // 占位符
+    layout->addStretch();
+}
+
+void MainWindow::createMainContent()
+{
+    m_mainContent = new QWidget(this);
+    m_mainContent->setObjectName("m_mainContent");
+    m_mainContent->setStyleSheet("background-color: #f8f8f8;");
+
+    QStackedLayout *layout = new QStackedLayout(m_mainContent);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    // 创建各个状态窗口
+    m_standbyWidget = new StandbyStatusWidget(m_mainContent);
+    m_startingWidget = new StartingStatusWidget(m_mainContent);
+    m_chargingWidget = new ChargingStatusWidget(m_mainContent);
+    m_chargedWidget = new ChargedStatusWidget(m_mainContent);
+    m_maintenanceWidget = new MaintenanceWidget(m_mainContent);
+
+    // 添加到布局
+    layout->addWidget(m_standbyWidget);
+    layout->addWidget(m_startingWidget);
+    layout->addWidget(m_chargingWidget);
+    layout->addWidget(m_chargedWidget);
+    layout->addWidget(m_maintenanceWidget);
+
+    // 默认显示待机窗口
+    layout->setCurrentWidget(m_standbyWidget);
+}

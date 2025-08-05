@@ -1,0 +1,93 @@
+#ifndef MAINWINDOW_H
+#define MAINWINDOW_H
+
+#include <QMainWindow>
+#include <QWidget>
+#include <QHBoxLayout>
+#include <QVBoxLayout>
+#include <QStackedLayout>
+#include <QLabel>
+#include <QPushButton>
+#include <QTimer>
+#include <QDateTime>
+#include <QEvent>
+
+#include "ui/components/standbystatuswidget.h"
+#include "ui/components/startingstatuswidget.h"
+#include "ui/components/chargingstatuswidget.h"
+#include "ui/components/chargedstatuswidget.h"
+#include "ui/components/maintenancewidget.h"
+#include "business/chargemanager.h"
+
+// 向前声明状态管理器类
+class StateManager;
+
+class MainWindow : public QMainWindow
+{
+    Q_OBJECT
+
+public:
+    enum class Status {
+        Standby,
+        Starting,
+        Charging,
+        Charged,
+        Maintenance
+    };
+
+    MainWindow(QWidget *parent = nullptr);
+    ~MainWindow();
+
+    // 处理鼠标点击事件，用于测试状态切换
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+private slots:
+    // 更新时间显示
+    void updateTime();
+
+private:
+    // 创建顶部状态栏
+    void createTopBar();
+
+    // 创建充电枪选择区域
+    void createGunSelection();
+
+    // 创建主内容区域
+    void createMainContent();
+
+    // 顶部状态栏组件
+    QWidget *m_topBar;
+    QLabel *m_logoLabel;
+    QLabel *m_timeLabel;
+    QPushButton *m_languageButton;
+    QPushButton *m_helpButton;
+    QPushButton *m_settingsButton;
+    QPushButton *m_networkButton;
+
+    // 充电枪选择组件
+    QWidget *m_gunSelection;
+    QPushButton *m_gunAButton;
+    QPushButton *m_gunBButton;
+
+    // 主内容区域组件
+    QWidget *m_mainContent;
+    StandbyStatusWidget *m_standbyWidget;
+    StartingStatusWidget *m_startingWidget;
+    ChargingStatusWidget *m_chargingWidget;
+    ChargedStatusWidget *m_chargedWidget;
+    MaintenanceWidget *m_maintenanceWidget;
+
+    // 定时器用于更新时间
+    QTimer *m_timeTimer;
+
+    // 状态管理器
+    StateManager *m_stateManager;
+
+    // 充电管理器
+    ChargeManager *m_chargeManager;
+
+    // 供状态管理器访问的接口
+    friend class StateManager;
+};
+
+#endif // MAINWINDOW_H
