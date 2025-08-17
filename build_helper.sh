@@ -13,8 +13,8 @@ NC='\033[0m' # 无颜色
 SDK_PATH="/opt/aarch64-nuvoton-linux-gnu_sdk-buildroot"
 SYSROOT="${SDK_PATH}/aarch64-nuvoton-linux-gnu/sysroot"
 CROSS_COMPILE="aarch64-nuvoton-linux-gnu-"
-QT_LIB_DIR="${SYSROOT}/usr/lib"
-QT_INCLUDE_DIR="${SYSROOT}/usr/include/qt5"
+QT_LIB_DIR_ARM="${SYSROOT}/usr/lib"
+QT_INCLUDE_DIR_ARM="${SYSROOT}/usr/include/qt5"
 # 本地Qt配置
 LOCAL_QT_PATH="/opt/Qt5.12.8/5.12.8/gcc_64"
 
@@ -37,9 +37,16 @@ show_help() {
     echo -e "   $0 ${GREEN}build${NC}     # 执行当前配置的构建"
 }
 
+# 通用工具链检查函数
+check_common_tools() {
+    local build_type=$1
+    echo -e "${BLUE}\n===== ${build_type}构建工具链检查 =====${NC}"
+}
+
 # 检查本地构建工具链
 check_local_toolchain() {
-    echo -e "${BLUE}\n===== 本地构建工具链检查 =====${NC}"
+    check_common_tools "本地"
+
     # 检查本地GCC
     if command -v gcc &> /dev/null
     then
@@ -63,7 +70,8 @@ check_local_toolchain() {
 
 # 检查ARM交叉编译工具链 (aarch64)
 check_arm_toolchain() {
-    echo -e "${BLUE}\n===== ARM交叉编译工具链检查 =====${NC}"
+    check_common_tools "ARM交叉编译"
+
     # 检查ARM GCC
     if command -v ${CROSS_COMPILE}gcc &> /dev/null
     then
@@ -84,9 +92,9 @@ check_arm_toolchain() {
     fi
 
     # 检查Qt库是否存在
-    if [ -f "${QT_LIB_DIR}/libQt5Widgets.so" ]
+    if [ -f "${QT_LIB_DIR_ARM}/libQt5Widgets.so" ]
     then
-        echo -e "${GREEN}Qt5Widgets库已找到:${NC} ${QT_LIB_DIR}/libQt5Widgets.so"
+        echo -e "${GREEN}Qt5Widgets库已找到:${NC} ${QT_LIB_DIR_ARM}/libQt5Widgets.so"
     else
         echo -e "${YELLOW}警告: 未找到Qt5Widgets库，这将导致链接失败${NC}"
     fi
@@ -107,94 +115,89 @@ check_arm_toolchain() {
     echo -e "${GREEN}已检测到开发板架构:${NC} ${ARCH}"
     echo -e "${GREEN}交叉编译前缀:${NC} ${CROSS_COMPILE}"
     echo -e "${GREEN}工具链 Sysroot:${NC} ${SYSROOT}"
-    echo -e "${GREEN}Qt 库路径:${NC} ${QT_LIB_DIR}"
+    echo -e "${GREEN}Qt 库路径:${NC} ${QT_LIB_DIR_ARM}"
 
     return 0
 }
 
-# 配置本地构建
-configure_local() {
-    echo -e "${BLUE}切换到本地构建配置${NC}"
-    # 清除ARM交叉编译环境变量
+# 通用配置函数
+configure_build() {
+    local build_type=$1
+    echo -e "${BLUE}切换到${build_type}构建配置${NC}"
+
+    # 清除之前的环境变量
     unset ARCH
     unset CROSS_COMPILE
     unset SYSROOT
+    unset LDFLAGS
+    unset CFLAGS
+    unset CXXFLAGS
+
     # 恢复系统默认PATH
     export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"
-    # 添加本地Qt路径到PATH
-    if [ -d "${LOCAL_QT_PATH}/bin" ];
-    then
-        export PATH="${LOCAL_QT_PATH}/bin:${PATH}"
-        # 添加本地Qt库路径到LD_LIBRARY_PATH
-        export LD_LIBRARY_PATH="${LOCAL_QT_PATH}/lib:${LD_LIBRARY_PATH}"
-        echo -e "${GREEN}已添加本地Qt路径到PATH: ${LOCAL_QT_PATH}/bin${NC}"
-        echo -e "${GREEN}已添加本地Qt库路径到LD_LIBRARY_PATH: ${LOCAL_QT_PATH}/lib${NC}"
-    else
-        echo -e "${YELLOW}警告: 未找到本地Qt路径 ${LOCAL_QT_PATH}/bin${NC}"
-    fi
 
-    # 设置环境变量
-    export BUILD_TYPE=local
-    # 写入配置文件以便持久化
-    echo "BUILD_TYPE=local" > .build_config
+    # 设置环境变量和路径
+    export BUILD_TYPE=${build_type}
+    echo "BUILD_TYPE=${build_type}" > .build_config
+
     # 创建构建目录
-    mkdir -p build/local
-    # 调用qmake，指定Makefile输出到构建目录
-    if command -v qmake &> /dev/null
-    then
-        echo -e "${GREEN}找到qmake: $(which qmake)${NC}"
-        qmake BUILD_TYPE=local \
-            QMAKE_INCDIR_QT=${LOCAL_QT_PATH}/include \
-            QMAKE_LIBDIR_QT=${LOCAL_QT_PATH}/lib \
-            QMAKE_LFLAGS="-L${LOCAL_QT_PATH}/lib" \
-            -o build/local/Makefile
-        echo -e "${GREEN}配置完成，请运行 '$0 build' 进行编译${NC}"
+    BUILD_DIR="build/${build_type}"
+    mkdir -p ${BUILD_DIR}
+
+    # 根据构建类型设置特定参数
+    if [ "${build_type}" = "local" ]; then
+        # 本地构建配置
+        if [ -d "${LOCAL_QT_PATH}/bin" ]; then
+            export PATH="${LOCAL_QT_PATH}/bin:${PATH}"
+            export LD_LIBRARY_PATH="${LOCAL_QT_PATH}/lib:${LD_LIBRARY_PATH}"
+            echo -e "${GREEN}已添加本地Qt路径到PATH: ${LOCAL_QT_PATH}/bin${NC}"
+            echo -e "${GREEN}已添加本地Qt库路径到LD_LIBRARY_PATH: ${LOCAL_QT_PATH}/lib${NC}"
+        else
+            echo -e "${YELLOW}警告: 未找到本地Qt路径 ${LOCAL_QT_PATH}/bin${NC}"
+        fi
+
+        # 调用qmake
+        if command -v qmake &> /dev/null; then
+            echo -e "${GREEN}找到qmake: $(which qmake)${NC}"
+            qmake BUILD_TYPE=local \
+                QMAKE_INCDIR_QT=${LOCAL_QT_PATH}/include \
+                QMAKE_LIBDIR_QT=${LOCAL_QT_PATH}/lib \
+                QMAKE_LFLAGS="-L${LOCAL_QT_PATH}/lib" \
+                -o ${BUILD_DIR}/Makefile
+            echo -e "${GREEN}配置完成，请运行 '$0 build' 进行编译${NC}"
+        else
+            echo -e "${RED}错误: 未找到 qmake，无法生成Makefile${NC}"
+            echo -e "${YELLOW}建议: 确认本地Qt安装是否正确${NC}"
+            return 1
+        fi
     else
-        echo -e "${RED}错误: 未找到 qmake，无法生成Makefile${NC}"
-        echo -e "${YELLOW}建议: 确认本地Qt安装是否正确${NC}"
-        return 1
-    fi
-}
+        # ARM构建配置
+        export SYSROOT
+        export ARCH=arm64
+        export CROSS_COMPILE
+        export PATH="${SDK_PATH}/bin:${SDK_PATH}/aarch64-nuvoton-linux-gnu/bin:${PATH}"
 
-# 配置ARM交叉编译
-configure_arm() {
-    echo -e "${BLUE}切换到ARM交叉编译配置${NC}"
-    # 设置交叉编译工具链路径
-    export SYSROOT
-    export ARCH=arm64
-    export CROSS_COMPILE
-    # 添加交叉编译工具到PATH
-    export PATH="${SDK_PATH}/bin:${SDK_PATH}/aarch64-nuvoton-linux-gnu/bin:${PATH}"
+        # 设置交叉编译环境变量
+        QT_QMAKE="${SDK_PATH}/bin/qmake"
+        if [ -f "${QT_QMAKE}" ]; then
+            export LDFLAGS="-L${QT_LIB_DIR_ARM} -L${SYSROOT}/lib -Wl,-rpath-link,${QT_LIB_DIR_ARM} -Wl,-rpath-link,${SYSROOT}/lib -Wl,--sysroot=${SYSROOT}"
+            export LD_LIBRARY_PATH="${QT_LIB_DIR_ARM}:${SYSROOT}/lib:${LD_LIBRARY_PATH}"
+            export CFLAGS="--sysroot=${SYSROOT}"
+            export CXXFLAGS="--sysroot=${SYSROOT}"
 
-    # 设置环境变量
-    export BUILD_TYPE=arm
-    # 写入配置文件以便持久化
-    echo "BUILD_TYPE=arm" > .build_config
-    # 创建构建目录
-    mkdir -p build/arm
-    # 调用交叉编译环境中的qmake
-    QT_QMAKE="${SDK_PATH}/bin/qmake"
-
-    if [ -f "${QT_QMAKE}" ]
-    then
-        # 设置正确的链接器标志，确保使用交叉编译工具链的库
-        export LDFLAGS="-L${QT_LIB_DIR} -L${SYSROOT}/lib -Wl,-rpath-link,${QT_LIB_DIR} -Wl,-rpath-link,${SYSROOT}/lib -Wl,--sysroot=${SYSROOT}"
-        export LD_LIBRARY_PATH="${QT_LIB_DIR}:${SYSROOT}/lib:${LD_LIBRARY_PATH}"
-        export CFLAGS="--sysroot=${SYSROOT}"
-        export CXXFLAGS="--sysroot=${SYSROOT}"
-
-        ${QT_QMAKE} BUILD_TYPE=arm \
-            -spec ${SDK_PATH}/mkspecs/linux-g++ \
-            QMAKE_LIBDIR_QT=${QT_LIB_DIR} \
-            QMAKE_INCDIR_QT=${QT_INCLUDE_DIR} \
-            QMAKE_CXXFLAGS="-I${QT_INCLUDE_DIR} --sysroot=${SYSROOT}" \
-            QMAKE_LFLAGS="${LDFLAGS}" \
-            -o build/arm/Makefile
-        echo -e "${GREEN}配置完成，请运行 '$0 build' 进行编译${NC}"
-    else
-        echo -e "${RED}错误: 未找到ARM Qt qmake，无法生成Makefile${NC}"
-        echo -e "${YELLOW}建议: 确认交叉编译环境中是否包含Qt工具${NC}"
-        return 1
+            ${QT_QMAKE} BUILD_TYPE=arm \
+                -spec ${SDK_PATH}/mkspecs/linux-g++ \
+                QMAKE_LIBDIR_QT=${QT_LIB_DIR_ARM} \
+                QMAKE_INCDIR_QT=${QT_INCLUDE_DIR_ARM} \
+                QMAKE_CXXFLAGS="-I${QT_INCLUDE_DIR_ARM} --sysroot=${SYSROOT}" \
+                QMAKE_LFLAGS="${LDFLAGS}" \
+                -o ${BUILD_DIR}/Makefile
+            echo -e "${GREEN}配置完成，请运行 '$0 build' 进行编译${NC}"
+        else
+            echo -e "${RED}错误: 未找到ARM Qt qmake，无法生成Makefile${NC}"
+            echo -e "${YELLOW}建议: 确认交叉编译环境中是否包含Qt工具${NC}"
+            return 1
+        fi
     fi
 }
 
@@ -204,7 +207,7 @@ build() {
     if [ ! -f .build_config ]
     then
         echo -e "${YELLOW}警告: 未找到构建配置文件，默认使用本地构建${NC}"
-        configure_local
+        configure_build local
     fi
 
     source .build_config
@@ -215,12 +218,7 @@ build() {
     if [ ! -f "${BUILD_DIR}/Makefile" ]
     then
         echo -e "${YELLOW}警告: 未找到Makefile，尝试重新配置${NC}"
-        if [ "${BUILD_TYPE}" = "arm" ]
-        then
-            configure_arm
-        else
-            configure_local
-        fi
+        configure_build ${BUILD_TYPE}
     fi
 
     # 执行构建
@@ -280,10 +278,10 @@ fi
 
 case "$1" in
     local)
-        configure_local
+        configure_build local
         ;;
     arm)
-        configure_arm
+        configure_build arm
         ;;
     check)
         # 检查当前构建类型
