@@ -9,19 +9,19 @@ SCRIPT_DIR=$(dirname "$0")
 echo -e "\033[33m开始ARM交叉编译构建...\033[0m"
 
 # 依次执行检查、配置和构建
-${SCRIPT_DIR}/build_arm.sh check
+${SCRIPT_DIR}/arm.sh check
 if [ $? -ne 0 ]; then
     echo -e "\033[31mARM构建检查失败，终止构建\033[0m"
     exit 1
 fi
 
-${SCRIPT_DIR}/build_arm.sh configure
+${SCRIPT_DIR}/arm.sh configure
 if [ $? -ne 0 ]; then
     echo -e "\033[31mARM构建配置失败，终止构建\033[0m"
     exit 1
 fi
 
-${SCRIPT_DIR}/build_arm.sh build
+${SCRIPT_DIR}/arm.sh build
 if [ $? -ne 0 ]; then
     echo -e "\033[31mARM构建失败，终止构建\033[0m"
     exit 1
@@ -33,19 +33,19 @@ echo -e "\033[32mARM交叉编译构建完成！可执行文件位于 bin 目录�
 echo -e "\033[33m开始Linux本地构建...\033[0m"
 
 # 依次执行检查、配置和构建
-${SCRIPT_DIR}/build_local.sh check
+${SCRIPT_DIR}/local.sh check
 if [ $? -ne 0 ]; then
     echo -e "\033[31mLinux本地构建检查失败，终止构建\033[0m"
     exit 1
 fi
 
-${SCRIPT_DIR}/build_local.sh configure
+${SCRIPT_DIR}/local.sh configure
 if [ $? -ne 0 ]; then
     echo -e "\033[31mLinux本地构建配置失败，终止构建\033[0m"
     exit 1
 fi
 
-${SCRIPT_DIR}/build_local.sh build
+${SCRIPT_DIR}/local.sh build
 if [ $? -ne 0 ]; then
     echo -e "\033[31mLinux本地构建失败，终止构建\033[0m"
     exit 1

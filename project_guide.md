@@ -40,7 +40,6 @@
 ### 1.2 项目结构
 ```
 /home/wqhong/arm-gui-demo/
-├── .build_config          # 构建配置文件
 ├── .gitignore             # Git忽略文件
 ├── ArmChargerGUI.pro      # Qt项目文件
 ├── README.build.md        # 构建说明
@@ -105,14 +104,15 @@
 │   │   └── maintenancewidget.ui      # 维护状态组件UI文件
 │   └── layouts/           # 布局文件
 └── build/                 # 构建目录
+    ├── .build_config      # 构建配置文件
     ├── arm/               # ARM架构构建文件和输出
     │   └── bin/           # ARM架构可执行文件
     ├── local/             # 本地架构构建文件和输出
     │   └── bin/           # 本地架构可执行文件
     └── scripts/           # 构建脚本
         ├── common.sh      # 公共配置和函数
-        ├── build_local.sh # 本地构建脚本
-        ├── build_arm.sh   # ARM交叉编译脚本
+        ├── local.sh       # 本地构建脚本
+        ├── arm.sh         # ARM交叉编译脚本
         └── README.md      # 构建脚本说明
 ```
 
@@ -203,8 +203,8 @@ private slots:
    ./build/scripts/build_all.sh
    ```
    其他构建方式（仅在特殊情况下使用）：
-   - 仅构建Linux本地版本：`./build/scripts/build_local_only.sh`
-   - 仅构建ARM版本：`./build/scripts/build_arm_only.sh`
+   - 仅构建Linux本地版本：`./build/scripts/local.sh build`
+   - 仅构建ARM版本：`./build/scripts/arm.sh build`
 4. 运行Linux本地程序：`./bin/ArmChargerGUI`
 5. ARM版本可执行文件：`./bin/ArmChargerGUI_ARM` (需在ARM设备上运行)
 
@@ -218,27 +218,27 @@ private slots:
      - ARM版本：`ArmChargerGUI_ARM`
 
 #### 4.3.2 本地构建脚本
-- 仅构建Linux本地版本：`./build/scripts/build_local_only.sh`（默认执行build命令）
-- 检查本地构建工具链：`./build/scripts/build_local_only.sh check`
-- 配置本地构建环境：`./build/scripts/build_local_only.sh configure`
-- 清理本地构建目录：`./build/scripts/build_local_only.sh clean`
+- 仅构建Linux本地版本：`./build/scripts/local.sh build`
+- 检查本地构建工具链：`./build/scripts/local.sh check`
+- 配置本地构建环境：`./build/scripts/local.sh configure`
+- 清理本地构建目录：`./build/scripts/local.sh clean`
 
 #### 4.3.3 ARM交叉编译构建
 ##### 4.3.3.1 一键构建
-1. 一键完成检查、配置和ARM构建：`./build/scripts/build_arm_only.sh`
+1. 一键完成检查、配置和ARM构建：`./build/scripts/arm.sh build`
 2. ARM构建产物位于：`./bin/`，文件名为 `ArmChargerGUI_ARM`
 
 ##### 4.3.3.2 分步构建
-1. 检查ARM交叉编译工具链：`./build/scripts/build_arm.sh check`
-2. 配置ARM构建环境：`./build/scripts/build_arm.sh configure`
-3. 执行ARM构建：`./build/scripts/build_arm.sh build`
+1. 检查ARM交叉编译工具链：`./build/scripts/arm.sh check`
+2. 配置ARM构建环境：`./build/scripts/arm.sh configure`
+3. 执行ARM构建：`./build/scripts/arm.sh build`
 4. ARM构建产物位于：`./bin/`，文件名为 `ArmChargerGUI_ARM`
 
 ### 4.4 构建脚本其他功能
-- 清理本地构建目录：`./build/scripts/build_local.sh clean`
-- 清理ARM构建目录：`./build/scripts/build_arm.sh clean`
-- 显示本地构建脚本帮助：`./build/scripts/build_local.sh help`
-- 显示ARM构建脚本帮助：`./build/scripts/build_arm.sh help`
+- 清理本地构建目录：`./build/scripts/local.sh clean`
+- 清理ARM构建目录：`./build/scripts/arm.sh clean`
+- 显示本地构建脚本帮助：`./build/scripts/local.sh help`
+- 显示ARM构建脚本帮助：`./build/scripts/arm.sh help`
 
 详细构建指导请参考 <mcfile name="README.md" path="build/scripts/README.md"></mcfile>
 

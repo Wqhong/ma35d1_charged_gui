@@ -6,8 +6,8 @@
 ```
 build/scripts/
 ├── common.sh         # 公共配置和函数
-├── build_local.sh    # 本地构建脚本
-├── build_arm.sh      # ARM交叉编译脚本
+├── local.sh          # 本地构建脚本
+├── arm.sh            # ARM交叉编译脚本
 └── README.md         # 本说明文件
 ```
 
@@ -16,46 +16,46 @@ build/scripts/
 ### common.sh
 包含公共的配置和函数，被其他构建脚本引用。定义了日志颜色、工具链路径和通用函数（如清理构建目录、显示帮助信息等）。
 
-### build_local.sh
+### local.sh
 本地构建脚本，用于在开发机上构建应用程序。
 
 **用法:**
 ```bash
 # 检查本地构建工具链
-./build/scripts/build_local.sh check
+./build/scripts/local.sh check
 
 # 配置本地构建环境
-./build/scripts/build_local.sh configure
+./build/scripts/local.sh configure
 
 # 执行本地构建
-./build/scripts/build_local.sh build
+./build/scripts/local.sh build
 
 # 清理本地构建目录
-./build/scripts/build_local.sh clean
+./build/scripts/local.sh clean
 
 # 显示帮助信息
-./build/scripts/build_local.sh help
+./build/scripts/local.sh help
 ```
 
-### build_arm.sh
+### arm.sh
 ARM交叉编译脚本，用于为ARM架构构建应用程序。
 
 **用法:**
 ```bash
 # 检查ARM交叉编译工具链
-./build/scripts/build_arm.sh check
+./build/scripts/arm.sh check
 
 # 配置ARM构建环境
-./build/scripts/build_arm.sh configure
+./build/scripts/arm.sh configure
 
 # 执行ARM构建
-./build/scripts/build_arm.sh build
+./build/scripts/arm.sh build
 
 # 清理ARM构建目录
-./build/scripts/build_arm.sh clean
+./build/scripts/arm.sh clean
 
 # 显示帮助信息
-./build/scripts/build_arm.sh help
+./build/scripts/arm.sh help
 ```
 
 ## 构建产物
@@ -68,12 +68,15 @@ ARM交叉编译脚本，用于为ARM架构构建应用程序。
 
 ```bash
 # 本地构建完整流程
-./build/scripts/build_local.sh configure
-./build/scripts/build_local.sh build
+./build/scripts/local.sh configure
+./build/scripts/local.sh build
 
 # ARM交叉编译完整流程
-./build/scripts/build_arm.sh configure
-./build/scripts/build_arm.sh build
+./build/scripts/arm.sh configure
+./build/scripts/arm.sh build
+
+# 一键构建（先ARM后本地）
+./build/scripts/build_all.sh
 ```
 
 ## 工具链要求

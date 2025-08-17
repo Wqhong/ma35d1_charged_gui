@@ -80,7 +80,7 @@ configure_arm_build() {
 
     # 设置环境变量和路径
     export BUILD_TYPE=arm
-    echo "BUILD_TYPE=arm" > .build_config
+    echo "BUILD_TYPE=arm" > build/.build_config
 
     # 创建构建目录
     BUILD_DIR="build/arm"
@@ -140,12 +140,12 @@ configure_arm_build() {
 # 执行ARM构建
 build_arm() {
     # 检查当前构建类型
-    if [ ! -f .build_config ]
+    if [ ! -f build/.build_config ]
     then
         echo -e "${YELLOW}警告: 未找到构建配置文件，默认使用ARM构建${NC}"
         configure_arm_build
     else
-        source .build_config
+        source build/.build_config
         if [ "${BUILD_TYPE}" != "arm" ]; then
             echo -e "${YELLOW}警告: 当前配置不是ARM构建，重新配置${NC}"
             configure_arm_build
@@ -188,7 +188,7 @@ build_arm() {
 main() {
     # 设置BUILD_TYPE为arm
     export BUILD_TYPE="arm"
-    
+
     case "$1" in
         check)
             check_arm_toolchain

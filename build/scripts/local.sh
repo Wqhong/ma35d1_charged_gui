@@ -48,7 +48,7 @@ configure_local_build() {
 
     # 设置环境变量和路径
     export BUILD_TYPE=local
-    echo "BUILD_TYPE=local" > .build_config
+    echo "BUILD_TYPE=local" > build/.build_config
 
     # 创建构建目录
     BUILD_DIR="build/local"
@@ -73,7 +73,7 @@ configure_local_build() {
         echo -e "${GREEN}找到qmake: $(which qmake)${NC}"
         # 确保BUILD_DIR存在
         mkdir -p ${BUILD_DIR}
-        
+
         # 打印qmake命令调试信息
         echo -e "${BLUE}调试: 执行qmake命令:${NC}"
         if [ ! -z "${QT_INCLUDE_PATH}" ] && [ ! -z "${QT_LIB_PATH}" ]; then
@@ -87,7 +87,7 @@ configure_local_build() {
             echo -e "${BLUE}调试: qmake ArmChargerGUI.pro BUILD_TYPE=local -o ${BUILD_DIR}/Makefile${NC}"
             qmake ArmChargerGUI.pro BUILD_TYPE=local -o ${BUILD_DIR}/Makefile
         fi
-        
+
         # 检查是否生成了Makefile
         if [ -f ${BUILD_DIR}/Makefile ]; then
             echo -e "${GREEN}成功生成Makefile: ${BUILD_DIR}/Makefile${NC}"
@@ -106,12 +106,12 @@ configure_local_build() {
 # 执行本地构建
 build_local() {
     # 检查当前构建类型
-    if [ ! -f .build_config ]
+    if [ ! -f build/.build_config ]
     then
         echo -e "${YELLOW}警告: 未找到构建配置文件，默认使用本地构建${NC}"
         configure_local_build
     else
-        source .build_config
+        source build/.build_config
         if [ "${BUILD_TYPE}" != "local" ]; then
             echo -e "${YELLOW}警告: 当前配置不是本地构建，重新配置${NC}"
             configure_local_build
@@ -152,7 +152,7 @@ build_local() {
 main() {
     # 设置BUILD_TYPE为local
     export BUILD_TYPE="local"
-    
+
     case "$1" in
         check)
             check_local_toolchain
