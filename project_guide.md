@@ -157,7 +157,7 @@ private slots:
 5. 在项目设置中选择合适的构建套件
 6. 编译并运行项目
 
-### 4.2 充电状态管理
+### 4.4 充电状态管理
 ```cpp
 // statemanager.cpp
 #include "statemanager.h"
@@ -197,27 +197,78 @@ void StateManager::setState(State state)
 ## 5. 编译与验证
 
 ### 5.1 编译项目
-```bash
-# 使用构建辅助脚本
-./build_helper.sh
+重构后的`build_helper.sh`脚本统一了本地和ARM构建流程，提供了更简洁的使用方式：
 
-# 手动编译
-qmake ArmChargerGUI.pro
-make
+```bash
+# 检查构建环境（根据当前配置自动检测本地或ARM构建）
+./build_helper.sh check
+
+# 执行构建
+./build_helper.sh build
+
+# 清理构建文件
+./build_helper.sh clean
 ```
 
 ### 5.2 运行应用程序
 ```bash
-# 直接运行编译好的程序
-./ArmChargerGUI
+# 运行本地构建的程序
+./bin/local/ArmChargerGUI
+
+# 或从构建目录运行
+cd build/local
+./../../bin/local/ArmChargerGUI
 ```
 
 ### 5.3 故障排除
-- **Qt库找不到**: 确保Qt库路径已添加到环境变量
-- **依赖缺失**: 使用`ldd ArmChargerGUI`命令检查缺失的依赖库
+- **Qt库找不到**: 确保Qt库路径已添加到环境变量，或使用以下命令临时设置:
+  ```bash
+  export LD_LIBRARY_PATH=/opt/Qt5.12.8/5.12.8/gcc_64/lib/:$LD_LIBRARY_PATH
+  ```
+- **依赖缺失**: 使用`ldd ./bin/local/ArmChargerGUI`命令检查缺失的依赖库
+- **乱码问题**: 由于项目从Qt6迁移到Qt5，需要确保正确设置UTF-8编码和中文字体：
+   1. 系统环境变量设置：
+      ```bash
+      export LANG=zh_CN.UTF-8
+      export LC_ALL=zh_CN.UTF-8
+      ```
+   2. 安装中文字体（Ubuntu系统）：
+      ```bash
+      sudo apt-get update
+      sudo apt-get install -y fonts-wqy-microhei fonts-wqy-zenhei xfonts-wqy fonts-noto-cjk
+      ```
+   3. 验证字体安装：
+      ```bash
+      fc-list :lang=zh
+      ```
+      如果输出为空，表示字体安装失败。请尝试以下命令：
+      ```bash
+      # 检查字体文件是否存在
+      ls -la /usr/share/fonts/wqy/
+      
+      # 如果不存在，手动下载并安装
+      mkdir -p ~/.fonts
+      wget -O ~/.fonts/wqy-microhei.ttf https://github.com/wqy/wqy-microhei/raw/master/wqy-microhei.ttc
+      fc-cache -fv
+      ```
+   4. 在代码中添加Qt5编码和字体设置（已完成）：
+      - 添加了UTF-8编码设置
+      - 添加了中文字体自动检测和设置
+      - 添加了字体抗锯齿设置
+   5. 故障排除：
+      - 如果中文仍然乱码，尝试重启系统
+      - 检查Qt版本是否为5.12.8
+      - 确认所有中文文本都使用了`tr()`函数进行国际化处理
+      - 尝试使用Qt的字体回退机制：
+        ```cpp
+        QFont font;
+        font.setFamily("SimHei, WenQuanYi Micro Hei, Heiti TC, Microsoft YaHei, Arial Unicode MS, FreeSans");
+        a.setFont(font);
+        ```
+- **图标加载失败**: 这是因为应用程序无法找到图标资源，可以忽略此警告或确保图标文件存在于正确的路径中
 
 ### 5.4 ARM交叉编译
-我们提供了优化后的构建辅助脚本`build_helper.sh`，支持在Linux本地编译和ARM-Linux交叉编译之间无缝切换。
+重构后的构建脚本简化了ARM交叉编译流程，通过统一的接口实现不同构建类型的切换。
 
 #### 5.4.1 ARM交叉编译环境准备
 1. 确保已安装ARM交叉编译工具链
@@ -246,7 +297,7 @@ make
 ```
 
 #### 5.4.3 编译结果
-ARM架构的编译结果位于`build/arm/bin`目录下，可将生成的可执行文件传输到目标设备上运行。
+ARM架构的编译结果位于`bin/arm/`目录下，可将生成的可执行文件传输到目标设备上运行。
 
 #### 5.4.4 常见问题解决
 - **qmake未找到**: 确保ARM SDK路径正确配置在`build_helper.sh`脚本顶部
@@ -254,6 +305,8 @@ ARM架构的编译结果位于`build/arm/bin`目录下，可将生成的可执�
 - **Qt库找不到**: 脚本已自动设置Qt库路径，确保SDK中包含Qt交叉编译库
 
 ### 5.5 在编译模式间切换
+重构后的脚本使用统一的命令接口，通过参数指定构建类型：
+
 ```bash
 # 切换到本地编译
 ./build_helper.sh local
@@ -268,7 +321,7 @@ ARM架构的编译结果位于`build/arm/bin`目录下，可将生成的可执�
 ## 6. 功能验证
 
 ### 6.1 验证步骤
-1. 连接充电器硬件
+1. 连接充电器硬件（可选）
 2. 启动应用程序
 3. 检查充电状态显示是否正常
 4. 测试不同充电模式切换
@@ -279,6 +332,7 @@ ARM架构的编译结果位于`build/arm/bin`目录下，可将生成的可执�
 - 能准确反映当前充电状态
 - 界面响应流畅，无卡顿现象
 - 充电完成后能正确切换到充满状态
+- 中文显示正常，无乱码现象
 
 ## 7. 扩展功能
 
