@@ -8,7 +8,6 @@
 #include "ui/components/basewidget.h"
 #include "business/chargemanager.h"
 
-class MainWindow;
 class BaseWidget;
 class ChargeManager;
 

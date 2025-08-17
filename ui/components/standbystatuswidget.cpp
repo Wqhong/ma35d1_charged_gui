@@ -90,8 +90,10 @@ void StandbyStatusWidget::onLanguageChanged()
     if (m_statusMessageLabel) {
         // 这里假设我们能获取当前充电枪状态
         bool isConnected = false;
-        QPixmap currentPixmap = m_gunIconLabel->pixmap();
-        if (!currentPixmap.isNull()) {
+        QPixmap currentPixmap;
+        const QPixmap* pixmapPtr = m_gunIconLabel->pixmap();
+        if (pixmapPtr) {
+            currentPixmap = *pixmapPtr;
             isConnected = (currentPixmap.cacheKey() == QPixmap(GUN_CONNECTED_ICON).cacheKey());
         }
         m_statusMessageLabel->setText(isConnected ? tr("充电枪已连接，请开始充电") : tr("等待充电枪连接..."));

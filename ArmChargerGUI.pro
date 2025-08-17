@@ -1,11 +1,32 @@
-QT += core gui
+QT += core gui widgets
 
-greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
+# 明确指定使用Qt5
+QT_VERSION_MAJOR = 5
 
-CONFIG += c++17
+# 添加库路径
+LIBS += -L/usr/lib/x86_64-linux-gnu
+
+# 明确链接Qt Widgets库
+LIBS += -lQt5Widgets
+
+# CONFIG += c++17
+# CONFIG += c++17
 
 # 根据构建类型配置交叉编译
 contains(BUILD_TYPE, arm) {
+    # 设置Qt5交叉编译库路径
+    QT_INSTALL_PREFIX = /usr/aarch64-linux-gnu
+    QMAKE_INCDIR_QT = $${QT_INSTALL_PREFIX}/include/qt5
+    QMAKE_LIBDIR_QT = $${QT_INSTALL_PREFIX}/lib
+    QMAKE_MKSPECS_DIR = $${QT_INSTALL_PREFIX}/lib/qt5/mkspecs
+    QMAKE_MKSPEC = linux-g++
+
+    # 添加库路径到链接器标志
+    QMAKE_LFLAGS += -L$${QMAKE_LIBDIR_QT}
+
+    # 设置交叉编译工具链
+
+    # 设置交叉编译工具链
     # 设置交叉编译工具链
     QMAKE_CC = aarch64-linux-gnu-gcc
     QMAKE_CXX = aarch64-linux-gnu-g++
@@ -31,22 +52,22 @@ contains(BUILD_TYPE, arm) {
     message("配置为ARM aarch64交叉编译，中间文件统一存放于$${INTERMEDIATE_DIR}")
 } else {
     # 本地编译配置
-    DESTDIR = ../../bin/local
-    INTERMEDIATE_DIR = ../../build/intermediate/local
+    DESTDIR = ./bin/local
+    INTERMEDIATE_DIR = ./build/intermediate/local
     OBJECTS_DIR = $${INTERMEDIATE_DIR}/obj
     MOC_DIR = $${INTERMEDIATE_DIR}
     RCC_DIR = $${INTERMEDIATE_DIR}
     UI_DIR = $${INTERMEDIATE_DIR}
 
     # 确保中间目录存在
-    QMAKE_POST_LINK += mkdir -p $${INTERMEDIATE_DIR}/obj
+    QMAKE_POST_LINK += mkdir -p $${INTERMEDIATE_DIR}/obj 2>/dev/null || true
 
     message("配置为本地编译，中间文件统一存放于$${INTERMEDIATE_DIR}")
 }
 
 # You can make your code fail to compile if it uses deprecated APIs.
 # In order to do so, uncomment the following line.
-#DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
+DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x050000    # disables all the APIs deprecated before Qt 5.0.0
 
 SOURCES += \
     src/main.cpp \
