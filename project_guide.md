@@ -1,31 +1,76 @@
-# Charger GUI 项目指导书
+# Arm Charger GUI 项目指导书
 
 ## 1. 项目概述
 
 ### 1.1 项目背景
-本项目是一个充电器GUI应用程序，使用Qt框架开发，支持充电状态监控、充电参数设置和系统状态显示等功能。
+这是一个充电枪控制界面的Qt应用程序，采用了UI与业务逻辑分离的架构设计。支持充电状态监控、充电参数设置和系统状态显示等功能。
+
+### 1.2 架构说明
+为简化构建流程，推荐使用 `./build/scripts/build_all.sh` 脚本进行项目构建。该脚本可以一键构建Linux本地版本和ARM版本，无需手动执行多个构建命令。详细构建指导请参考后续章节。
+
+1. **业务逻辑层 (business)**
+   - 包含与充电相关的业务逻辑，如开始充电、停止充电、获取充电状态等
+   - `ChargeManager`: 负责管理充电过程，提供充电相关的API
+
+2. **UI层 (ui)**
+   - 包含所有UI组件，负责界面展示和用户交互
+   - `BaseWidget`: 所有UI组件的基类，提供通用功能
+   - 状态组件: 实现不同充电状态下的界面展示
+
+3. **数据模型层 (models)**
+   - 存放应用程序的数据模型
+
+4. **状态管理**
+   - `StateManager`: 负责管理不同状态之间的切换
+1. **业务逻辑层 (business)**
+   - 包含与充电相关的业务逻辑，如开始充电、停止充电、获取充电状态等
+   - `ChargeManager`: 负责管理充电过程，提供充电相关的API
+
+2. **UI层 (ui)**
+   - 包含所有UI组件，负责界面展示和用户交互
+   - `BaseWidget`: 所有UI组件的基类，提供通用功能
+   - 状态组件: 实现不同充电状态下的界面展示
+
+3. **数据模型层 (models)**
+   - 存放应用程序的数据模型
+
+4. **状态管理**
+   - `StateManager`: 负责管理不同状态之间的切换
 
 ### 1.2 项目结构
 ```
-/root/arm-gui-demo/
+/home/wqhong/arm-gui-demo/
 ├── .build_config          # 构建配置文件
 ├── .gitignore             # Git忽略文件
 ├── ArmChargerGUI.pro      # Qt项目文件
 ├── README.build.md        # 构建说明
 ├── README.md              # 项目说明
-├── build_helper.sh        # 构建辅助脚本
 ├── business/              # 业务逻辑模块
 │   ├── chargemanager.cpp  # 充电管理器实现
 │   └── chargemanager.h    # 充电管理器头文件
+├── fonts/                 # 字体资源
+│   ├── wqy-microhei/      # 文泉驿微米黑字体
+│   │   ├── AUTHORS.txt    # 作者信息
+│   │   ├── ChangeLog.txt  # 变更日志
+│   │   ├── INSTALL.txt    # 安装说明
+│   │   ├── LICENSE_Apache2.txt  # Apache2许可证
+│   │   ├── LICENSE_GPLv3.txt    # GPLv3许可证
+│   │   ├── README.txt     # 说明文档
+│   │   └── wqy-microhei.ttc     # 字体文件
+│   ├── wqy-microhei.tar.gz      # 字体压缩包
+│   └── wqy-microhei.ttf   # 字体文件
 ├── images/                # 图标资源
 │   ├── car_charged.svg    # 充电完成图标
 │   ├── car_charging.svg   # 充电中图标
 │   ├── gun_connected.svg  # 充电枪连接图标
 │   ├── gun_unused.svg     # 充电枪未使用图标
 │   └── maintenance.svg    # 维护状态图标
-├── models/                # 数据模型
 ├── project_guide.md       # 项目指南
 ├── src/                   # 源代码
+│   ├── app/               # 应用程序相关代码
+│   ├── common/            # 通用代码
+│   │   └── appenums.h     # 应用枚举定义
+│   ├── data/              # 数据相关代码
 │   ├── main.cpp           # 主程序入口
 │   ├── mainwindow.cpp     # 主窗口实现
 │   ├── mainwindow.h       # 主窗口头文件
@@ -33,7 +78,11 @@
 │   ├── moc_predefs.h      # MOC预定义头文件
 │   ├── resources.qrc      # 资源文件
 │   ├── statemanager.cpp   # 状态管理器实现
-│   └── statemanager.h     # 状态管理器头文件
+│   ├── statemanager.h     # 状态管理器头文件
+│   └── ui/                # UI相关代码
+│       ├── components/    # UI组件
+│       ├── pages/         # 页面
+│       └── resources/     # UI资源
 ├── ui/                    # UI组件
 │   ├── components/        # UI组件
 │   │   ├── basewidget.cpp       # 基础组件实现
@@ -55,31 +104,36 @@
 │   │   ├── maintenancewidget.h       # 维护状态组件头文件
 │   │   └── maintenancewidget.ui      # 维护状态组件UI文件
 │   └── layouts/           # 布局文件
-├── bin/                   # 二进制输出目录
-│   ├── arm/               # ARM架构输出
-│   └── local/             # 本地架构输出
 └── build/                 # 构建目录
-    ├── intermediate/      # 中间文件目录
-    │   ├── arm/           # ARM架构中间文件
-    │   └── local/         # 本地架构中间文件
-    ├── arm/               # ARM架构构建文件
-    └── local/             # 本地架构构建文件
+    ├── arm/               # ARM架构构建文件和输出
+    │   └── bin/           # ARM架构可执行文件
+    ├── local/             # 本地架构构建文件和输出
+    │   └── bin/           # 本地架构可执行文件
+    └── scripts/           # 构建脚本
+        ├── common.sh      # 公共配置和函数
+        ├── build_local.sh # 本地构建脚本
+        ├── build_arm.sh   # ARM交叉编译脚本
+        └── README.md      # 构建脚本说明
 ```
 
 ## 2. 开发环境搭建
 
 ### 2.1 系统要求
-- Ubuntu 24.04 (WSL或物理机)
-- Qt6开发环境
+- Ubuntu (WSL或物理机)
+- Qt5.12.8开发环境
 
 ### 2.2 安装Qt开发环境
 ```bash
-# 安装Qt6开发环境
+# 安装基础构建工具
 sudo apt-get update
-sudo apt-get install -y build-essential qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qtcreator
+sudo apt-get install -y build-essential
+
+# 手动安装Qt5.12.8到/opt目录
+# 请从Qt官网下载安装包并按照官方指南安装
+# 安装路径: /opt/Qt5.12.8/5.12.8/gcc_64
 
 # 验证安装
-qmake6 --version
+/opt/Qt5.12.8/5.12.8/gcc_64/bin/qmake --version
 ```
 
 ### 2.3 安装ARM交叉编译工具链
@@ -87,8 +141,8 @@ qmake6 --version
 # 安装ARM交叉编译工具链
 sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 
-# 可选：安装Qt6交叉编译库
-sudo apt-get install -y qt6-base-dev:arm64
+# ARM Qt库已包含在SDK中
+# SDK路径: /opt/aarch64-nuvoton-linux-gnu_sdk-buildroot
 ```
 
 ## 3. 项目设计
@@ -144,10 +198,49 @@ private slots:
 ### 4.2 在新环境中快速上手
 1. 克隆项目代码库
 2. 安装必要的依赖（见2.2和2.3节）
-3. 切换到本地构建配置：`./build_helper.sh local`
-4. 进入构建目录：`cd build/local`
-5. 编译项目：`make clean && make`
-6. 运行程序：`./../../bin/local/ArmChargerGUI`
+3. **推荐使用一键构建脚本**（先编译ARM版本，再编译本地版本）：
+   ```bash
+   ./build/scripts/build_all.sh
+   ```
+   其他构建方式（仅在特殊情况下使用）：
+   - 仅构建Linux本地版本：`./build/scripts/build_local_only.sh`
+   - 仅构建ARM版本：`./build/scripts/build_arm_only.sh`
+4. 运行Linux本地程序：`./bin/ArmChargerGUI`
+5. ARM版本可执行文件：`./bin/ArmChargerGUI_ARM` (需在ARM设备上运行)
+
+### 4.3 构建脚本说明
+#### 4.3.1 一键构建脚本（推荐）
+- **优先使用** `./build/scripts/build_all.sh` 进行构建，该脚本会：
+  1. 先执行ARM交叉编译构建
+  2. 再执行Linux本地构建
+  3. 构建产物均位于 `./bin/` 目录：
+     - Linux本地版本：`ArmChargerGUI`
+     - ARM版本：`ArmChargerGUI_ARM`
+
+#### 4.3.2 本地构建脚本
+- 仅构建Linux本地版本：`./build/scripts/build_local_only.sh`（默认执行build命令）
+- 检查本地构建工具链：`./build/scripts/build_local_only.sh check`
+- 配置本地构建环境：`./build/scripts/build_local_only.sh configure`
+- 清理本地构建目录：`./build/scripts/build_local_only.sh clean`
+
+#### 4.3.3 ARM交叉编译构建
+##### 4.3.3.1 一键构建
+1. 一键完成检查、配置和ARM构建：`./build/scripts/build_arm_only.sh`
+2. ARM构建产物位于：`./bin/`，文件名为 `ArmChargerGUI_ARM`
+
+##### 4.3.3.2 分步构建
+1. 检查ARM交叉编译工具链：`./build/scripts/build_arm.sh check`
+2. 配置ARM构建环境：`./build/scripts/build_arm.sh configure`
+3. 执行ARM构建：`./build/scripts/build_arm.sh build`
+4. ARM构建产物位于：`./bin/`，文件名为 `ArmChargerGUI_ARM`
+
+### 4.4 构建脚本其他功能
+- 清理本地构建目录：`./build/scripts/build_local.sh clean`
+- 清理ARM构建目录：`./build/scripts/build_arm.sh clean`
+- 显示本地构建脚本帮助：`./build/scripts/build_local.sh help`
+- 显示ARM构建脚本帮助：`./build/scripts/build_arm.sh help`
+
+详细构建指导请参考 <mcfile name="README.md" path="build/scripts/README.md"></mcfile>
 
 ### 4.3 导入到Qt Creator
 1. 打开Qt Creator
@@ -212,13 +305,14 @@ void StateManager::setState(State state)
 
 ### 5.2 运行应用程序
 ```bash
-# 运行本地构建的程序
-./bin/local/ArmChargerGUI
+# 运行本地构建的程序（推荐）
+./bin/ArmChargerGUI
 
-# 或从构建目录运行
-cd build/local
-./../../bin/local/ArmChargerGUI
+# 或指定完整路径
+/home/wqhong/arm-gui-demo/bin/ArmChargerGUI
 ```
+
+> **注意**：构建脚本会在`./bin/`目录下生成`ArmChargerGUI`可执行文件，无需进入子目录。
 
 ### 5.3 故障排除
 - **Qt库找不到**: 确保Qt库路径已添加到环境变量，或使用以下命令临时设置:

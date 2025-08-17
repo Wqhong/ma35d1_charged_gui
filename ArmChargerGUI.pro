@@ -1,5 +1,13 @@
 QT += core gui widgets
 
+# 设置可执行文件名称
+# 根据BUILD_TYPE设置不同的可执行文件名称
+contains(BUILD_TYPE, arm) {
+    TARGET = ArmChargerGUI_ARM
+} else {
+    TARGET = ArmChargerGUI
+}
+
 # 明确指定使用Qt5
 QT_VERSION_MAJOR = 5
 
@@ -14,6 +22,7 @@ LIBS += -lQt5Widgets
 
 # 根据构建类型配置交叉编译
 contains(BUILD_TYPE, arm) {
+    # 仅在ARM构建时应用交叉编译配置
     # 设置Qt5交叉编译库路径
     QT_INSTALL_PREFIX = /usr/aarch64-linux-gnu
     QMAKE_INCDIR_QT = $${QT_INSTALL_PREFIX}/include/qt5
@@ -39,7 +48,8 @@ contains(BUILD_TYPE, arm) {
     QMAKE_CXXFLAGS += -march=armv8-a -mtune=cortex-a53
 
     # 设置输出目录和统一的中间文件目录
-    DESTDIR = ../../bin/arm
+    # 设置输出目录和统一的中间文件目录
+    DESTDIR = ../../bin
     INTERMEDIATE_DIR = ../../build/intermediate/arm
     OBJECTS_DIR = $${INTERMEDIATE_DIR}/obj
     MOC_DIR = $${INTERMEDIATE_DIR}
@@ -48,19 +58,20 @@ contains(BUILD_TYPE, arm) {
 
     # 确保中间目录存在
     QMAKE_POST_LINK += mkdir -p $${INTERMEDIATE_DIR}/obj
-
     message("配置为ARM aarch64交叉编译，中间文件统一存放于$${INTERMEDIATE_DIR}")
-} else {
-    # 本地编译配置
-    DESTDIR = ./bin/local
-    INTERMEDIATE_DIR = ./build/intermediate/local
+}
+
+# 本地构建配置
+!contains(BUILD_TYPE, arm) {
+    DESTDIR = ../../bin
+    INTERMEDIATE_DIR = ../../build/intermediate/local
     OBJECTS_DIR = $${INTERMEDIATE_DIR}/obj
     MOC_DIR = $${INTERMEDIATE_DIR}
     RCC_DIR = $${INTERMEDIATE_DIR}
     UI_DIR = $${INTERMEDIATE_DIR}
 
     # 确保中间目录存在
-    QMAKE_POST_LINK += mkdir -p $${INTERMEDIATE_DIR}/obj 2>/dev/null || true
+    QMAKE_POST_LINK += mkdir -p $${INTERMEDIATE_DIR}/obj
 
     message("配置为本地编译，中间文件统一存放于$${INTERMEDIATE_DIR}")
 }

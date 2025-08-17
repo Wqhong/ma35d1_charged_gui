@@ -14,9 +14,9 @@ Makefile.*
 *.lib
 
 # Build directory and intermediate files
-build/
-# Intermediate files directory (explicit rule)
+build/arm/
 build/intermediate/
+build/local/
 # Legacy intermediate directories (to be removed)
 
 # qmake temporary files
