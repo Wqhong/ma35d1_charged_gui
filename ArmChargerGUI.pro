@@ -84,6 +84,11 @@ SOURCES += \
     src/main.cpp \
     src/mainwindow.cpp \
     src/statemanager.cpp \
+    src/appstatemanager.cpp \
+    src/common/businessinterface.cpp \
+    src/common/uistatemanager.cpp \
+    src/test/testbusinessmodule.cpp \
+    src/app/applicationcontroller.cpp \
     business/chargemanager.cpp \
     ui/components/basewidget.cpp \
     ui/components/standbystatuswidget.cpp \
@@ -95,6 +100,13 @@ SOURCES += \
 HEADERS += \
     src/mainwindow.h \
     src/statemanager.h \
+    src/appstatemanager.h \
+    src/mouseeventfilter.h \
+    src/common/appstates.h \
+    src/common/businessinterface.h \
+    src/common/uistatemanager.h \
+    src/test/testbusinessmodule.h \
+    src/app/applicationcontroller.h \
     business/chargemanager.h \
     ui/components/basewidget.h \
     ui/components/standbystatuswidget.h \

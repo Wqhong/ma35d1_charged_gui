@@ -59,9 +59,9 @@ ARM交叉编译脚本，用于为ARM架构构建应用程序。
 ```
 
 ## 构建产物
-构建完成后，可执行文件将位于以下目录：
-- 本地构建: `build/local/bin/`
-- ARM构建: `build/arm/bin/`
+构建完成后，可执行文件将位于项目根目录的以下目录：
+- 本地构建: `bin/ArmChargerGUI`
+- ARM构建: `bin/ArmChargerGUI_ARM`
 
 ## 自动构建流程
 推荐使用脚本自动构建：

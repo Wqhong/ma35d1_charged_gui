@@ -133,14 +133,14 @@ build_local() {
     make -j$(nproc) && cd -
     if [ $? -eq 0 ]
     then
-        # 可执行文件已根据.pro文件配置输出到bin目录
+        # 可执行文件已根据.pro文件配置输出到项目根目录的bin目录
         BIN_DIR="bin"
-        # 检查可执行文件是否存在
-        # 检查可执行文件是否存在（使用项目名称）
-        if [ -f ../${BIN_DIR}/ArmChargerGUI ]; then
-            echo -e "${GREEN}\n构建成功! 可执行文件位于 ${BIN_DIR} 目录下 (文件名为 ArmChargerGUI)${NC}"
+        
+        # 由于当前工作目录已经是项目根目录，直接使用相对路径检查
+        if [ -f "${BIN_DIR}/ArmChargerGUI" ]; then
+            echo -e "${GREEN}\n构建成功! 可执行文件位于项目根目录的 ${BIN_DIR} 目录下 (文件名为 ArmChargerGUI)${NC}"
         else
-            echo -e "${GREEN}\n构建成功! 但未找到可执行文件，请检查 ${BIN_DIR} 目录${NC}"
+            echo -e "${RED}\n构建成功! 但未找到可执行文件，请检查项目根目录的 ${BIN_DIR} 目录${NC}"
         fi
     else
         echo -e "${RED}\n构建失败! 请检查错误信息${NC}"

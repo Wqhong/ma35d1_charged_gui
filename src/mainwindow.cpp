@@ -71,9 +71,6 @@ MainWindow::MainWindow(QWidget *parent)
     m_timeTimer->start(1000); // 每秒更新一次
     updateTime(); // 立即更新一次
 
-    // 安装事件过滤器，用于检测鼠标点击
-    installEventFilter(this);
-
     // 初始化充电管理器
     m_chargeManager = new ChargeManager(this);
 
@@ -90,26 +87,9 @@ MainWindow::~MainWindow()
 
 
 
+// 事件过滤器已移除，测试功能现在由外部的MouseEventFilter处理
 bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 {
-    // 测试用：点击窗口任意位置切换状态
-    if (watched == this && event->type() == QEvent::MouseButtonPress)
-    {
-        static int state = 0;
-        state = (state + 1) % 5; // 增加到5个状态
-        m_stateManager->switchToState(static_cast<MainWindow::Status>(state));
-        return true;
-    }
-    // 测试用：按下Ctrl+T触发充电完成测试
-    else if (event->type() == QEvent::KeyPress)
-    {
-        QKeyEvent *keyEvent = static_cast<QKeyEvent*>(event);
-        if (keyEvent->modifiers() == Qt::ControlModifier && keyEvent->key() == Qt::Key_T)
-        {
-            m_stateManager->testChargingCompleted();
-            return true;
-        }
-    }
     return QMainWindow::eventFilter(watched, event);
 }
 

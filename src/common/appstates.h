@@ -1,0 +1,18 @@
+#ifndef APPSTATES_H
+#define APPSTATES_H
+
+/**
+ * @brief 应用程序状态枚举
+ * 
+ * 定义了应用程序的所有可能状态，供UI和业务逻辑层共同使用
+ * 实现UI与业务逻辑的解耦
+ */
+enum class AppState {
+    Standby,     // 待机状态
+    Starting,    // 启动状态
+    Charging,    // 充电状态
+    Charged,     // 充电完成状态
+    Maintenance  // 维护状态
+};
+
+#endif // APPSTATES_H

@@ -8,6 +8,8 @@
 ### 1.2 架构说明
 为简化构建流程，推荐使用 `./build/scripts/build_all.sh` 脚本进行项目构建。该脚本可以一键构建Linux本地版本和ARM版本，无需手动执行多个构建命令。详细构建指导请参考后续章节。
 
+项目采用经典的MVC架构模式，实现了UI与业务逻辑的分离，并增加了测试与业务逻辑的解耦设计：
+
 1. **业务逻辑层 (business)**
    - 包含与充电相关的业务逻辑，如开始充电、停止充电、获取充电状态等
    - `ChargeManager`: 负责管理充电过程，提供充电相关的API
@@ -22,20 +24,7 @@
 
 4. **状态管理**
    - `StateManager`: 负责管理不同状态之间的切换
-1. **业务逻辑层 (business)**
-   - 包含与充电相关的业务逻辑，如开始充电、停止充电、获取充电状态等
-   - `ChargeManager`: 负责管理充电过程，提供充电相关的API
-
-2. **UI层 (ui)**
-   - 包含所有UI组件，负责界面展示和用户交互
-   - `BaseWidget`: 所有UI组件的基类，提供通用功能
-   - 状态组件: 实现不同充电状态下的界面展示
-
-3. **数据模型层 (models)**
-   - 存放应用程序的数据模型
-
-4. **状态管理**
-   - `StateManager`: 负责管理不同状态之间的切换
+   - `UIStateManager`: 应用程序的UI状态管理器，负责实现自动状态切换功能
 
 ### 1.2 项目结构
 ```
@@ -44,6 +33,7 @@
 ├── ArmChargerGUI.pro      # Qt项目文件
 ├── README.build.md        # 构建说明
 ├── README.md              # 项目说明
+├── bin/                   # 可执行文件输出目录
 ├── business/              # 业务逻辑模块
 │   ├── chargemanager.cpp  # 充电管理器实现
 │   └── chargemanager.h    # 充电管理器头文件
@@ -105,10 +95,9 @@
 │   └── layouts/           # 布局文件
 └── build/                 # 构建目录
     ├── .build_config      # 构建配置文件
-    ├── arm/               # ARM架构构建文件和输出
-    │   └── bin/           # ARM架构可执行文件
-    ├── local/             # 本地架构构建文件和输出
-    │   └── bin/           # 本地架构可执行文件
+    ├── arm/               # ARM架构构建文件
+    ├── local/             # 本地架构构建文件
+    ├── intermediate/      # 中间构建文件
     └── scripts/           # 构建脚本
         ├── common.sh      # 公共配置和函数
         ├── local.sh       # 本地构建脚本
@@ -153,10 +142,22 @@ sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 - **数据模型层**: 管理应用程序数据
 - **状态管理**: 使用状态模式处理不同充电状态的转换
 
-### 3.2 核心类设计
-- `MainWindow`: 主窗口类，负责UI布局和事件处理
+### 3.2 组件集成
+应用程序的组件集成在main.cpp中实现，主要包括以下步骤：
+
+1. **环境配置**：设置UTF-8编码，加载中文字体，配置Fusion样式
+2. **创建核心组件**：AppStateManager
+3. **创建主窗口**：实例化MainWindow并与状态管理器关联
+4. **运行应用程序**：启动事件循环并显示主窗口
+5. **资源清理**：程序退出时释放资源
+
+这种集成方式确保了各组件之间的松散耦合，便于测试和维护。
+
+### 3.3 核心类设计
+  - `MainWindow`: 主窗口类，负责UI布局和事件处理
 - `ChargeManager`: 充电管理类，处理充电逻辑
 - `StateManager`: 状态管理类，管理不同充电状态
+- `UIStateManager`: UI状态管理器，负责实现自动状态切换功能
 - 状态组件: 如`ChargingStatusWidget`、`ChargedStatusWidget`等
 
 ## 4. 代码实现
@@ -168,37 +169,130 @@ sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QWidget>
+#include <QHBoxLayout>
+#include <QVBoxLayout>
+#include <QStackedLayout>
 #include <QLabel>
-#include "statemanager.h"
+#include <QPushButton>
+#include <QTimer>
+#include <QDateTime>
+#include <QEvent>
 
-namespace Ui {
-class MainWindow;
-}
+#include "ui/components/standbystatuswidget.h"
+#include "ui/components/startingstatuswidget.h"
+#include "ui/components/chargingstatuswidget.h"
+#include "ui/components/chargedstatuswidget.h"
+#include "ui/components/maintenancewidget.h"
+#include "business/chargemanager.h"
+
+// 向前声明状态管理器类
+class StateManager;
 
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
+    enum class Status {
+        Standby,
+        Starting,
+        Charging,
+        Charged,
+        Maintenance
+    };
+
+    MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
-private:
-    Ui::MainWindow *ui;
-    StateManager *m_stateManager;
-    QLabel *m_statusLabel;
+    // 处理鼠标点击事件，用于测试状态切换（已移除测试代码）
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private slots:
-    void onStateChanged(const QString &state);
+    // 更新时间显示
+    void updateTime();
+
+private:
+    // 创建顶部状态栏
+    void createTopBar();
+
+    // 创建充电枪选择区域
+    void createGunSelection();
+
+    // 创建主内容区域
+    void createMainContent();
+
+    // 顶部状态栏组件
+    QWidget *m_topBar;
+    QLabel *m_logoLabel;
+    QLabel *m_timeLabel;
+    QPushButton *m_languageButton;
+    QPushButton *m_helpButton;
+    QPushButton *m_settingsButton;
+    QPushButton *m_networkButton;
+
+    // 充电枪选择组件
+    QWidget *m_gunSelection;
+    QPushButton *m_gunAButton;
+    QPushButton *m_gunBButton;
+
+    // 主内容区域组件
+    QWidget *m_mainContent;
+    StandbyStatusWidget *m_standbyWidget;
+    StartingStatusWidget *m_startingWidget;
+    ChargingStatusWidget *m_chargingWidget;
+    ChargedStatusWidget *m_chargedWidget;
+    MaintenanceWidget *m_maintenanceWidget;
+
+    // 定时器用于更新时间
+    QTimer *m_timeTimer;
+
+    // 状态管理器
+    StateManager *m_stateManager;
+
+    // 充电管理器
+    ChargeManager *m_chargeManager;
+
+    // 供状态管理器访问的接口
+    friend class StateManager;
 };
 
 #endif // MAINWINDOW_H
 ```
 
+### 4.2 事件过滤器实现
+
+事件过滤器用于捕获应用程序的鼠标点击事件，用于系统监控和日志记录：
+
+```cpp
+// 事件过滤器实现
+bool MouseEventFilter::eventFilter(QObject *watched, QEvent *event)
+{
+    // 处理鼠标点击事件
+    if (event->type() == QEvent::MouseButtonPress) {
+        QMouseEvent *mouseEvent = static_cast<QMouseEvent*>(event);
+        QPoint clickPos = mouseEvent->pos();
+        
+        determineClickArea(clickPos);
+        
+        // 继续传播事件，不阻止其他处理
+        return QObject::eventFilter(watched, event);
+    }
+    
+    // 对于其他事件，使用默认处理
+    return QObject::eventFilter(watched, event);
+}
+
+void MouseEventFilter::determineClickArea(const QPoint &pos)
+{
+    // 这里可以根据需要添加点击区域的判断逻辑
+    // 例如判断点击是否在特定按钮或区域上
+}```
+
 ### 4.2 在新环境中快速上手
 1. 克隆项目代码库
 2. 安装必要的依赖（见2.2和2.3节）
-3. **推荐使用一键构建脚本**（先编译ARM版本，再编译本地版本）：
+```3. **推荐使用一键构建脚本**（先编译ARM版本，再编译本地版本）：
    ```bash
    ./build/scripts/build_all.sh
    ```
@@ -286,6 +380,121 @@ void StateManager::setState(State state)
     }
 }
 ```
+
+### 4.5 应用程序入口点与控制器
+
+#### 4.5.1 应用程序架构概述
+
+应用程序采用了分离关注点的架构设计，将UI展示和业务逻辑清晰分离。新引入的ApplicationController类负责应用程序的初始化、组件管理和生命周期控制，使得main.cpp更加简洁和聚焦。
+
+#### 4.5.2 ApplicationController 类
+
+ApplicationController类是应用程序的核心控制器，负责：
+- 初始化应用程序环境（字体、样式、编码等）
+- 创建和管理核心组件（主窗口、业务接口、状态管理器等）
+- 协调各组件之间的通信和生命周期
+
+以下是ApplicationController类的主要成员函数：
+
+```cpp
+// 构造函数
+ApplicationController(QObject *parent = nullptr);
+
+// 析构函数，负责释放资源
+~ApplicationController();
+
+// 初始化应用程序环境和组件
+void initialize();
+
+// 启动应用程序
+void start();
+
+// 创建并初始化主窗口
+void setupMainWindow();
+
+// 设置应用程序字体
+void setupFont();
+
+// 创建并初始化业务接口
+void setupBusinessInterface();
+
+// 创建并初始化状态管理器
+void setupStateManager();
+
+// 创建并初始化测试业务模块
+void setupTestBusinessModule();
+
+// 创建并安装事件过滤器
+void setupEventFilter();
+
+// 连接各组件之间的信号和槽
+void connectComponents();
+
+// 启动业务模拟
+void startBusinessSimulation();
+
+// 清理资源
+void cleanup();
+```
+
+ApplicationController类的设计遵循了单一职责原则，每个方法都有明确的职责，使得代码易于理解和维护。通过这种集中管理的方式，我们实现了应用程序组件的松散耦合和灵活配置。
+
+#### 4.5.3 main.cpp 实现细节
+
+重构后的main.cpp非常简洁，仅负责创建应用程序实例和控制器，并启动应用程序：
+
+```cpp
+int main(int argc, char *argv[])
+{
+    QApplication a(argc, argv);
+    ApplicationController controller;
+    
+    controller.initialize();
+    controller.start();
+    
+    int ret = a.exec();
+    
+    return ret;
+}
+```
+
+#### 4.5.4 组件集成流程
+
+重构后的应用程序采用了控制器模式进行组件集成，流程如下：
+
+1. **应用程序初始化**：
+   - main.cpp创建QApplication和ApplicationController实例
+   - 调用controller.initialize()方法启动初始化流程
+
+2. **环境配置**（在ApplicationController中执行）：
+   - 设置UTF-8编码以支持国际化
+   - 加载和配置中文字体，确保中文正常显示
+   - 设置Fusion样式，提供跨平台一致的界面外观
+
+3. **核心组件创建**（在ApplicationController中执行）：
+   - 创建MainWindow实例作为应用程序主界面
+   - 创建BusinessInterface实例作为业务逻辑接口
+   - 创建UIStateManager实例，负责应用程序自动状态管理
+   - 创建TestBusinessModule实例，用于生成模拟业务数据
+   - 创建MouseEventFilter实例，负责捕获和记录鼠标点击事件
+
+4. **组件关系建立**（在ApplicationController中执行）：
+   - 将主窗口引用传递给UIStateManager
+   - 将事件过滤器安装到QApplication
+   - 连接各组件之间的信号和槽
+
+5. **应用程序启动**：
+   - main.cpp调用controller.start()方法
+   - 显示主窗口
+   - 启动自动状态切换和业务模拟
+
+6. **应用程序运行**：
+   - main.cpp启动Qt事件循环，处理系统事件
+
+7. **资源清理**：
+   - ApplicationController的析构函数负责释放动态分配的资源
+
+通过ApplicationController的引入，我们实现了UI展示和业务逻辑的清晰分离，使得应用程序架构更加模块化、可测试和易于维护。这种设计也为将来的功能扩展提供了更好的灵活性。
 
 ## 5. 编译与验证
 
