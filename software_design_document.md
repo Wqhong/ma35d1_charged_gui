@@ -443,6 +443,9 @@ struct BusinessData {
 - `getCurrentState() const`: 获取当前状态
 
 ### 4.8.4 信号
+- `stateChanged(AppState state, const BusinessData &data)`: 当应用程序状态发生变化时发出的信号
+- `dataUpdated(const BusinessData &data)`: 当业务数据发生更新时发出的信号
+- `operationExecuted(const QString &operation, bool success)`: 当业务操作执行完成时发出的信号
 
 ## 5. 项目结构
 
@@ -590,7 +593,7 @@ struct BusinessData {
 void UIStateManager::switchState()
 {
     // 循环切换状态：待机 -> 启动 -> 充电中 -> 充电完成 -> 维护 -> 待机
-    m_currentState = static_cast<MainWindow::Status>((static_cast<int>(m_currentState) + 1) % 5);
+    m_currentState = static_cast<AppState>((static_cast<int>(m_currentState) + 1) % 5);
     
     qDebug() << "UIStateManager: 状态已切换至：" << static_cast<int>(m_currentState);
     
@@ -607,7 +610,7 @@ void UIStateManager::switchState()
 #### 8.1.2 StateManager 状态切换实现
 ```cpp
 // 状态切换实现
-export void StateManager::switchToState(MainWindow::Status status) {
+export void StateManager::switchToState(AppState status) {
     // 记录当前状态
     m_currentStatus = status;
     

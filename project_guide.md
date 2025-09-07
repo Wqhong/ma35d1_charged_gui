@@ -137,27 +137,40 @@ sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 ## 3. 项目设计
 
 ### 3.1 架构设计
-- **UI层**: 基于Qt Widgets，包含主窗口和各状态组件
-- **业务逻辑层**: 处理充电管理、状态转换等核心功能
-- **数据模型层**: 管理应用程序数据
-- **状态管理**: 使用状态模式处理不同充电状态的转换
+项目采用多层架构设计，实现了UI与业务逻辑的彻底分离，包含以下核心层次：
+
+- **业务逻辑层**: 由ChargeManager和TestBusinessModule实现，负责处理充电业务逻辑和提供测试数据
+- **业务接口层**: 由BusinessInterface实现，作为业务逻辑层和UI层之间的抽象接口，实现业务与UI的彻底解耦
+- **状态管理层**: 由UIStateManager、StateManager和AppStateManager共同实现，负责状态转换和UI更新
+- **UI层**: 由各种状态组件和主窗口组成，负责界面显示和用户交互
+- **测试模块**: 由TestBusinessModule实现，模拟真实业务场景，提供测试数据和状态变化
+
+在最新的架构演进中，新增了BusinessInterface作为核心抽象层，实现了业务逻辑与UI的彻底解耦。UIStateManager负责接收业务接口的状态变化并更新UI，同时将UI操作转发给业务接口。TestBusinessModule用于模拟真实业务场景，提供测试数据和状态变化。
 
 ### 3.2 组件集成
-应用程序的组件集成在main.cpp中实现，主要包括以下步骤：
+应用程序的组件集成在main.cpp中实现，主要包括以下步骤，反映了最新的架构演进和业务与UI的彻底解耦：
 
 1. **环境配置**：设置UTF-8编码，加载中文字体，配置Fusion样式
-2. **创建核心组件**：AppStateManager
-3. **创建主窗口**：实例化MainWindow并与状态管理器关联
-4. **运行应用程序**：启动事件循环并显示主窗口
-5. **资源清理**：程序退出时释放资源
+2. **创建业务接口**：实例化BusinessInterface，作为业务逻辑和UI之间的抽象接口
+3. **创建业务组件**：实例化TestBusinessModule，模拟真实业务场景并注册到业务接口
+4. **创建状态管理组件**：实例化UIStateManager，用于接收业务接口的状态变化并更新UI
+5. **创建主窗口**：实例化MainWindow并与相关组件关联
+6. **配置组件连接**：建立业务接口、状态管理器和主窗口之间的连接
+7. **启动测试模块**：在测试模式下启动TestBusinessModule，模拟业务流程
+8. **运行应用程序**：启动事件循环并显示主窗口
+9. **资源清理**：程序退出时释放所有资源
 
-这种集成方式确保了各组件之间的松散耦合，便于测试和维护。
+这种集成方式实现了业务逻辑与UI的彻底解耦，使各组件可以独立开发、测试和演进。UI层通过业务接口与业务逻辑交互，不直接依赖具体的业务实现，提高了系统的灵活性和可维护性。
 
 ### 3.3 核心类设计
-  - `MainWindow`: 主窗口类，负责UI布局和事件处理
+- `MainWindow`: 主窗口类，负责UI布局和事件处理
 - `ChargeManager`: 充电管理类，处理充电逻辑
 - `StateManager`: 状态管理类，管理不同充电状态
-- `UIStateManager`: UI状态管理器，负责实现自动状态切换功能
+- `UIStateManager`: UI状态管理器，负责接收业务接口的状态变化并更新UI
+- `AppStateManager`: 应用状态管理器，提供全局状态管理功能
+- `BusinessInterface`: 业务接口类，作为业务逻辑层和UI层之间的抽象接口
+- `TestBusinessModule`: 测试业务模块，模拟真实业务场景，提供测试数据
+- `AppStates`: 定义应用程序状态的枚举，供整个系统使用，确保状态定义的一致性
 - 状态组件: 如`ChargingStatusWidget`、`ChargedStatusWidget`等
 
 ## 4. 代码实现
