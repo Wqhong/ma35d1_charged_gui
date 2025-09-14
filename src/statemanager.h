@@ -6,10 +6,10 @@
 #include <QStackedLayout>
 #include "mainwindow.h"
 #include "ui/components/basewidget.h"
-#include "business/chargemanager.h"
+#include "business/chargerbusiness.h"
 
 class BaseWidget;
-class ChargeManager;
+class ChargerBusiness;
 
 class StateManager : public QObject
 {
@@ -50,7 +50,7 @@ private:
     QMap<MainWindow::Status, BaseWidget*> m_stateWidgets;
 
     // 充电管理器指针
-    ChargeManager *m_chargeManager;
+    ChargerBusiness *m_chargeManager;
 
     // 跟踪充电是否已完成
     bool m_isChargingCompleted;

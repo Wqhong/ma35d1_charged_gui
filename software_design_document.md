@@ -93,13 +93,15 @@
 
 | 模块 | 主要职责 | 文件位置 | 引用 |
 |-----|---------|---------|------|
-| 业务逻辑层 | 充电管理、数据处理 | business/chargemanager.* | <mcfile name="chargemanager.h" path="/home/wqhong/arm-gui-demo/business/chargemanager.h"></mcfile> |
+| 业务逻辑层 | 充电管理、数据处理 | src/business/chargerbusiness.* | <mcfile name="chargerbusiness.h" path="/home/wqhong/arm-gui-demo/src/business/chargerbusiness.h"></mcfile> |
 | 业务接口层 | 业务与UI的抽象接口 | src/common/businessinterface.* | <mcfile name="businessinterface.h" path="/home/wqhong/arm-gui-demo/src/common/businessinterface.h"></mcfile> |
 | 应用状态定义 | 应用状态枚举定义 | src/common/appstates.h | <mcfile name="appstates.h" path="/home/wqhong/arm-gui-demo/src/common/appstates.h"></mcfile> |
 | UI状态管理 | UI状态切换、数据更新 | src/common/uistatemanager.* | <mcfile name="uistatemanager.h" path="/home/wqhong/arm-gui-demo/src/common/uistatemanager.h"></mcfile> |
 | 状态管理 | 界面状态切换、事件处理 | src/statemanager.* | <mcfile name="statemanager.h" path="/home/wqhong/arm-gui-demo/src/statemanager.h"></mcfile> |
-| 应用状态管理 | 状态控制、与主窗口交互 | src/appstatemanager.* | <mcfile name="appstatemanager.h" path="/home/wqhong/arm-gui-demo/src/appstatemanager.h"></mcfile> |
-| 测试业务模块 | 模拟业务场景、提供测试数据 | src/test/testbusinessmodule.* | <mcfile name="testbusinessmodule.h" path="/home/wqhong/arm-gui-demo/src/test/testbusinessmodule.h"></mcfile> |
+| 应用状态管理 | 应用全局状态管理、与主窗口交互 | src/appstatemanager.* | <mcfile name="appstatemanager.h" path="/home/wqhong/arm-gui-demo/src/appstatemanager.h"></mcfile> |
+| 应用控制 | 应用程序生命周期管理 | src/app/applicationcontroller.* | <mcfile name="applicationcontroller.h" path="/home/wqhong/arm-gui-demo/src/app/applicationcontroller.h"></mcfile> |
+| 测试模块 | 业务逻辑测试、模拟、提供测试数据 | src/test/testbusinessmodule.* | <mcfile name="testbusinessmodule.h" path="/home/wqhong/arm-gui-demo/src/test/testbusinessmodule.h"></mcfile> |
+| 测试进程 | 独立测试进程实现 | test/chargercontroltest.cpp | <mcfile name="chargercontroltest.cpp" path="/home/wqhong/arm-gui-demo/test/chargercontroltest.cpp"></mcfile> |
 | 主窗口 | 整体布局、时间显示 | src/mainwindow.* | <mcfile name="mainwindow.h" path="/home/wqhong/arm-gui-demo/src/mainwindow.h"></mcfile> |
 | 基础组件 | 所有 UI 组件的基类 | ui/components/basewidget.* | <mcfile name="basewidget.h" path="/home/wqhong/arm-gui-demo/ui/components/basewidget.h"></mcfile> |
 | 待机状态组件 | 待机界面显示、充电启动 | ui/components/standbystatuswidget.* | <mcfile name="standbystatuswidget.h" path="/home/wqhong/arm-gui-demo/ui/components/standbystatuswidget.h"></mcfile> |

@@ -5,7 +5,7 @@
 #include "ui/components/chargingstatuswidget.h"
 #include "ui/components/chargedstatuswidget.h"
 #include "ui/components/maintenancewidget.h"
-#include "business/chargemanager.h"
+#include "business/chargerbusiness.h"
 #include <QDebug>
 #include <QTimer>
 
@@ -27,7 +27,7 @@ void StateManager::initialize(MainWindow *mainWindow)
     m_mainWindow = mainWindow;
 
     // 获取充电管理器
-    m_chargeManager = m_mainWindow->findChild<ChargeManager*>();
+    m_chargeManager = m_mainWindow->findChild<ChargerBusiness*>();
 
     // 获取主内容区域的栈布局
     m_mainLayout = qobject_cast<QStackedLayout*>(m_mainWindow->findChild<QWidget*>("m_mainContent")->layout());
@@ -49,7 +49,7 @@ void StateManager::initialize(MainWindow *mainWindow)
 
     // 连接充电管理器信号
     if (m_chargeManager) {
-        connect(m_chargeManager, &ChargeManager::chargingStateChanged,
+        connect(m_chargeManager, &ChargerBusiness::chargingStateChanged,
             this, [this](int /*gunId*/, bool isCharging) {
                     if (isCharging) {
                         m_isChargingCompleted = false; // 重置标志位
@@ -62,8 +62,8 @@ void StateManager::initialize(MainWindow *mainWindow)
                     }
                 });
         // 充电完成后设置标志位并切换到维护状态
-        connect(m_chargeManager, &ChargeManager::chargingCompleted,
-                this, [this](int /*gunId*/, const ChargeManager::ChargeInfo &/*info*/) {
+        connect(m_chargeManager, &ChargerBusiness::chargingCompleted,
+                this, [this](int /*gunId*/, const ChargerBusiness::ChargeInfo &/*info*/) {
                     m_isChargingCompleted = true;
                     qDebug() << "充电完成信号已接收，准备切换到维护状态";
                     switchToState(MainWindow::Status::Maintenance);

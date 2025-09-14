@@ -5,7 +5,7 @@
 #include "ui/components/chargedstatuswidget.h"
 #include "ui/components/maintenancewidget.h"
 #include "statemanager.h"
-#include "business/chargemanager.h"
+#include "business/chargerbusiness.h"
 #include <QApplication>
 #include <QStyleFactory>
 #include <QKeyEvent>
@@ -29,7 +29,6 @@ MainWindow::MainWindow(QWidget *parent)
     , m_chargedWidget(nullptr)
     , m_maintenanceWidget(nullptr)
     , m_timeTimer(nullptr)
-    , m_stateManager(nullptr)
     , m_chargeManager(nullptr)
 {
     // 设置窗口标题
@@ -71,12 +70,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_timeTimer->start(1000); // 每秒更新一次
     updateTime(); // 立即更新一次
 
-    // 初始化充电管理器
-    m_chargeManager = new ChargeManager(this);
-
-    // 初始化状态管理器
-    m_stateManager = new StateManager(this);
-    m_stateManager->initialize(this);
+    // 充电管理器将由ApplicationController设置
 }
 
 MainWindow::~MainWindow()
@@ -105,10 +99,6 @@ void MainWindow::closeEvent(QCloseEvent *event)
     // 停止所有业务逻辑
     if (m_chargeManager) {
         // 停止充电管理器的所有活动
-    }
-
-    if (m_stateManager) {
-        // 停止状态管理器的活动
     }
 
     // 停止定时器

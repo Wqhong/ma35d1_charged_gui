@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # 本地构建特定配置
 BUILD_TYPE="local"
-TARGET_NAME="${PROJECT_NAME}"
+TARGET_NAME="LinuxChargerGUI"
 
 # 检查本地工具链
 check_local_toolchain() {
@@ -46,10 +46,6 @@ configure_local_build() {
     
     # 准备额外的qmake参数
     local extra_args=""
-    
-    # 指定Qt包含路径和库路径
-    extra_args+=" QMAKE_INCDIR_QT=${QT_PATH_LOCAL}/include "
-    extra_args+=" QMAKE_LIBDIR_QT=${QT_PATH_LOCAL}/lib "
     
     # 设置构建类型为local
     extra_args+=" BUILD_TYPE=local "

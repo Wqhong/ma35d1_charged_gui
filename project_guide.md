@@ -6,7 +6,7 @@
 这是一个充电枪控制界面的Qt应用程序，采用了UI与业务逻辑分离的架构设计。支持充电状态监控、充电参数设置和系统状态显示等功能。
 
 ### 1.2 架构说明
-为简化构建流程，推荐使用 `./build/scripts/build_all.sh` 脚本进行项目构建。该脚本可以一键构建Linux本地版本和ARM版本，无需手动执行多个构建命令。详细构建指导请参考后续章节。
+为简化构建流程，推荐使用 `./build/scripts/build_all.sh` 脚本进行项目构建。该脚本可以一键构建Linux本地版本和ARM版本，自动编译所有测试进程，并将所有可执行文件复制到`bin`目录。详细构建指导请参考后续章节。
 
 项目采用经典的MVC架构模式，实现了UI与业务逻辑的分离，并增加了测试与业务逻辑的解耦设计：
 
@@ -30,13 +30,26 @@
 ```
 /home/wqhong/arm-gui-demo/
 ├── .gitignore             # Git忽略文件
+├── .trae/                 # Trae AI配置目录
+├── ARM运行指南.md         # ARM设备运行指南
 ├── ArmChargerGUI.pro      # Qt项目文件
-├── README.build.md        # 构建说明
-├── README.md              # 项目说明
 ├── bin/                   # 可执行文件输出目录
+│   ├── ArmChargerGUI      # ARM平台GUI程序
+│   ├── ArmControlTest     # ARM平台测试进程
+│   ├── LinuxChargerGUI    # Linux本地GUI程序
+│   └── LinuxControlTest   # Linux本地测试进程
+├── build/                 # 构建目录
+│   ├── .build_config      # 构建配置文件
+│   └── scripts/           # 构建脚本目录
+│       ├── arm.sh         # ARM构建脚本
+│       ├── build_all.sh   # 一键构建所有版本脚本
+│       ├── build_arm.sh   # ARM平台构建脚本
+│       ├── build_local.sh # Linux本地构建脚本
+│       ├── common.sh      # 通用构建函数
+│       ├── flex_build.sh  # 灵活构建脚本
+│       ├── local.sh       # 本地构建脚本
+│       └── README.md      # 构建脚本说明
 ├── business/              # 业务逻辑模块
-│   ├── chargemanager.cpp  # 充电管理器实现
-│   └── chargemanager.h    # 充电管理器头文件
 ├── fonts/                 # 字体资源
 │   ├── wqy-microhei/      # 文泉驿微米黑字体
 │   │   ├── AUTHORS.txt    # 作者信息
@@ -55,49 +68,28 @@
 │   ├── gun_unused.svg     # 充电枪未使用图标
 │   └── maintenance.svg    # 维护状态图标
 ├── project_guide.md       # 项目指南
+├── software_design_document.md # 软件设计文档
 ├── src/                   # 源代码
 │   ├── app/               # 应用程序相关代码
+│   ├── appstatemanager.cpp # 应用状态管理器实现
+│   ├── appstatemanager.h   # 应用状态管理器头文件
+│   ├── business/          # 业务逻辑模块
 │   ├── common/            # 通用代码
-│   │   └── appenums.h     # 应用枚举定义
-│   ├── data/              # 数据相关代码
 │   ├── main.cpp           # 主程序入口
 │   ├── mainwindow.cpp     # 主窗口实现
 │   ├── mainwindow.h       # 主窗口头文件
 │   ├── mainwindow.ui      # 主窗口UI文件
-│   ├── moc_predefs.h      # MOC预定义头文件
 │   ├── resources.qrc      # 资源文件
 │   ├── statemanager.cpp   # 状态管理器实现
 │   ├── statemanager.h     # 状态管理器头文件
 │   └── ui/                # UI相关代码
-│       ├── components/    # UI组件
-│       ├── pages/         # 页面
-│       └── resources/     # UI资源
-├── ui/                    # UI组件
-│   ├── components/        # UI组件
-│   │   ├── basewidget.cpp       # 基础组件实现
-│   │   ├── basewidget.h         # 基础组件头文件
-│   │   ├── basewidget.ui        # 基础组件UI文件
-│   │   ├── standbystatuswidget.cpp   # 待机状态组件实现
-│   │   ├── standbystatuswidget.h     # 待机状态组件头文件
-│   │   ├── standbystatuswidget.ui    # 待机状态组件UI文件
-│   │   ├── startingstatuswidget.cpp  # 启动状态组件实现
-│   │   ├── startingstatuswidget.h    # 启动状态组件头文件
-│   │   ├── startingstatuswidget.ui   # 启动状态组件UI文件
-│   │   ├── chargingstatuswidget.cpp  # 充电状态组件实现
-│   │   ├── chargingstatuswidget.h    # 充电状态组件头文件
-│   │   ├── chargingstatuswidget.ui   # 充电状态组件UI文件
-│   │   ├── chargedstatuswidget.cpp   # 充电完成状态组件实现
-│   │   ├── chargedstatuswidget.h     # 充电完成状态组件头文件
-│   │   ├── chargedstatuswidget.ui    # 充电完成状态组件UI文件
-│   │   ├── maintenancewidget.cpp     # 维护状态组件实现
-│   │   ├── maintenancewidget.h       # 维护状态组件头文件
-│   │   └── maintenancewidget.ui      # 维护状态组件UI文件
-│   └── layouts/           # 布局文件
-└── build/                 # 构建目录
-    ├── .build_config      # 构建配置文件
-    ├── arm/               # ARM架构构建文件
-    ├── local/             # 本地架构构建文件
-    ├── intermediate/      # 中间构建文件
+├── test/                  # 测试模块
+│   ├── chargercontroltest.cpp # 测试进程源文件
+│   ├── LinuxControlTest   # Linux本地测试进程
+│   ├── ArmControlTest     # ARM平台测试进程
+│   └── testchargerprocess # 测试充电进程
+└── ui/                    # UI组件
+    └── components/        # UI组件
     └── scripts/           # 构建脚本
         ├── common.sh      # 公共配置和函数
         ├── local.sh       # 本地构建脚本

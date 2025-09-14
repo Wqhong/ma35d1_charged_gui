@@ -17,10 +17,7 @@
 #include "ui/components/chargingstatuswidget.h"
 #include "ui/components/chargedstatuswidget.h"
 #include "ui/components/maintenancewidget.h"
-#include "business/chargemanager.h"
-
-// 向前声明状态管理器类
-class StateManager;
+#include "business/chargerbusiness.h"
 
 class MainWindow : public QMainWindow
 {
@@ -83,17 +80,17 @@ private:
     // 定时器用于更新时间
     QTimer *m_timeTimer;
 
-    // 状态管理器
-    StateManager *m_stateManager;
-
     // 充电管理器
-    ChargeManager *m_chargeManager;
+    ChargerBusiness *m_chargeManager;
 
     // 供状态管理器访问的接口
     friend class StateManager;
 
 public:
-    // 获取各个状态widget的getter方法
+    // 设置充电管理器
+    void setChargeManager(ChargerBusiness *chargeManager) {
+        m_chargeManager = chargeManager;
+    }
     StandbyStatusWidget* getStandbyWidget() const { return m_standbyWidget; }
     StartingStatusWidget* getStartingWidget() const { return m_startingWidget; }
     ChargingStatusWidget* getChargingWidget() const { return m_chargingWidget; }

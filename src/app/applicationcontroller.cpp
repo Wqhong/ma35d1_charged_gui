@@ -67,6 +67,9 @@ bool ApplicationController::initialize()
         return false;
     }
     
+    // 将充电管理器设置到主窗口
+    m_mainWindow->setChargeManager(m_chargerBusiness);
+    
     return true;
 }
 

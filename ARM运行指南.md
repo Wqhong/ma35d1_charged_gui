@@ -14,7 +14,7 @@
 
 ### 方法1：直接使用已编译好的文件
 如果您已经有编译好的ARM可执行文件，可以直接使用：
-- GUI程序：`bin/ArmChargerGUI_ARM`
+- GUI程序：`bin/ArmChargerGUI`
 - 测试进程：`bin/ArmControlTest`
 
 ### 方法2：自己编译ARM版本
@@ -37,9 +37,11 @@ cd test && make ARM=1
 ```
 
 编译完成后：
-- GUI程序将位于`bin/ArmChargerGUI_ARM`
+- GUI程序将位于`bin/ArmChargerGUI`
+- Linux本地GUI程序将位于`bin/LinuxChargerGUI`
 - Linux本地测试进程将位于`test/LinuxControlTest`
 - ARM测试进程将位于`test/ArmControlTest`
+- 所有可执行文件都会被自动复制到`bin`目录
 
 ## 三、在ARM设备上运行程序
 
