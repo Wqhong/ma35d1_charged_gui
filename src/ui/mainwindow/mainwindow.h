@@ -83,9 +83,6 @@ private:
     // 充电管理器
     ChargerBusiness *m_chargeManager;
 
-    // 供状态管理器访问的接口
-    friend class StateManager;
-
 public:
     // 设置充电管理器
     void setChargeManager(ChargerBusiness *chargeManager) {

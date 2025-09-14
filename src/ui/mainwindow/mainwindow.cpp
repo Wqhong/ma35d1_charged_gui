@@ -4,7 +4,6 @@
 #include "../components/chargingstatuswidget.h"
 #include "../components/chargedstatuswidget.h"
 #include "../components/maintenancewidget.h"
-#include "../../states/statemanager.h"
 #include "../../business/chargerbusiness.h"
 #include <QApplication>
 #include <QStyleFactory>

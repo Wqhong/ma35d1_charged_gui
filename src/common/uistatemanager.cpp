@@ -3,7 +3,7 @@
 #include <QTimer>
 #include <QStackedLayout>
 #include <QWidget>
-#include "../mainwindow.h" // 包含我们自定义的MainWindow类（使用相对路径）
+#include "../ui/mainwindow/mainwindow.h" // 包含我们自定义的MainWindow类（使用正确的相对路径）
 #include "../ui/components/standbystatuswidget.h"
 #include "../ui/components/startingstatuswidget.h"
 #include "../ui/components/chargingstatuswidget.h"

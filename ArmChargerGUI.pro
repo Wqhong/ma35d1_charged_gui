@@ -86,7 +86,6 @@ SOURCES += \
     src/common/businessinterface.cpp \
     src/common/uistatemanager.cpp \
     src/app/applicationcontroller.cpp \
-    src/app/appstatemanager.cpp \
     src/business/chargerbusiness.cpp \
     src/common/communication/ipcclient.cpp \
     src/ui/components/basewidget.cpp \
@@ -94,8 +93,7 @@ SOURCES += \
     src/ui/components/startingstatuswidget.cpp \
     src/ui/components/chargingstatuswidget.cpp \
     src/ui/components/chargedstatuswidget.cpp \
-    src/ui/components/maintenancewidget.cpp \
-    src/states/statemanager.cpp
+    src/ui/components/maintenancewidget.cpp
 
 HEADERS += \
     src/common/communication/ipcclient.h \
@@ -105,14 +103,12 @@ HEADERS += \
     src/common/businessinterface.h \
     src/common/uistatemanager.h \
     src/app/applicationcontroller.h \
-    src/app/appstatemanager.h \
     src/ui/components/basewidget.h \
     src/ui/components/standbystatuswidget.h \
     src/ui/components/startingstatuswidget.h \
     src/ui/components/chargingstatuswidget.h \
     src/ui/components/chargedstatuswidget.h \
-    src/ui/components/maintenancewidget.h \
-    src/states/statemanager.h
+    src/ui/components/maintenancewidget.h
 
 FORMS += \
     src/ui/mainwindow/mainwindow.ui \
