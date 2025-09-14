@@ -2,7 +2,7 @@
 #include "../mainwindow.h"
 #include "../common/businessinterface.h"
 #include "../common/uistatemanager.h"
-#include "../test/testbusinessmodule.h"
+#include "../business/chargerbusiness.h"
 #include <QTextCodec>
 #include <QFontDatabase>
 #include <QStyleFactory>
@@ -14,16 +14,16 @@ ApplicationController::ApplicationController(QApplication *app, QObject *parent)
     , m_mainWindow(nullptr)
     , m_businessInterface(nullptr)
     , m_uiStateManager(nullptr)
-    , m_testBusinessModule(nullptr)
+    , m_chargerBusiness(nullptr)
 {
 }
 
 ApplicationController::~ApplicationController()
 {
     // 清理资源
-    if (m_testBusinessModule) {
-        delete m_testBusinessModule;
-        m_testBusinessModule = nullptr;
+    if (m_chargerBusiness) {
+        delete m_chargerBusiness;
+        m_chargerBusiness = nullptr;
     }
     
     if (m_uiStateManager) {
@@ -60,8 +60,12 @@ bool ApplicationController::initialize()
     m_uiStateManager = new UIStateManager(m_mainWindow, m_businessInterface);
     m_uiStateManager->initialize();
     
-    // 创建测试业务模块
-    m_testBusinessModule = new TestBusinessModule(m_businessInterface);
+    // 创建充电桩业务逻辑
+    m_chargerBusiness = new ChargerBusiness(m_businessInterface);
+    if (!m_chargerBusiness->initialize()) {
+        qCritical() << "充电桩业务逻辑初始化失败";
+        return false;
+    }
     
     return true;
 }
@@ -71,14 +75,14 @@ int ApplicationController::start()
     // 显示主窗口
     m_mainWindow->show();
     
-    // 开始模拟业务流程
-    m_testBusinessModule->startSimulation();
+    // 启动业务逻辑
+    m_chargerBusiness->start();
     
     // 运行应用程序的事件循环
     int result = m_application->exec();
     
-    // 停止模拟业务流程
-    m_testBusinessModule->stopSimulation();
+    // 停止业务逻辑
+    m_chargerBusiness->stop();
     
     return result;
 }

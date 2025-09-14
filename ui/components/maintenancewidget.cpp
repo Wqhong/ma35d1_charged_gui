@@ -7,23 +7,36 @@
 #include <QPushButton>
 #include <QDebug>
 #include <QPixmap>
+#include <QTimer>
+#include <QFont>
+#include <QFontDatabase>
 
 MaintenanceWidget::MaintenanceWidget(QWidget *parent)
     : BaseWidget(parent),
       ui(new Ui::MaintenanceWidget),
       m_maintenanceInfoLabel(nullptr),
-      m_gunIconLabel(nullptr),
-      m_mainLayout(nullptr)
+      m_mainLayout(nullptr),
+      m_autoCompleteTimer(nullptr)
 {
     // 不使用ui->setupUi(this)，因为我们要手动创建布局
     initUI();
 
     // 连接语言变更信号
     connect(this, &BaseWidget::languageChanged, this, &MaintenanceWidget::onLanguageChanged);
+
+    // 创建自动完成维护的定时器（10秒后自动返回待机状态）
+    m_autoCompleteTimer = new QTimer(this);
+    m_autoCompleteTimer->setSingleShot(true);
+    m_autoCompleteTimer->setInterval(10000); // 10秒
+    connect(m_autoCompleteTimer, &QTimer::timeout, this, &MaintenanceWidget::finishMaintenance);
+
+    // 启动定时器
+    m_autoCompleteTimer->start();
 }
 
 MaintenanceWidget::~MaintenanceWidget()
 {
+    delete m_autoCompleteTimer;
     delete ui;
 }
 
@@ -31,6 +44,39 @@ void MaintenanceWidget::initUI()
 {
     // 设置背景颜色
     setStyleSheet("background-color: #f8f8f8;");
+
+    // 设置中文字体，解决乱码问题
+    // 尝试多种字体路径
+    QStringList fontPaths = {
+        "/home/wqhong/arm-gui-demo/fonts/wqy-microhei.ttf",
+        ":/fonts/wqy-microhei.ttf",
+        "/usr/share/fonts/wqy-microhei/wqy-microhei.ttc"
+    };
+
+    QFont font;
+    bool fontLoaded = false;
+
+    // 尝试加载项目中提供的中文字体
+    for (const QString &path : fontPaths) {
+        int fontId = QFontDatabase::addApplicationFont(path);
+        if (fontId != -1) {
+            QString fontFamily = QFontDatabase::applicationFontFamilies(fontId).at(0);
+            font.setFamily(fontFamily);
+            font.setPointSize(12);
+            setFont(font);
+            qDebug() << "Successfully loaded Chinese font:" << fontFamily << "from" << path;
+            fontLoaded = true;
+            break;
+        }
+    }
+
+    if (!fontLoaded) {
+        qWarning() << "Failed to load Chinese font from specified paths, using system default font";
+        // 使用系统默认中文字体
+        font.setFamily("WenQuanYi Micro Hei, Heiti TC, SimHei, Microsoft YaHei, NSimSun, Sans Serif");
+        font.setPointSize(12);
+        setFont(font);
+    }
 
     // 创建主布局
     m_mainLayout = new QVBoxLayout(this);
@@ -55,12 +101,7 @@ void MaintenanceWidget::initUI()
         titleLayout->addStretch();
     }
 
-    // 加载维护图标
-    if (m_gunIconLabel) {
-        loadIcon(m_gunIconLabel, "/root/arm-gui-demo/images/maintenance.svg", "qrc:/images/maintenance.svg", "维护图标");
-    } else {
-        qWarning() << "m_gunIconLabel is null in MaintenanceWidget";
-    }
+    // 维护图标已在createMaintenanceInfoArea方法中创建和加载
 
     // 创建维护信息区域
     createMaintenanceInfoArea();
@@ -69,7 +110,7 @@ void MaintenanceWidget::initUI()
     createActionButtons();
 
     // 设置默认维护信息
-    updateMaintenanceInfo(tr("系统正在进行例行维护，请稍候..."));
+    updateMaintenanceInfo(tr("系统正在进行例行维护，请稍等"));
 }
 
 void MaintenanceWidget::updateMaintenanceInfo(const QString &info)
@@ -94,18 +135,25 @@ void MaintenanceWidget::createMaintenanceInfoArea()
     layout->setSpacing(30);
 
     // 维护图标
-    QLabel *iconLabel = new QLabel(this);
-    loadIcon(iconLabel, "/root/arm-gui-demo/images/maintenance.svg", "qrc:/images/maintenance.svg", "维护图标");
+    QLabel *iconLabel = new QLabel(infoWidget);
+    // 优先使用资源路径
+    loadIcon(iconLabel, "", "qrc:/images/maintenance.svg", "维护图标");
     iconLabel->setAlignment(Qt::AlignCenter);
     layout->addWidget(iconLabel);
 
     // 维护信息标签
     m_maintenanceInfoLabel = new QLabel(this);
+
+    // 确保中文显示正常，设置特定的字体样式
+    QFont infoFont = font();
+    infoFont.setPointSize(24);
+    infoFont.setBold(true);
+    m_maintenanceInfoLabel->setFont(infoFont);
+
     m_maintenanceInfoLabel->setStyleSheet(
-        "font-size: 24px; "
-        "font-weight: bold; "
         "color: #e74c3c; "
         "text-align: center; "
+        "font-family: 'WenQuanYi Micro Hei', 'Heiti TC', 'SimHei', 'Microsoft YaHei', 'NSimSun', 'Sans Serif';"
     );
     m_maintenanceInfoLabel->setAlignment(Qt::AlignCenter);
     m_maintenanceInfoLabel->setWordWrap(true);
@@ -151,5 +199,19 @@ void MaintenanceWidget::onLanguageChanged()
         if (button->text() == tr("完成维护")) {
             button->setText(tr("完成维护"));
         }
+    }
+}
+
+void MaintenanceWidget::updateMaintenanceProgress()
+{
+    // 更新维护进度的实现
+    qDebug() << "MaintenanceWidget: Updating maintenance progress";
+    
+    // 简单实现：可以添加进度指示器或其他视觉反馈
+    // 例如更新信息标签显示当前维护进度
+    if (m_maintenanceInfoLabel) {
+        m_maintenanceInfoLabel->setText(tr("设备维护进行中..."));
+    } else {
+        qWarning() << "m_maintenanceInfoLabel is null in updateMaintenanceProgress";
     }
 }

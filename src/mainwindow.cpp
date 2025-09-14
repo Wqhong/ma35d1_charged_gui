@@ -99,6 +99,27 @@ void MainWindow::updateTime()
     m_timeLabel->setText(currentTime.toString("yyyy/MM/dd HH:mm:ss"));
 }
 
+// 处理窗口关闭事件
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    // 停止所有业务逻辑
+    if (m_chargeManager) {
+        // 停止充电管理器的所有活动
+    }
+
+    if (m_stateManager) {
+        // 停止状态管理器的活动
+    }
+
+    // 停止定时器
+    if (m_timeTimer && m_timeTimer->isActive()) {
+        m_timeTimer->stop();
+    }
+
+    // 接受关闭事件
+    event->accept();
+}
+
 void MainWindow::createTopBar()
 {
     m_topBar = new QWidget(this);

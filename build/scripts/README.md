@@ -62,6 +62,9 @@ ARM交叉编译脚本，用于为ARM架构构建应用程序。
 构建完成后，可执行文件将位于项目根目录的以下目录：
 - 本地构建: `bin/ArmChargerGUI`
 - ARM构建: `bin/ArmChargerGUI_ARM`
+- 测试进程: 
+  - 本地版本: `test/LinuxControlTest`
+  - ARM版本: `test/ArmControlTest`
 
 ## 自动构建流程
 推荐使用脚本自动构建：
@@ -77,6 +80,12 @@ ARM交叉编译脚本，用于为ARM架构构建应用程序。
 
 # 一键构建（先ARM后本地）
 ./build/scripts/build_all.sh
+
+# 构建测试进程
+cd test && make
+
+# 构建ARM测试进程
+cd test && make ARM=1
 ```
 
 ## 工具链要求
@@ -90,6 +99,10 @@ ARM交叉编译脚本，用于为ARM架构构建应用程序。
 - ARM版本Qt5库 (位于SDK中)
 - 相关工具链组件
 
+### 测试进程构建
+- GCC编译器 (本地构建)
+- aarch64-linux-gnu-g++交叉编译器 (ARM构建)
+
 ## 安装依赖
 
 ```bash
@@ -97,17 +110,14 @@ ARM交叉编译脚本，用于为ARM架构构建应用程序。
 sudo apt-get update
 sudo apt-get install build-essential
 
-# 注意：Qt5.12.8需要手动安装到/opt目录
-# 请参考Qt官方文档获取安装方法
-
-# 安装ARM交叉编译依赖
+# 安装ARM交叉编译工具链
 sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 
-# ARM Qt库已包含在SDK中
-# SDK路径: /opt/aarch64-nuvoton-linux-gnu_sdk-buildroot
-```
+# 注意：Qt5.12.8需要手动安装到/opt目录
 
-## 注意事项
+# 测试进程依赖
+# 测试进程仅依赖标准C++库，无需额外安装依赖
+```
 1. 确保已安装所需的构建工具和依赖项。
 2. 根据实际环境修改`common.sh`中的路径配置（如Qt路径、SDK路径等）。
 3. 首次使用前请先运行`configure`命令配置构建环境。

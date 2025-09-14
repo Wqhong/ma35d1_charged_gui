@@ -4,6 +4,7 @@
 #include "ui/components/basewidget.h"
 #include <QWidget>
 #include <QLabel>
+#include <QTimer>
 
 namespace Ui {
 class MaintenanceWidget;
@@ -23,6 +24,9 @@ public:
     // 完成维护
     void finishMaintenance();
 
+    // 更新维护进度
+    void updateMaintenanceProgress();
+
 signals:
     // 维护完成信号
     void maintenanceCompleted();
@@ -30,8 +34,8 @@ signals:
 private:
     Ui::MaintenanceWidget *ui;
     QLabel *m_maintenanceInfoLabel;
-    QLabel *m_gunIconLabel;
     QVBoxLayout *m_mainLayout;
+    QTimer *m_autoCompleteTimer;
 
     // 创建UI元素
     void initUI();

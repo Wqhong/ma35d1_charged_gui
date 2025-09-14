@@ -3,9 +3,9 @@ QT += core gui widgets
 # 设置可执行文件名称
 # 根据BUILD_TYPE设置不同的可执行文件名称
 contains(BUILD_TYPE, arm) {
-    TARGET = ArmChargerGUI_ARM
-} else {
     TARGET = ArmChargerGUI
+} else {
+    TARGET = LinuxChargerGUI
 }
 
 # 明确指定使用Qt5
@@ -87,9 +87,10 @@ SOURCES += \
     src/appstatemanager.cpp \
     src/common/businessinterface.cpp \
     src/common/uistatemanager.cpp \
-    src/test/testbusinessmodule.cpp \
     src/app/applicationcontroller.cpp \
     business/chargemanager.cpp \
+    src/business/chargerbusiness.cpp \
+    src/common/communication/ipcclient.cpp \
     ui/components/basewidget.cpp \
     ui/components/standbystatuswidget.cpp \
     ui/components/startingstatuswidget.cpp \
@@ -98,6 +99,8 @@ SOURCES += \
     ui/components/maintenancewidget.cpp
 
 HEADERS += \
+    src/common/communication/ipcclient.h \
+    src/business/chargerbusiness.h \
     src/mainwindow.h \
     src/statemanager.h \
     src/appstatemanager.h \
@@ -105,7 +108,6 @@ HEADERS += \
     src/common/appstates.h \
     src/common/businessinterface.h \
     src/common/uistatemanager.h \
-    src/test/testbusinessmodule.h \
     src/app/applicationcontroller.h \
     business/chargemanager.h \
     ui/components/basewidget.h \

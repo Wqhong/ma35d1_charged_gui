@@ -285,13 +285,13 @@ bool MouseEventFilter::eventFilter(QObject *watched, QEvent *event)
     if (event->type() == QEvent::MouseButtonPress) {
         QMouseEvent *mouseEvent = static_cast<QMouseEvent*>(event);
         QPoint clickPos = mouseEvent->pos();
-        
+
         determineClickArea(clickPos);
-        
+
         // 继续传播事件，不阻止其他处理
         return QObject::eventFilter(watched, event);
     }
-    
+
     // 对于其他事件，使用默认处理
     return QObject::eventFilter(watched, event);
 }
@@ -461,12 +461,12 @@ int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
     ApplicationController controller;
-    
+
     controller.initialize();
     controller.start();
-    
+
     int ret = a.exec();
-    
+
     return ret;
 }
 ```
@@ -512,6 +512,25 @@ int main(int argc, char *argv[])
 ## 5. 编译与验证
 
 ### 5.1 编译项目
+
+#### 5.1.1 测试进程编译
+
+项目包含一个独立的测试进程，用于模拟充电业务逻辑并验证GUI程序的功能：
+
+```bash
+# 编译Linux本地测试进程
+cd test && make
+
+# 编译ARM测试进程
+cd test && make ARM=1
+
+# 清理测试进程编译文件
+cd test && make clean
+```
+
+测试进程编译完成后：
+- Linux本地版本：`test/LinuxControlTest`
+- ARM版本：`test/ArmControlTest`
 重构后的`build_helper.sh`脚本统一了本地和ARM构建流程，提供了更简洁的使用方式：
 
 ```bash
@@ -526,6 +545,8 @@ int main(int argc, char *argv[])
 ```
 
 ### 5.2 运行应用程序
+
+#### 5.2.1 运行GUI程序
 ```bash
 # 运行本地构建的程序（推荐）
 ./bin/ArmChargerGUI
@@ -534,9 +555,35 @@ int main(int argc, char *argv[])
 /home/wqhong/arm-gui-demo/bin/ArmChargerGUI
 ```
 
+#### 5.2.2 运行测试进程
+```bash
+# 运行本地测试进程
+cd test && ./LinuxControlTest
+
+# 或在ARM设备上运行ARM测试进程
+./ArmControlTest
+```
+
 > **注意**：构建脚本会在`./bin/`目录下生成`ArmChargerGUI`可执行文件，无需进入子目录。
 
 ### 5.3 故障排除
+
+#### 5.3.1 测试进程相关问题
+
+如果测试进程无法正常工作：
+
+```bash
+# 检查编译是否成功
+ls -l test/LinuxControlTest
+ls -l test/ArmControlTest
+
+# 查看测试进程运行日志
+cd test && ./LinuxControlTest > test.log 2>&1
+cat test.log
+
+# 检查依赖关系
+ldd test/LinuxControlTest
+```
 - **Qt库找不到**: 确保Qt库路径已添加到环境变量，或使用以下命令临时设置:
   ```bash
   export LD_LIBRARY_PATH=/opt/Qt5.12.8/5.12.8/gcc_64/lib/:$LD_LIBRARY_PATH
@@ -561,7 +608,7 @@ int main(int argc, char *argv[])
       ```bash
       # 检查字体文件是否存在
       ls -la /usr/share/fonts/wqy/
-      
+
       # 如果不存在，手动下载并安装
       mkdir -p ~/.fonts
       wget -O ~/.fonts/wqy-microhei.ttf https://github.com/wqy/wqy-microhei/raw/master/wqy-microhei.ttc
@@ -584,6 +631,19 @@ int main(int argc, char *argv[])
 - **图标加载失败**: 这是因为应用程序无法找到图标资源，可以忽略此警告或确保图标文件存在于正确的路径中
 
 ### 5.4 ARM交叉编译
+
+#### 5.4.1 ARM交叉编译环境准备
+1. 确保已安装ARM交叉编译工具链
+   ```bash
+   sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+   ```
+2. 安装Nuvoton ARM SDK (如适用)
+   ```bash
+   # 假设SDK已下载到本地
+   sudo tar -xvf aarch64-nuvoton-linux-gnu_sdk-buildroot.tar.gz -C /opt/
+   ```
+
+#### 5.4.2 使用构建脚本进行ARM交叉编译
 重构后的构建脚本简化了ARM交叉编译流程，通过统一的接口实现不同构建类型的切换。
 
 #### 5.4.1 ARM交叉编译环境准备
@@ -633,6 +693,23 @@ ARM架构的编译结果位于`bin/arm/`目录下，可将生成的可执行文�
 # 查看当前构建类型
 ./build_helper.sh check
 ```
+
+## 6. 功能验证
+
+### 6.1 验证步骤
+1. 启动GUI程序（./bin/ArmChargerGUI 或 ./bin/ArmChargerGUI_ARM）
+2. 启动测试进程（./test/LinuxControlTest 或 ./test/ArmControlTest）
+3. 检查GUI程序是否能正确接收测试进程发送的状态变化
+4. 验证不同充电状态的显示和切换是否正常
+5. 检查充电参数显示是否符合预期
+
+### 6.2 预期结果
+- 应用程序能正确启动并显示主界面
+- 能准确反映当前充电状态（待机、启动中、充电中、已充满、维护模式）
+- 充电参数（如电量、电流、电压等）能正常显示并更新
+- 界面响应流畅，无卡顿现象
+- 中文显示正常，无乱码现象
+- 测试进程能通过UNIX域套接字与GUI程序正常通信
 
 ## 6. 功能验证
 

@@ -41,6 +41,9 @@ public:
     // 处理鼠标点击事件，用于测试状态切换
     bool eventFilter(QObject *watched, QEvent *event) override;
 
+    // 处理窗口关闭事件
+    void closeEvent(QCloseEvent *event) override;
+
 private slots:
     // 更新时间显示
     void updateTime();
@@ -88,6 +91,14 @@ private:
 
     // 供状态管理器访问的接口
     friend class StateManager;
+
+public:
+    // 获取各个状态widget的getter方法
+    StandbyStatusWidget* getStandbyWidget() const { return m_standbyWidget; }
+    StartingStatusWidget* getStartingWidget() const { return m_startingWidget; }
+    ChargingStatusWidget* getChargingWidget() const { return m_chargingWidget; }
+    ChargedStatusWidget* getChargedWidget() const { return m_chargedWidget; }
+    MaintenanceWidget* getMaintenanceWidget() const { return m_maintenanceWidget; }
 };
 
 #endif // MAINWINDOW_H

@@ -170,13 +170,12 @@ build_arm() {
         # 可执行文件已根据.pro文件配置输出到bin目录
         BIN_DIR="build/arm/bin"
         # 检查可执行文件是否存在
-            if [ -f ArmChargerGUI_ARM ]; then
-                echo -e "${GREEN}\n构建成功! ARM可执行文件位于 ${BUILD_DIR} 目录下 (文件名为 ArmChargerGUI_ARM)${NC}"
-                # 复制到bin目录
-                cp -f ArmChargerGUI_ARM ../../bin/
-                echo -e "${GREEN}已将ARM可执行文件复制到 bin 目录${NC}"
+            # 根据.pro文件配置，可执行文件会直接输出到bin目录
+            BIN_DIR="../../bin"
+            if [ -f "${BIN_DIR}/ArmChargerGUI" ]; then
+                echo -e "${GREEN}\n构建成功! ARM可执行文件位于 ${BIN_DIR} 目录下 (文件名为 ArmChargerGUI)${NC}"
             else
-                echo -e "${GREEN}\n构建成功! 但未找到ARM可执行文件，请检查 ${BUILD_DIR} 目录${NC}"
+                echo -e "${RED}\n构建成功! 但未找到ARM可执行文件，请检查 ${BIN_DIR} 目录${NC}"
             fi
     else
         echo -e "${RED}\n构建失败! 请检查错误信息${NC}"

@@ -6,7 +6,7 @@
 #include "../mainwindow.h"
 #include "../common/businessinterface.h"
 #include "../common/uistatemanager.h"
-#include "../test/testbusinessmodule.h"
+#include "../business/chargerbusiness.h"
 
 /**
  * @brief 应用程序控制器
@@ -50,8 +50,8 @@ private:
     // UI状态管理器
     UIStateManager *m_uiStateManager;
     
-    // 测试业务模块
-    TestBusinessModule *m_testBusinessModule;
+    // 充电桩业务逻辑
+    ChargerBusiness *m_chargerBusiness;
 };
 
 #endif // APPLICATIONCONTROLLER_H

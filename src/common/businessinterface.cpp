@@ -17,15 +17,21 @@ void BusinessInterface::registerStateChangeHandler(AppState state, const StateCh
 void BusinessInterface::triggerStateChange(AppState state, const BusinessData &data)
 {
     m_currentState = state;
-    
+    m_currentData = data; // 保存当前业务数据
+
     // 发出状态变化信号
     emit stateChanged(state, data);
-    
+
     // 如果有针对该状态的处理函数，则调用
     auto it = m_stateHandlers.find(state);
     if (it != m_stateHandlers.end()) {
         it->second(state, data);
     }
+}
+
+const BusinessData& BusinessInterface::getCurrentBusinessData() const
+{
+    return m_currentData;
 }
 
 void BusinessInterface::registerBusinessOperation(const QString &operation, const BusinessOperationHandler &handler)
@@ -37,14 +43,14 @@ bool BusinessInterface::executeBusinessOperation(const QString &operation, int g
 {
     // 发出业务操作请求信号
     emit operationRequested(operation, gunId, param);
-    
+
     // 如果有对应的处理函数，则调用并返回处理结果
     auto it = m_operationHandlers.find(operation);
     if (it != m_operationHandlers.end()) {
         it->second(gunId, param);
         return true;
     }
-    
+
     return false;
 }
 
