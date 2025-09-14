@@ -2,62 +2,42 @@
 #define BASEWIDGET_H
 
 #include <QWidget>
-#include <QString>
-#include <QVariant>
+#include <QLabel>
+#include <QVBoxLayout>
 
-/**
- * @brief 所有UI组件的基础基类
- * 提供通用功能和接口，便于统一管理和交互
- */
+namespace Ui {
+class BaseWidget;
+}
+
 class BaseWidget : public QWidget
 {
     Q_OBJECT
-
 public:
     explicit BaseWidget(QWidget *parent = nullptr);
-    virtual ~BaseWidget();
+    ~BaseWidget();
 
-    /**
-     * @brief 设置组件数据
-     * @param data 要设置的数据
-     */
-    virtual void setData(const QVariant &data);
+    // 创建标题区域
+    QWidget* createTitleArea(const QString &title);
 
-    /**
-     * @brief 获取组件数据
-     * @return 组件当前数据
-     */
-    virtual QVariant getData() const;
-
-    /**
-     * @brief 更新组件显示
-     * 根据当前数据更新UI
-     */
-    virtual void updateDisplay();
-
-    /**
-     * @brief 获取组件名称
-     * @return 组件名称
-     */
-    QString name() const;
-
-    /**
-     * @brief 设置组件名称
-     * @param name 组件名称
-     */
-    void setName(const QString &name);
-
-signals:
-    /**
-     * @brief 组件事件信号
-     * @param eventName 事件名称
-     * @param data 事件数据
-     */
-    void widgetEvent(const QString &eventName, const QVariant &data);
+    // 加载图标
+    void loadIcon(QLabel *label, const QString &absolutePath, const QString &resourcePath, const QString &debugMsg);
 
 protected:
-    QString m_name; ///< 组件名称
-    QVariant m_data; ///< 组件数据
+    // 主布局
+    QVBoxLayout *m_mainLayout;
+
+    // 图标标签
+    QLabel *m_gunIconLabel;
+
+    // 状态标签
+    QLabel *m_gunStatusLabel;
+
+signals:
+    // 语言变更信号
+    void languageChanged();
+
+private:
+    Ui::BaseWidget *ui;
 };
 
 #endif // BASEWIDGET_H

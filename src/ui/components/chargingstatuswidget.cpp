@@ -1,213 +1,242 @@
-#include "chargingstatuswidget.h"
+#include "src/ui/components/chargingstatuswidget.h"
+#include "ui_chargingstatuswidget.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
+#include <QLabel>
+#include <QProgressBar>
+#include <QRegularExpression>
+#include <QPixmap>
 #include <QGridLayout>
-#include <QSpacerItem>
-#include <QDebug>
+#include <QFrame>
+
+// 资源文件中应该包含这些图标
+const QString BATTERY_ICON = ":/resources/images/car_charging.svg";
 
 ChargingStatusWidget::ChargingStatusWidget(QWidget *parent)
-    : BaseWidget(parent)
-    , m_gunId(-1)
-    , m_currentSoc(0.0)
-    , m_targetSoc(100.0)
-    , m_current(0.0)
-    , m_voltage(0.0)
-    , m_chargingTime(0)
-    , m_chargedEnergy(0.0)
+    : BaseWidget(parent),
+      ui(new Ui::ChargingStatusWidget),
+      m_socLabel(nullptr),
+      m_currentLabel(nullptr),
+      m_voltageLabel(nullptr),
+      m_remainingTimeLabel(nullptr),
+      m_chargingProgressBar(nullptr),
+      m_batteryIconLabel(nullptr)
 {
-    setName("ChargingStatusWidget");
+    // 不使用ui->setupUi(this)，因为我们要手动创建布局
+    initUI();
 
+    // 初始充电参数
+    setChargingParams(0, 0.0f, 0.0f, 0);
+
+    // 连接语言变更信号
+    connect(this, &BaseWidget::languageChanged, this, &ChargingStatusWidget::onLanguageChanged);
+}
+
+ChargingStatusWidget::~ChargingStatusWidget()
+{
+    delete ui;
+}
+
+void ChargingStatusWidget::initUI()
+{
     // 创建主布局
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(20, 20, 20, 20);
     mainLayout->setSpacing(20);
 
-    // 创建标题标签
-    m_titleLabel = new QLabel(tr("充电中"), this);
-    m_titleLabel->setStyleSheet("font-size: 24px; font-weight: bold;");
-    m_titleLabel->setAlignment(Qt::AlignCenter);
-    mainLayout->addWidget(m_titleLabel);
+    // 创建标题区域
+    QHBoxLayout *titleLayout = new QHBoxLayout();
+    QLabel *titleLabel = new QLabel(tr("充电中"), this);
+    titleLabel->setStyleSheet("font-size: 24px; font-weight: bold;");
+    titleLayout->addWidget(titleLabel, 0, Qt::AlignCenter);
+    mainLayout->addLayout(titleLayout);
 
-    // 创建充电枪标签
-    m_gunLabel = new QLabel(this);
-    m_gunLabel->setStyleSheet("font-size: 18px;");
-    m_gunLabel->setAlignment(Qt::AlignCenter);
-    mainLayout->addWidget(m_gunLabel);
+    // 创建充电进度区域
+    createChargingProgressArea(mainLayout);
 
-    // 创建电池电量进度条
-    m_socProgressBar = new QProgressBar(this);
-    m_socProgressBar->setRange(0, 100);
-    m_socProgressBar->setValue(0);
-    m_socProgressBar->setStyleSheet(
-        "QProgressBar { border: 2px solid grey; border-radius: 5px; text-align: center; }"
-        "QProgressBar::chunk { background-color: #4CAF50; }"
-    );
-    mainLayout->addWidget(m_socProgressBar);
+    // 创建充电信息区域
+    createChargingInfoArea(mainLayout);
 
-    // 创建电池电量标签
-    m_socLabel = new QLabel(this);
-    m_socLabel->setStyleSheet("font-size: 18px;");
-    m_socLabel->setAlignment(Qt::AlignCenter);
-    mainLayout->addWidget(m_socLabel);
-
-    // 创建参数网格布局
-    QGridLayout *paramsLayout = new QGridLayout();
-    paramsLayout->setSpacing(15);
-
-    // 电流标签
-    m_currentLabel = new QLabel(tr("电流: -- A"), this);
-    m_currentLabel->setStyleSheet("font-size: 16px;");
-    paramsLayout->addWidget(m_currentLabel, 0, 0);
-
-    // 电压标签
-    m_voltageLabel = new QLabel(tr("电压: -- V"), this);
-    m_voltageLabel->setStyleSheet("font-size: 16px;");
-    paramsLayout->addWidget(m_voltageLabel, 0, 1);
-
-    // 功率标签
-    m_powerLabel = new QLabel(tr("功率: -- kW"), this);
-    m_powerLabel->setStyleSheet("font-size: 16px;");
-    paramsLayout->addWidget(m_powerLabel, 1, 0);
-
-    // 充电时间标签
-    m_timeLabel = new QLabel(tr("充电时间: -- 分钟"), this);
-    m_timeLabel->setStyleSheet("font-size: 16px;");
-    paramsLayout->addWidget(m_timeLabel, 1, 1);
-
-    // 充电量标签
-    m_energyLabel = new QLabel(tr("充电量: -- kWh"), this);
-    m_energyLabel->setStyleSheet("font-size: 16px;");
-    paramsLayout->addWidget(m_energyLabel, 2, 0, 1, 2);
-
-    mainLayout->addLayout(paramsLayout);
-
-    // 添加占位符
-    mainLayout->addSpacerItem(new QSpacerItem(20, 40, QSizePolicy::Minimum, QSizePolicy::Expanding));
-
-    // 创建停止充电按钮
-    m_stopButton = new QPushButton(tr("停止充电"), this);
-    m_stopButton->setFixedSize(200, 50);
-    m_stopButton->setStyleSheet(
-        "QPushButton { background-color: #f44336; border-radius: 5px; color: white; font-size: 18px; font-weight: bold; }"
-        "QPushButton:hover { background-color: #d32f2f; }"
-    );
-    connect(m_stopButton, &QPushButton::clicked, this, &ChargingStatusWidget::onStopChargingClicked);
-    mainLayout->addWidget(m_stopButton, 0, Qt::AlignCenter);
-
-    // 初始化定时器
-    m_progressTimer = new QTimer(this);
-    connect(m_progressTimer, &QTimer::timeout, this, &ChargingStatusWidget::updateChargingProgress);
+    // 添加伸缩项，使内容居中
+    mainLayout->addStretch();
 }
 
-ChargingStatusWidget::~ChargingStatusWidget()
+void ChargingStatusWidget::createChargingProgressArea(QVBoxLayout *mainLayout)
 {
-    delete m_progressTimer;
+    // 创建充电进度区域的容器
+    QFrame *progressFrame = new QFrame(this);
+    progressFrame->setStyleSheet("QFrame { background-color: #f0f0f0; border-radius: 10px; }");
+    progressFrame->setFixedHeight(150);
+
+    QHBoxLayout *progressLayout = new QHBoxLayout(progressFrame);
+    progressLayout->setContentsMargins(20, 20, 20, 20);
+    progressLayout->setSpacing(20);
+
+    // 电池图标
+    m_batteryIconLabel = new QLabel(this);
+    m_batteryIconLabel->setFixedSize(100, 100);
+    QPixmap batteryPixmap(BATTERY_ICON);
+    m_batteryIconLabel->setPixmap(batteryPixmap.scaled(m_batteryIconLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    progressLayout->addWidget(m_batteryIconLabel);
+
+    // 充电进度条和SOC显示
+    QVBoxLayout *socLayout = new QVBoxLayout();
+
+    // SOC标签
+    m_socLabel = new QLabel("0%", this);
+    m_socLabel->setStyleSheet("font-size: 36px; font-weight: bold;");
+    socLayout->addWidget(m_socLabel, 0, Qt::AlignCenter);
+
+    // 充电进度条
+    m_chargingProgressBar = new QProgressBar(this);
+    m_chargingProgressBar->setRange(0, 100);
+    m_chargingProgressBar->setValue(0);
+    m_chargingProgressBar->setFixedWidth(300);
+    socLayout->addWidget(m_chargingProgressBar);
+
+    progressLayout->addLayout(socLayout);
+
+    // 剩余时间标签
+    QVBoxLayout *timeLayout = new QVBoxLayout();
+    QLabel *timeTextLabel = new QLabel(tr("剩余时间"), this);
+    timeTextLabel->setStyleSheet("font-size: 16px;");
+    timeLayout->addWidget(timeTextLabel, 0, Qt::AlignCenter);
+
+    m_remainingTimeLabel = new QLabel(tr("0分钟"), this);
+    m_remainingTimeLabel->setStyleSheet("font-size: 24px; font-weight: bold;");
+    timeLayout->addWidget(m_remainingTimeLabel, 0, Qt::AlignCenter);
+
+    progressLayout->addLayout(timeLayout);
+
+    mainLayout->addWidget(progressFrame);
 }
 
-void ChargingStatusWidget::setData(const QVariant &data)
+void ChargingStatusWidget::createChargingInfoArea(QVBoxLayout *mainLayout)
 {
-    BaseWidget::setData(data);
+    // 创建充电信息区域的容器
+    QFrame *infoFrame = new QFrame(this);
+    infoFrame->setStyleSheet("QFrame { background-color: #f0f0f0; border-radius: 10px; }");
 
-    // 解析传入的数据
-    if (data.canConvert<QMap<QString, QVariant>>()) {
-        QMap<QString, QVariant> map = data.toMap();
+    QVBoxLayout *infoLayout = new QVBoxLayout(infoFrame);
+    infoLayout->setContentsMargins(20, 20, 20, 20);
 
-        if (map.contains("gunId")) {
-            m_gunId = map.value("gunId").toInt();
-        }
+    // 信息标题
+    QLabel *infoTitleLabel = new QLabel(tr("充电参数"), this);
+    infoTitleLabel->setStyleSheet("font-size: 20px; font-weight: bold;");
+    infoLayout->addWidget(infoTitleLabel, 0, Qt::AlignLeft);
 
-        if (map.contains("currentSoc")) {
-            m_currentSoc = map.value("currentSoc").toDouble();
-        }
+    // 创建网格布局来显示充电参数
+    QGridLayout *paramsGridLayout = new QGridLayout();
+    // 设置网格布局间距
+    paramsGridLayout->setSpacing(10);
 
-        if (map.contains("targetSoc")) {
-            m_targetSoc = map.value("targetSoc").toDouble();
-        }
+    // 电流参数
+    QLabel *currentTextLabel = new QLabel(tr("电流:"), this);
+    currentTextLabel->setStyleSheet("font-size: 16px;");
+    paramsGridLayout->addWidget(currentTextLabel, 0, 0, Qt::AlignRight);
 
-        if (map.contains("current")) {
-            m_current = map.value("current").toDouble();
-        }
+    m_currentLabel = new QLabel("0.0 A", this);
+    m_currentLabel->setStyleSheet("font-size: 16px; font-weight: bold;");
+    paramsGridLayout->addWidget(m_currentLabel, 0, 1, Qt::AlignLeft);
 
-        if (map.contains("voltage")) {
-            m_voltage = map.value("voltage").toDouble();
-        }
+    // 电压参数
+    QLabel *voltageTextLabel = new QLabel(tr("电压:"), this);
+    voltageTextLabel->setStyleSheet("font-size: 16px;");
+    paramsGridLayout->addWidget(voltageTextLabel, 1, 0, Qt::AlignRight);
 
-        if (map.contains("chargingTime")) {
-            m_chargingTime = map.value("chargingTime").toInt();
-        }
+    m_voltageLabel = new QLabel("0.0 V", this);
+    m_voltageLabel->setStyleSheet("font-size: 16px; font-weight: bold;");
+    paramsGridLayout->addWidget(m_voltageLabel, 1, 1, Qt::AlignLeft);
 
-        if (map.contains("chargedEnergy")) {
-            m_chargedEnergy = map.value("chargedEnergy").toDouble();
-        }
+    // 预留更多参数位置
+    paramsGridLayout->setRowStretch(2, 1);
 
-        // 更新显示
-        updateDisplay();
+    infoLayout->addLayout(paramsGridLayout);
+    mainLayout->addWidget(infoFrame);
+}
 
-        // 启动定时器
-        if (!m_progressTimer->isActive()) {
-            m_progressTimer->start(1000); // 每秒更新一次
-        }
+void ChargingStatusWidget::setChargingParams(int soc, float current, float voltage, int remainingTime)
+{
+    if (m_socLabel) {
+        m_socLabel->setText(QString("%1%").arg(soc));
+    }
+
+    if (m_chargingProgressBar) {
+        m_chargingProgressBar->setValue(soc);
+    }
+
+    if (m_currentLabel) {
+        m_currentLabel->setText(QString("%1 A").arg(current, 0, 'f', 1));
+    }
+
+    if (m_voltageLabel) {
+        m_voltageLabel->setText(QString("%1 V").arg(voltage, 0, 'f', 1));
+    }
+
+    if (m_remainingTimeLabel) {
+        m_remainingTimeLabel->setText(tr("%1分钟").arg(remainingTime));
     }
 }
 
-void ChargingStatusWidget::updateDisplay()
+void ChargingStatusWidget::onLanguageChanged()
 {
-    // 更新充电枪信息
-    m_gunLabel->setText(tr("使用 %1 枪充电").arg(m_gunId));
-
-    // 更新SOC信息
-    m_socProgressBar->setValue(static_cast<int>(m_currentSoc));
-    m_socLabel->setText(tr("电池电量: %1% / %2%").arg(m_currentSoc, 0, 'f', 1).arg(m_targetSoc, 0, 'f', 1));
-
-    // 更新电流信息
-    m_currentLabel->setText(tr("电流: %1 A").arg(m_current, 0, 'f', 1));
-
-    // 更新电压信息
-    m_voltageLabel->setText(tr("电压: %1 V").arg(m_voltage, 0, 'f', 1));
-
-    // 更新功率信息
-    double power = m_current * m_voltage / 1000.0;
-    m_powerLabel->setText(tr("功率: %1 kW").arg(power, 0, 'f', 2));
-
-    // 更新充电时间信息
-    m_timeLabel->setText(tr("充电时间: %1 分钟").arg(m_chargingTime));
-
-    // 更新充电量信息
-    m_energyLabel->setText(tr("充电量: %1 kWh").arg(m_chargedEnergy, 0, 'f', 2));
-}
-
-void ChargingStatusWidget::onStopChargingClicked()
-{
-    if (m_gunId != -1) {
-        qDebug() << "请求停止充电，枪ID: " << m_gunId;
-        emit stopChargingRequested(m_gunId);
-    }
-}
-
-void ChargingStatusWidget::updateChargingProgress()
-{
-    // 模拟充电进度更新
-    if (m_currentSoc < m_targetSoc) {
-        // 增加SOC值（模拟）
-        m_currentSoc += 0.1;
-        if (m_currentSoc > m_targetSoc) {
-            m_currentSoc = m_targetSoc;
+    // 更新标题
+    QLayoutItem *titleItem = layout()->itemAt(0);
+    if (titleItem && titleItem->layout()) {
+        QLabel *titleLabel = qobject_cast<QLabel*>(titleItem->layout()->itemAt(0)->widget());
+        if (titleLabel) {
+            titleLabel->setText(tr("充电中"));
         }
+    }
 
-        // 增加充电时间
-        m_chargingTime += 1 / 60; // 每分钟增加1分钟
+    // 更新充电信息标题
+    QLayoutItem *progressItem = layout()->itemAt(1);
+    if (progressItem && progressItem->widget()) {
+        QFrame *progressFrame = qobject_cast<QFrame*>(progressItem->widget());
+        if (progressFrame && progressFrame->layout()) {
+            QLayoutItem *timeLayoutItem = progressFrame->layout()->itemAt(2);
+            if (timeLayoutItem && timeLayoutItem->layout()) {
+                QLabel *timeTextLabel = qobject_cast<QLabel*>(timeLayoutItem->layout()->itemAt(0)->widget());
+                if (timeTextLabel) {
+                    timeTextLabel->setText(tr("剩余时间"));
+                }
+            }
+        }
+    }
 
-        // 更新充电量（模拟）
-        double power = m_current * m_voltage / 1000.0;
-        m_chargedEnergy += power / 60; // 每秒钟增加的电量
+    // 更新充电参数标题
+    QLayoutItem *infoItem = layout()->itemAt(2);
+    if (infoItem && infoItem->widget()) {
+        QFrame *infoFrame = qobject_cast<QFrame*>(infoItem->widget());
+        if (infoFrame && infoFrame->layout()) {
+            QLabel *infoTitleLabel = qobject_cast<QLabel*>(infoFrame->layout()->itemAt(0)->widget());
+            if (infoTitleLabel) {
+                infoTitleLabel->setText(tr("充电参数"));
+            }
 
-        // 更新显示
-        updateDisplay();
-    } else {
-        // 充电完成，停止定时器
-        m_progressTimer->stop();
+            QLayoutItem *gridItem = infoFrame->layout()->itemAt(1);
+            if (gridItem && gridItem->layout()) {
+                QGridLayout *paramsGridLayout = qobject_cast<QGridLayout*>(gridItem->layout());
+                if (paramsGridLayout) {
+                    QLabel *currentTextLabel = qobject_cast<QLabel*>(paramsGridLayout->itemAtPosition(0, 0)->widget());
+                    if (currentTextLabel) {
+                        currentTextLabel->setText(tr("电流:"));
+                    }
 
-        // 发送充电完成事件
-        emit widgetEvent("chargingCompleted", QVariant());
+                    QLabel *voltageTextLabel = qobject_cast<QLabel*>(paramsGridLayout->itemAtPosition(1, 0)->widget());
+                    if (voltageTextLabel) {
+                        voltageTextLabel->setText(tr("电压:"));
+                    }
+                }
+            }
+        }
+    }
+
+    // 更新剩余时间文本格式
+    if (m_remainingTimeLabel) {
+        QString text = m_remainingTimeLabel->text();
+        // 解析时间文本，提取分钟数
+    int minutes = text.split(QRegularExpression("\\D+"))[0].toInt();
+        m_remainingTimeLabel->setText(tr("%1分钟").arg(minutes));
     }
 }

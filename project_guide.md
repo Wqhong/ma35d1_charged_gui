@@ -49,24 +49,6 @@
 │       ├── flex_build.sh  # 灵活构建脚本
 │       ├── local.sh       # 本地构建脚本
 │       └── README.md      # 构建脚本说明
-├── business/              # 业务逻辑模块
-├── fonts/                 # 字体资源
-│   ├── wqy-microhei/      # 文泉驿微米黑字体
-│   │   ├── AUTHORS.txt    # 作者信息
-│   │   ├── ChangeLog.txt  # 变更日志
-│   │   ├── INSTALL.txt    # 安装说明
-│   │   ├── LICENSE_Apache2.txt  # Apache2许可证
-│   │   ├── LICENSE_GPLv3.txt    # GPLv3许可证
-│   │   ├── README.txt     # 说明文档
-│   │   └── wqy-microhei.ttc     # 字体文件
-│   ├── wqy-microhei.tar.gz      # 字体压缩包
-│   └── wqy-microhei.ttf   # 字体文件
-├── images/                # 图标资源
-│   ├── car_charged.svg    # 充电完成图标
-│   ├── car_charging.svg   # 充电中图标
-│   ├── gun_connected.svg  # 充电枪连接图标
-│   ├── gun_unused.svg     # 充电枪未使用图标
-│   └── maintenance.svg    # 维护状态图标
 ├── project_guide.md       # 项目指南
 ├── software_design_document.md # 软件设计文档
 ├── src/                   # 源代码
@@ -79,22 +61,34 @@
 │   ├── mainwindow.cpp     # 主窗口实现
 │   ├── mainwindow.h       # 主窗口头文件
 │   ├── mainwindow.ui      # 主窗口UI文件
+│   ├── resources/         # 资源文件目录
+│   │   ├── fonts/         # 字体资源
+│   │   │   ├── wqy-microhei/      # 文泉驿微米黑字体
+│   │   │   │   ├── AUTHORS.txt    # 作者信息
+│   │   │   │   ├── ChangeLog.txt  # 变更日志
+│   │   │   │   ├── INSTALL.txt    # 安装说明
+│   │   │   │   ├── LICENSE_Apache2.txt  # Apache2许可证
+│   │   │   │   ├── LICENSE_GPLv3.txt    # GPLv3许可证
+│   │   │   │   ├── README.txt     # 说明文档
+│   │   │   │   └── wqy-microhei.ttc     # 字体文件
+│   │   │   ├── wqy-microhei.tar.gz      # 字体压缩包
+│   │   │   └── wqy-microhei.ttf   # 字体文件
+│   │   └── images/        # 图标资源
+│   │       ├── car_charged.svg    # 充电完成图标
+│   │       ├── car_charging.svg   # 充电中图标
+│   │       ├── gun_connected.svg  # 充电枪连接图标
+│   │       ├── gun_unused.svg     # 充电枪未使用图标
+│   │       └── maintenance.svg    # 维护状态图标
 │   ├── resources.qrc      # 资源文件
 │   ├── statemanager.cpp   # 状态管理器实现
 │   ├── statemanager.h     # 状态管理器头文件
 │   └── ui/                # UI相关代码
-├── test/                  # 测试模块
-│   ├── chargercontroltest.cpp # 测试进程源文件
-│   ├── LinuxControlTest   # Linux本地测试进程
-│   ├── ArmControlTest     # ARM平台测试进程
-│   └── testchargerprocess # 测试充电进程
-└── ui/                    # UI组件
-    └── components/        # UI组件
-    └── scripts/           # 构建脚本
-        ├── common.sh      # 公共配置和函数
-        ├── local.sh       # 本地构建脚本
-        ├── arm.sh         # ARM交叉编译脚本
-        └── README.md      # 构建脚本说明
+│       └── components/    # UI组件
+└── test/                  # 测试模块
+    ├── chargercontroltest.cpp # 测试进程源文件
+    ├── LinuxControlTest   # Linux本地测试进程
+    ├── ArmControlTest     # ARM平台测试进程
+    └── testchargerprocess # 测试充电进程
 ```
 
 ## 2. 开发环境搭建

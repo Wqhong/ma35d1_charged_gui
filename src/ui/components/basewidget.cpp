@@ -1,41 +1,73 @@
 #include "basewidget.h"
+#include "ui_basewidget.h"
+#include <QPixmap>
+#include <QHBoxLayout>
+#include <QDebug>
 
-BaseWidget::BaseWidget(QWidget *parent)
-    : QWidget(parent)
+BaseWidget::BaseWidget(QWidget *parent) :
+    QWidget(parent),
+    m_mainLayout(nullptr),
+    m_gunIconLabel(nullptr),
+    m_gunStatusLabel(nullptr),
+    ui(new Ui::BaseWidget)
 {
-    // 基类构造函数
-    // 设置默认样式
-    setStyleSheet("background-color: #f5f5f5;");
+    // 不使用ui->setupUi(this)，因为我们要手动创建布局
+
+    // 设置背景颜色
+    setStyleSheet("background-color: #f8f8f8;");
+
+    // 主布局将在子类的initUI()方法中创建
+    m_mainLayout = nullptr;
 }
 
 BaseWidget::~BaseWidget()
 {
-    // 基类析构函数
+    delete ui;
 }
 
-void BaseWidget::setData(const QVariant &data)
+QWidget* BaseWidget::createTitleArea(const QString &title)
 {
-    m_data = data;
-    updateDisplay(); // 数据更新后刷新显示
+    QWidget *titleWidget = new QWidget();
+    titleWidget->setStyleSheet("background-color: #ffffff; border-radius: 10px;");
+
+    QHBoxLayout *layout = new QHBoxLayout(titleWidget);
+    layout->setContentsMargins(20, 20, 20, 20);
+    layout->setSpacing(20);
+
+    // 图标
+    m_gunIconLabel = new QLabel(titleWidget);
+    m_gunIconLabel->setFixedSize(100, 100);
+    layout->addWidget(m_gunIconLabel, 0, Qt::AlignCenter);
+
+    // 标题标签
+    m_gunStatusLabel = new QLabel(title, titleWidget);
+    m_gunStatusLabel->setStyleSheet("font-size: 20px; font-weight: bold;");
+    layout->addWidget(m_gunStatusLabel, 0, Qt::AlignCenter);
+
+    // 占位符
+    layout->addStretch();
+
+    return titleWidget;
 }
 
-QVariant BaseWidget::getData() const
+void BaseWidget::loadIcon(QLabel *label, const QString &absolutePath, const QString &resourcePath, const QString &debugMsg)
 {
-    return m_data;
-}
-
-void BaseWidget::updateDisplay()
-{
-    // 默认实现为空
-    // 子类应根据需要重写此方法
-}
-
-QString BaseWidget::name() const
-{
-    return m_name;
-}
-
-void BaseWidget::setName(const QString &name)
-{
-    m_name = name;
+    // 尝试使用绝对路径加载图标
+    QPixmap pixmap(absolutePath);
+    if (pixmap.isNull()) {
+        qDebug() << QString("Failed to load %1 with absolute path!").arg(debugMsg);
+        // 回退到资源路径
+        pixmap.load(resourcePath);
+        if (pixmap.isNull()) {
+            qDebug() << QString("Failed to load %1 with resource path too!").arg(debugMsg);
+            label->setStyleSheet("background-color: #ffcccc; border-radius: 10px;");
+        } else {
+            label->setPixmap(pixmap);
+            label->setScaledContents(true);
+        }
+    } else {
+        qDebug() << QString("%1 loaded successfully with absolute path!").arg(debugMsg);
+        label->setPixmap(pixmap);
+        label->setScaledContents(true);
+    }
 }

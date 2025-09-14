@@ -1,47 +1,44 @@
 #ifndef STARTINGSTATUSWIDGET_H
 #define STARTINGSTATUSWIDGET_H
 
-#include "basewidget.h"
+#include "src/ui/components/basewidget.h"
+#include <QWidget>
 #include <QLabel>
-#include <QProgressBar>
+#include <QHBoxLayout>
 
-/**
- * @brief 启动状态组件
- * 显示充电桩系统启动过程
- */
+namespace Ui {
+class StartingStatusWidget;
+}
+
 class StartingStatusWidget : public BaseWidget
 {
     Q_OBJECT
 
 public:
     explicit StartingStatusWidget(QWidget *parent = nullptr);
-    ~StartingStatusWidget() override;
+    ~StartingStatusWidget();
 
-    // 重写基类方法
-    void setData(const QVariant &data) override;
-    void updateDisplay() override;
+    // 更新启动进度
+    void updateProgress(int progress);
 
-public slots:
-    /**
-     * @brief 更新启动进度
-     */
-    void updateStartingProgress();
-
-signals:
-    /**
-     * @brief 启动完成信号
-     */
-    void startingCompleted();
+    // 更新二维码
+    void updateQrCode(const QString &qrCodeData);
 
 private:
-    // UI组件
-    QLabel *m_titleLabel; ///< 标题标签
-    QLabel *m_statusLabel; ///< 状态标签
-    QProgressBar *m_progressBar; ///< 进度条
-    QLabel *m_progressLabel; ///< 进度标签
+    Ui::StartingStatusWidget *ui;
+    QLabel *m_progressLabel;
+    QLabel *m_statusMessageLabel;
+    QLabel *m_qrCodeLabel; // 二维码标签
 
-    int m_progress; ///< 启动进度(%)
-    QString m_currentTask; ///< 当前任务
+    // 创建UI元素
+    void initUI();
+
+    // 创建支付按钮
+    void createPaymentButton(QHBoxLayout *layout, const QString &text, const QString &iconPath);
+
+private slots:
+    // 处理语言变更
+    void onLanguageChanged();
 };
 
 #endif // STARTINGSTATUSWIDGET_H

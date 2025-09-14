@@ -107,7 +107,7 @@ void ApplicationController::setupFontAndEncoding()
     QFontDatabase fontDB;
     
     // 尝试加载嵌入式字体
-    int fontId = fontDB.addApplicationFont(":/fonts/wqy-microhei.ttf");
+    int fontId = fontDB.addApplicationFont(":/resources/fonts/wqy-microhei.ttf");
     if (fontId != -1) {
         QStringList fontFamilies = fontDB.applicationFontFamilies(fontId);
         if (!fontFamilies.isEmpty()) {

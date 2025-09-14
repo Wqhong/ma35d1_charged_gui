@@ -88,12 +88,12 @@ SOURCES += \
     src/app/applicationcontroller.cpp \
     src/business/chargerbusiness.cpp \
     src/common/communication/ipcclient.cpp \
-    ui/components/basewidget.cpp \
-    ui/components/standbystatuswidget.cpp \
-    ui/components/startingstatuswidget.cpp \
-    ui/components/chargingstatuswidget.cpp \
-    ui/components/chargedstatuswidget.cpp \
-    ui/components/maintenancewidget.cpp
+    src/ui/components/basewidget.cpp \
+    src/ui/components/standbystatuswidget.cpp \
+    src/ui/components/startingstatuswidget.cpp \
+    src/ui/components/chargingstatuswidget.cpp \
+    src/ui/components/chargedstatuswidget.cpp \
+    src/ui/components/maintenancewidget.cpp
 
 HEADERS += \
     src/common/communication/ipcclient.h \
@@ -103,21 +103,21 @@ HEADERS += \
     src/common/businessinterface.h \
     src/common/uistatemanager.h \
     src/app/applicationcontroller.h \
-    ui/components/basewidget.h \
-    ui/components/standbystatuswidget.h \
-    ui/components/startingstatuswidget.h \
-    ui/components/chargingstatuswidget.h \
-    ui/components/chargedstatuswidget.h \
-    ui/components/maintenancewidget.h
+    src/ui/components/basewidget.h \
+    src/ui/components/standbystatuswidget.h \
+    src/ui/components/startingstatuswidget.h \
+    src/ui/components/chargingstatuswidget.h \
+    src/ui/components/chargedstatuswidget.h \
+    src/ui/components/maintenancewidget.h
 
 FORMS += \
     src/mainwindow.ui \
-    ui/components/basewidget.ui \
-    ui/components/standbystatuswidget.ui \
-    ui/components/startingstatuswidget.ui \
-    ui/components/chargingstatuswidget.ui \
-    ui/components/chargedstatuswidget.ui \
-    ui/components/maintenancewidget.ui
+    src/ui/components/basewidget.ui \
+    src/ui/components/standbystatuswidget.ui \
+    src/ui/components/startingstatuswidget.ui \
+    src/ui/components/chargingstatuswidget.ui \
+    src/ui/components/chargedstatuswidget.ui \
+    src/ui/components/maintenancewidget.ui
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin

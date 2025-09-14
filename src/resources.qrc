@@ -1,10 +1,10 @@
 <!DOCTYPE RCC>
 <RCC version="1.0">
-  <qresource>
-    <file>../images/gun_unused.svg</file>
-    <file>../images/gun_connected.svg</file>
-    <file>../images/car_charging.svg</file>
-    <file>../images/car_charged.svg</file>
-    <file>../fonts/wqy-microhei.ttf</file>
+  <qresource prefix="/">
+    <file>resources/images/gun_unused.svg</file>
+    <file>resources/images/gun_connected.svg</file>
+    <file>resources/images/car_charging.svg</file>
+    <file>resources/images/car_charged.svg</file>
+    <file>resources/fonts/wqy-microhei.ttf</file>
   </qresource>
 </RCC>

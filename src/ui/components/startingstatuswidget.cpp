@@ -1,126 +1,206 @@
-#include "startingstatuswidget.h"
+#include "src/ui/components/startingstatuswidget.h"
+#include "ui_startingstatuswidget.h"
 #include <QVBoxLayout>
-#include <QSpacerItem>
-#include <QTimer>
-#include <QDebug>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPushButton>
+#include <QFrame>
+#include <QPixmap>
+
+// 引用资源文件中的图标
+const QString SCAN_CODE_PLACEHOLDER = ":/resources/images/placeholder_qrcode.png"; // 实际应用中应该替换为真实的二维码
+const QString CARD_ICON = ":/resources/images/card_icon.png"; // 刷卡图标
+const QString POS_ICON = ":/resources/images/pos_icon.png"; // POS机图标
+const QString VIN_ICON = ":/resources/images/vin_icon.png"; // VIN识别图标
 
 StartingStatusWidget::StartingStatusWidget(QWidget *parent)
-    : BaseWidget(parent)
-    , m_progress(0)
+    : BaseWidget(parent),
+      ui(new Ui::StartingStatusWidget),
+      m_qrCodeLabel(nullptr)
 {
-    setName("StartingStatusWidget");
+    // 不使用ui->setupUi(this)，因为我们要手动创建布局
+    initUI();
 
-    // 创建主布局
-    QVBoxLayout *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(20, 20, 20, 20);
-    mainLayout->setSpacing(20);
-
-    // 创建标题标签
-    m_titleLabel = new QLabel(tr("系统启动中"), this);
-    m_titleLabel->setStyleSheet("font-size: 24px; font-weight: bold;");
-    m_titleLabel->setAlignment(Qt::AlignCenter);
-    mainLayout->addWidget(m_titleLabel);
-
-    // 创建状态标签
-    m_statusLabel = new QLabel(this);
-    m_statusLabel->setStyleSheet("font-size: 18px;");
-    m_statusLabel->setAlignment(Qt::AlignCenter);
-    mainLayout->addWidget(m_statusLabel);
-
-    // 创建进度条
-    m_progressBar = new QProgressBar(this);
-    m_progressBar->setRange(0, 100);
-    m_progressBar->setValue(0);
-    m_progressBar->setStyleSheet(
-        "QProgressBar { border: 2px solid grey; border-radius: 5px; text-align: center; }"
-        "QProgressBar::chunk { background-color: #4CAF50; }"
-    );
-    mainLayout->addWidget(m_progressBar);
-
-    // 创建进度标签
-    m_progressLabel = new QLabel(this);
-    m_progressLabel->setStyleSheet("font-size: 16px;");
-    m_progressLabel->setAlignment(Qt::AlignCenter);
-    mainLayout->addWidget(m_progressLabel);
-
-    // 添加占位符
-    mainLayout->addSpacerItem(new QSpacerItem(20, 80, QSizePolicy::Minimum, QSizePolicy::Expanding));
-
-    // 初始状态
-    m_currentTask = tr("初始化系统...");
-    updateDisplay();
-
-    // 模拟启动进度更新
-    QTimer *timer = new QTimer(this);
-    connect(timer, &QTimer::timeout, this, &StartingStatusWidget::updateStartingProgress);
-    timer->start(500);
+    // 连接语言变更信号
+    connect(this, &BaseWidget::languageChanged, this, &StartingStatusWidget::onLanguageChanged);
 }
 
 StartingStatusWidget::~StartingStatusWidget()
 {
-    // 析构函数
+    delete ui;
 }
 
-void StartingStatusWidget::setData(const QVariant &data)
+void StartingStatusWidget::initUI()
 {
-    BaseWidget::setData(data);
+    // 创建主布局
+    QVBoxLayout *mainLayout = new QVBoxLayout(this);
+    mainLayout->setContentsMargins(20, 20, 20, 20);
+    mainLayout->setSpacing(30);
 
-    // 解析传入的数据
-    if (data.canConvert<QMap<QString, QVariant>>()) {
-        QMap<QString, QVariant> map = data.toMap();
+    // 创建标题区域
+    QHBoxLayout *titleLayout = new QHBoxLayout();
+    QLabel *titleLabel = new QLabel(tr("扫码启动充电"), this);
+    titleLabel->setStyleSheet("font-size: 24px; font-weight: bold;");
+    titleLayout->addWidget(titleLabel, 0, Qt::AlignCenter);
+    mainLayout->addLayout(titleLayout);
 
-        if (map.contains("progress")) {
-            m_progress = map.value("progress").toInt();
+    // 创建二维码区域
+    QHBoxLayout *qrCodeLayout = new QHBoxLayout();
+    QFrame *qrCodeFrame = new QFrame(this);
+    qrCodeFrame->setStyleSheet("QFrame { background-color: white; border: 1px solid #ddd; border-radius: 10px; }");
+    qrCodeFrame->setFixedSize(300, 300);
+
+    QVBoxLayout *qrCodeInnerLayout = new QVBoxLayout(qrCodeFrame);
+    qrCodeInnerLayout->setContentsMargins(20, 20, 20, 20);
+
+    // 二维码图片
+    m_qrCodeLabel = new QLabel(this);
+    m_qrCodeLabel->setFixedSize(240, 240);
+    QPixmap qrCodePixmap(SCAN_CODE_PLACEHOLDER);
+    m_qrCodeLabel->setPixmap(qrCodePixmap.scaled(m_qrCodeLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    qrCodeInnerLayout->addWidget(m_qrCodeLabel, 0, Qt::AlignCenter);
+
+    // 二维码下方文字
+    QLabel *qrCodeTextLabel = new QLabel(tr("3702120321129"), this);
+    qrCodeTextLabel->setStyleSheet("font-size: 14px;");
+    qrCodeInnerLayout->addWidget(qrCodeTextLabel, 0, Qt::AlignCenter);
+
+    qrCodeLayout->addWidget(qrCodeFrame, 0, Qt::AlignCenter);
+    mainLayout->addLayout(qrCodeLayout);
+
+    // 创建其他支付方式文字
+    QHBoxLayout *otherPaymentsTextLayout = new QHBoxLayout();
+    QLabel *otherPaymentsTextLabel = new QLabel(tr("其他启动充电方式"), this);
+    otherPaymentsTextLabel->setStyleSheet("font-size: 16px; color: #666;");
+    otherPaymentsTextLayout->addWidget(otherPaymentsTextLabel, 0, Qt::AlignCenter);
+    mainLayout->addLayout(otherPaymentsTextLayout);
+
+    // 创建支付方式按钮区域
+    QHBoxLayout *paymentButtonsLayout = new QHBoxLayout();
+    paymentButtonsLayout->setSpacing(30);
+
+    // 刷卡按钮
+    createPaymentButton(paymentButtonsLayout, tr("刷卡"), CARD_ICON);
+
+    // POS刷卡按钮
+    createPaymentButton(paymentButtonsLayout, tr("POS刷卡"), POS_ICON);
+
+    // VIN识别按钮
+    createPaymentButton(paymentButtonsLayout, tr("VIN识别"), VIN_ICON);
+
+    mainLayout->addLayout(paymentButtonsLayout);
+
+    // 添加伸缩项，使内容居中
+    mainLayout->addStretch();
+}
+
+void StartingStatusWidget::createPaymentButton(QHBoxLayout *layout, const QString &text, const QString &iconPath)
+{
+    QVBoxLayout *buttonLayout = new QVBoxLayout();
+    buttonLayout->setSpacing(10);
+
+    QFrame *buttonFrame = new QFrame(this);
+    buttonFrame->setStyleSheet("QFrame { background-color: #e6f2ff; border-radius: 10px; }");
+    buttonFrame->setFixedSize(100, 100);
+
+    QVBoxLayout *buttonInnerLayout = new QVBoxLayout(buttonFrame);
+    buttonInnerLayout->setContentsMargins(10, 10, 10, 10);
+
+    // 按钮图标
+    QLabel *iconLabel = new QLabel(this);
+    iconLabel->setFixedSize(40, 40);
+    QPixmap iconPixmap(iconPath);
+    if (iconPixmap.isNull()) {
+        // 如果图标不存在，使用文本替代
+        iconLabel->setText(text);
+        iconLabel->setStyleSheet("font-size: 14px; font-weight: bold;");
+    } else {
+        iconLabel->setPixmap(iconPixmap.scaled(iconLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    }
+    buttonInnerLayout->addWidget(iconLabel, 0, Qt::AlignCenter);
+
+    // 按钮文本
+    QLabel *textLabel = new QLabel(text, this);
+    textLabel->setStyleSheet("font-size: 14px;");
+    buttonInnerLayout->addWidget(textLabel, 0, Qt::AlignCenter);
+
+    buttonLayout->addWidget(buttonFrame);
+    layout->addLayout(buttonLayout);
+}
+
+void StartingStatusWidget::onLanguageChanged()
+{
+    // 更新标题
+    QLayoutItem *titleItem = layout()->itemAt(0);
+    if (titleItem && titleItem->layout()) {
+        QLabel *titleLabel = qobject_cast<QLabel*>(titleItem->layout()->itemAt(0)->widget());
+        if (titleLabel) {
+            titleLabel->setText(tr("扫码启动充电"));
+        }
+    }
+
+    // 更新其他支付方式文字
+    QLayoutItem *otherPaymentsTextItem = layout()->itemAt(3);
+    if (otherPaymentsTextItem && otherPaymentsTextItem->layout()) {
+        QLabel *otherPaymentsTextLabel = qobject_cast<QLabel*>(otherPaymentsTextItem->layout()->itemAt(0)->widget());
+        if (otherPaymentsTextLabel) {
+            otherPaymentsTextLabel->setText(tr("其他启动充电方式"));
+        }
+    }
+
+    // 更新支付按钮文本
+    QLayoutItem *paymentButtonsItem = layout()->itemAt(4);
+    if (paymentButtonsItem && paymentButtonsItem->layout()) {
+        // 更新刷卡按钮
+        QLayoutItem *cardButtonItem = paymentButtonsItem->layout()->itemAt(0);
+        if (cardButtonItem && cardButtonItem->layout()) {
+            QFrame *cardButtonFrame = qobject_cast<QFrame*>(cardButtonItem->layout()->itemAt(0)->widget());
+            if (cardButtonFrame && cardButtonFrame->layout()) {
+                QLabel *cardButtonText = qobject_cast<QLabel*>(cardButtonFrame->layout()->itemAt(1)->widget());
+                if (cardButtonText) {
+                    cardButtonText->setText(tr("刷卡"));
+                }
+            }
         }
 
-        if (map.contains("currentTask")) {
-            m_currentTask = map.value("currentTask").toString();
+        // 更新POS刷卡按钮
+        QLayoutItem *posButtonItem = paymentButtonsItem->layout()->itemAt(1);
+        if (posButtonItem && posButtonItem->layout()) {
+            QFrame *posButtonFrame = qobject_cast<QFrame*>(posButtonItem->layout()->itemAt(0)->widget());
+            if (posButtonFrame && posButtonFrame->layout()) {
+                QLabel *posButtonText = qobject_cast<QLabel*>(posButtonFrame->layout()->itemAt(1)->widget());
+                if (posButtonText) {
+                    posButtonText->setText(tr("POS刷卡"));
+                }
+            }
         }
 
-        // 更新显示
-        updateDisplay();
+        // 更新VIN识别按钮
+        QLayoutItem *vinButtonItem = paymentButtonsItem->layout()->itemAt(2);
+        if (vinButtonItem && vinButtonItem->layout()) {
+            QFrame *vinButtonFrame = qobject_cast<QFrame*>(vinButtonItem->layout()->itemAt(0)->widget());
+            if (vinButtonFrame && vinButtonFrame->layout()) {
+                QLabel *vinButtonText = qobject_cast<QLabel*>(vinButtonFrame->layout()->itemAt(1)->widget());
+                if (vinButtonText) {
+                    vinButtonText->setText(tr("VIN识别"));
+                }
+            }
+        }
     }
 }
 
-void StartingStatusWidget::updateDisplay()
+void StartingStatusWidget::updateQrCode(const QString &qrCodeData)
 {
-    // 更新状态标签
-    m_statusLabel->setText(m_currentTask);
-
-    // 更新进度条
-    m_progressBar->setValue(m_progress);
-
-    // 更新进度标签
-    m_progressLabel->setText(tr("进度: %1%").arg(m_progress));
-}
-
-void StartingStatusWidget::updateStartingProgress()
-{
-    // 模拟启动进度
-    if (m_progress < 100) {
-        m_progress += 2;
-
-        // 更新任务状态
-        if (m_progress < 20) {
-            m_currentTask = tr("初始化系统...");
-        } else if (m_progress < 40) {
-            m_currentTask = tr("加载硬件驱动...");
-        } else if (m_progress < 60) {
-            m_currentTask = tr("初始化网络...");
-        } else if (m_progress < 80) {
-            m_currentTask = tr("加载配置文件...");
-        } else if (m_progress < 95) {
-            m_currentTask = tr("系统自检...");
-        } else {
-            m_currentTask = tr("准备就绪...");
+    // 实际应用中，这里应该生成二维码图片
+    // 这里我们只是简单地更新二维码下方的文本
+    QLayoutItem *qrCodeItem = layout()->itemAt(1);
+    if (qrCodeItem && qrCodeItem->layout()) {
+        QFrame *qrCodeFrame = qobject_cast<QFrame*>(qrCodeItem->layout()->itemAt(0)->widget());
+        if (qrCodeFrame && qrCodeFrame->layout()) {
+            QLabel *qrCodeTextLabel = qobject_cast<QLabel*>(qrCodeFrame->layout()->itemAt(1)->widget());
+            if (qrCodeTextLabel) {
+                qrCodeTextLabel->setText(qrCodeData);
+            }
         }
-
-        // 更新显示
-        updateDisplay();
-    } else {
-        // 启动完成
-        updateDisplay();
-        qDebug() << "系统启动完成";
-        emit startingCompleted();
     }
 }

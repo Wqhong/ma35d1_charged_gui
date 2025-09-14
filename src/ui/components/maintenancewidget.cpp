@@ -1,139 +1,217 @@
-#include "maintenancewidget.h"
+#include "src/ui/components/maintenancewidget.h"
+#include "ui_maintenancewidget.h"
 #include <QVBoxLayout>
-#include <QSpacerItem>
-#include <QTimer>
+#include <QLabel>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QPushButton>
 #include <QDebug>
+#include <QPixmap>
+#include <QTimer>
+#include <QFont>
+#include <QFontDatabase>
 
 MaintenanceWidget::MaintenanceWidget(QWidget *parent)
-    : BaseWidget(parent)
-    , m_progress(0)
+    : BaseWidget(parent),
+      ui(new Ui::MaintenanceWidget),
+      m_maintenanceInfoLabel(nullptr),
+      m_mainLayout(nullptr),
+      m_autoCompleteTimer(nullptr)
 {
-    setName("MaintenanceWidget");
+    // 不使用ui->setupUi(this)，因为我们要手动创建布局
+    initUI();
 
-    // 创建主布局
-    QVBoxLayout *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(20, 20, 20, 20);
-    mainLayout->setSpacing(20);
+    // 连接语言变更信号
+    connect(this, &BaseWidget::languageChanged, this, &MaintenanceWidget::onLanguageChanged);
 
-    // 创建标题标签
-    m_titleLabel = new QLabel(tr("系统维护"), this);
-    m_titleLabel->setStyleSheet("font-size: 24px; font-weight: bold;");
-    m_titleLabel->setAlignment(Qt::AlignCenter);
-    mainLayout->addWidget(m_titleLabel);
+    // 创建自动完成维护的定时器（10秒后自动返回待机状态）
+    m_autoCompleteTimer = new QTimer(this);
+    m_autoCompleteTimer->setSingleShot(true);
+    m_autoCompleteTimer->setInterval(10000); // 10秒
+    connect(m_autoCompleteTimer, &QTimer::timeout, this, &MaintenanceWidget::finishMaintenance);
 
-    // 创建状态标签
-    m_statusLabel = new QLabel(this);
-    m_statusLabel->setStyleSheet("font-size: 18px;");
-    m_statusLabel->setAlignment(Qt::AlignCenter);
-    mainLayout->addWidget(m_statusLabel);
-
-    // 创建进度条
-    m_progressBar = new QProgressBar(this);
-    m_progressBar->setRange(0, 100);
-    m_progressBar->setValue(0);
-    m_progressBar->setStyleSheet(
-        "QProgressBar { border: 2px solid grey; border-radius: 5px; text-align: center; }"
-        "QProgressBar::chunk { background-color: #2196F3; }"
-    );
-    mainLayout->addWidget(m_progressBar);
-
-    // 创建进度标签
-    m_progressLabel = new QLabel(this);
-    m_progressLabel->setStyleSheet("font-size: 16px;");
-    m_progressLabel->setAlignment(Qt::AlignCenter);
-    mainLayout->addWidget(m_progressLabel);
-
-    // 添加占位符
-    mainLayout->addSpacerItem(new QSpacerItem(20, 40, QSizePolicy::Minimum, QSizePolicy::Expanding));
-
-    // 创建维护完成按钮
-    m_completeButton = new QPushButton(tr("维护完成"), this);
-    m_completeButton->setFixedSize(200, 50);
-    m_completeButton->setStyleSheet(
-        "QPushButton { background-color: #4CAF50; border-radius: 5px; color: white; font-size: 18px; font-weight: bold; }"
-        "QPushButton:hover { background-color: #45a049; }"
-    );
-    connect(m_completeButton, &QPushButton::clicked, this, &MaintenanceWidget::onMaintenanceCompletedClicked);
-    mainLayout->addWidget(m_completeButton, 0, Qt::AlignCenter);
-
-    // 初始状态
-    m_currentTask = tr("系统检查中...");
-    updateDisplay();
-
-    // 模拟维护进度更新
-    QTimer *timer = new QTimer(this);
-    connect(timer, &QTimer::timeout, this, &MaintenanceWidget::updateMaintenanceProgress);
-    timer->start(1000);
+    // 启动定时器
+    m_autoCompleteTimer->start();
 }
 
 MaintenanceWidget::~MaintenanceWidget()
 {
-    // 析构函数
+    delete m_autoCompleteTimer;
+    delete ui;
 }
 
-void MaintenanceWidget::setData(const QVariant &data)
+void MaintenanceWidget::initUI()
 {
-    BaseWidget::setData(data);
+    // 设置背景颜色
+    setStyleSheet("background-color: #f8f8f8;");
 
-    // 解析传入的数据
-    if (data.canConvert<QMap<QString, QVariant>>()) {
-        QMap<QString, QVariant> map = data.toMap();
+    // 设置中文字体，解决乱码问题
+    // 尝试多种字体路径
+    QStringList fontPaths = {
+        "/home/wqhong/arm-gui-demo/fonts/wqy-microhei.ttf",
+        ":/fonts/wqy-microhei.ttf",
+        "/usr/share/fonts/wqy-microhei/wqy-microhei.ttc"
+    };
 
-        if (map.contains("progress")) {
-            m_progress = map.value("progress").toInt();
+    QFont font;
+    bool fontLoaded = false;
+
+    // 尝试加载项目中提供的中文字体
+    for (const QString &path : fontPaths) {
+        int fontId = QFontDatabase::addApplicationFont(path);
+        if (fontId != -1) {
+            QString fontFamily = QFontDatabase::applicationFontFamilies(fontId).at(0);
+            font.setFamily(fontFamily);
+            font.setPointSize(12);
+            setFont(font);
+            qDebug() << "Successfully loaded Chinese font:" << fontFamily << "from" << path;
+            fontLoaded = true;
+            break;
         }
+    }
 
-        if (map.contains("currentTask")) {
-            m_currentTask = map.value("currentTask").toString();
-        }
+    if (!fontLoaded) {
+        qWarning() << "Failed to load Chinese font from specified paths, using system default font";
+        // 使用系统默认中文字体
+        font.setFamily("WenQuanYi Micro Hei, Heiti TC, SimHei, Microsoft YaHei, NSimSun, Sans Serif");
+        font.setPointSize(12);
+        setFont(font);
+    }
 
-        // 更新显示
-        updateDisplay();
+    // 创建主布局
+    m_mainLayout = new QVBoxLayout(this);
+    m_mainLayout->setContentsMargins(20, 20, 20, 20);
+    m_mainLayout->setSpacing(20);
+
+    // 创建标题区域
+    QWidget *titleArea = createTitleArea(tr("系统维护中"));
+    m_mainLayout->addWidget(titleArea);
+
+    // 添加归还枪位提示到标题区域
+    QLabel *returnTipLabel = new QLabel(tr("请还枪归位，系统正在维护"), this);
+    returnTipLabel->setStyleSheet("font-size: 14px; color: #e74c3c; font-weight: bold;");
+
+    QHBoxLayout *titleLayout = qobject_cast<QHBoxLayout*>(titleArea->layout());
+    if (titleLayout) {
+        // 先移除占位符
+        QLayoutItem *stretchItem = titleLayout->takeAt(titleLayout->count() - 1);
+        delete stretchItem;
+
+        titleLayout->addWidget(returnTipLabel, 0, Qt::AlignCenter);
+        titleLayout->addStretch();
+    }
+
+    // 维护图标已在createMaintenanceInfoArea方法中创建和加载
+
+    // 创建维护信息区域
+    createMaintenanceInfoArea();
+
+    // 创建操作按钮
+    createActionButtons();
+
+    // 设置默认维护信息
+    updateMaintenanceInfo(tr("系统正在进行例行维护，请稍等"));
+}
+
+void MaintenanceWidget::updateMaintenanceInfo(const QString &info)
+{
+    if (m_maintenanceInfoLabel) {
+        m_maintenanceInfoLabel->setText(info);
     }
 }
 
-void MaintenanceWidget::updateDisplay()
+void MaintenanceWidget::finishMaintenance()
 {
-    // 更新状态标签
-    m_statusLabel->setText(m_currentTask);
-
-    // 更新进度条
-    m_progressBar->setValue(m_progress);
-
-    // 更新进度标签
-    m_progressLabel->setText(tr("进度: %1%").arg(m_progress));
+    emit maintenanceCompleted();
 }
 
-void MaintenanceWidget::onMaintenanceCompletedClicked()
+void MaintenanceWidget::createMaintenanceInfoArea()
 {
-    qDebug() << "维护完成，请求返回待机状态";
-    emit maintenanceCompleted();
+    QWidget *infoWidget = new QWidget(this);
+    infoWidget->setStyleSheet("background-color: #ffffff; border-radius: 10px; padding: 40px; margin: 20px;");
+
+    QVBoxLayout *layout = new QVBoxLayout(infoWidget);
+    layout->setAlignment(Qt::AlignCenter);
+    layout->setSpacing(30);
+
+    // 维护图标
+    QLabel *iconLabel = new QLabel(infoWidget);
+    // 优先使用资源路径
+    loadIcon(iconLabel, "", "qrc:/resources/images/maintenance.svg", "维护图标");
+    iconLabel->setAlignment(Qt::AlignCenter);
+    layout->addWidget(iconLabel);
+
+    // 维护信息标签
+    m_maintenanceInfoLabel = new QLabel(this);
+
+    // 确保中文显示正常，设置特定的字体样式
+    QFont infoFont = font();
+    infoFont.setPointSize(24);
+    infoFont.setBold(true);
+    m_maintenanceInfoLabel->setFont(infoFont);
+
+    m_maintenanceInfoLabel->setStyleSheet(
+        "color: #e74c3c; "
+        "text-align: center; "
+        "font-family: 'WenQuanYi Micro Hei', 'Heiti TC', 'SimHei', 'Microsoft YaHei', 'NSimSun', 'Sans Serif';"
+    );
+    m_maintenanceInfoLabel->setAlignment(Qt::AlignCenter);
+    m_maintenanceInfoLabel->setWordWrap(true);
+    layout->addWidget(m_maintenanceInfoLabel);
+
+    m_mainLayout->addWidget(infoWidget, 1, Qt::AlignCenter);
+}
+
+void MaintenanceWidget::createActionButtons()
+{
+    QHBoxLayout *buttonLayout = new QHBoxLayout();
+    buttonLayout->setSpacing(40);
+    buttonLayout->setAlignment(Qt::AlignCenter);
+    m_mainLayout->addLayout(buttonLayout);
+
+    // 完成维护按钮
+    QPushButton *finishButton = new QPushButton(tr("完成维护"));
+    finishButton->setFixedSize(200, 60);
+    finishButton->setStyleSheet(
+        "QPushButton { background-color: #4caf50; color: white; font-size: 18px; font-weight: bold; border-radius: 10px; }"
+        "QPushButton:hover { background-color: #45a049; }"
+        "QPushButton:pressed { background-color: #3d8b40; }"
+    );
+    buttonLayout->addWidget(finishButton);
+    connect(finishButton, &QPushButton::clicked, this, &MaintenanceWidget::onFinishMaintenanceClicked);
+}
+
+void MaintenanceWidget::onFinishMaintenanceClicked()
+{
+    finishMaintenance();
+}
+
+void MaintenanceWidget::onLanguageChanged()
+{
+    // 更新维护信息
+    if (m_maintenanceInfoLabel) {
+        m_maintenanceInfoLabel->setText(tr("系统正在进行例行维护，请稍候..."));
+    }
+
+    // 更新按钮文本
+    QList<QPushButton *> buttons = findChildren<QPushButton *>();
+    for (QPushButton *button : buttons) {
+        if (button->text() == tr("完成维护")) {
+            button->setText(tr("完成维护"));
+        }
+    }
 }
 
 void MaintenanceWidget::updateMaintenanceProgress()
 {
-    // 模拟维护进度
-    if (m_progress < 100) {
-        m_progress += 1;
+    // 更新维护进度的实现
+    qDebug() << "MaintenanceWidget: Updating maintenance progress";
 
-        // 更新任务状态
-        if (m_progress < 20) {
-            m_currentTask = tr("系统检查中...");
-        } else if (m_progress < 40) {
-            m_currentTask = tr("硬件检测中...");
-        } else if (m_progress < 60) {
-            m_currentTask = tr("软件更新中...");
-        } else if (m_progress < 80) {
-            m_currentTask = tr("参数校准中...");
-        } else {
-            m_currentTask = tr("系统重启中...");
-        }
-
-        // 更新显示
-        updateDisplay();
+    // 简单实现：可以添加进度指示器或其他视觉反馈
+    // 例如更新信息标签显示当前维护进度
+    if (m_maintenanceInfoLabel) {
+        m_maintenanceInfoLabel->setText(tr("设备维护进行中..."));
     } else {
-        // 维护完成
-        m_currentTask = tr("维护完成");
-        updateDisplay();
+        qWarning() << "m_maintenanceInfoLabel is null in updateMaintenanceProgress";
     }
 }

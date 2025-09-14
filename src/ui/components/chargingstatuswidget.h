@@ -1,67 +1,45 @@
 #ifndef CHARGINGSTATUSWIDGET_H
 #define CHARGINGSTATUSWIDGET_H
 
-#include "basewidget.h"
-#include <QPushButton>
+#include "src/ui/components/basewidget.h"
+#include <QWidget>
 #include <QLabel>
 #include <QProgressBar>
-#include <QTimer>
 
-/**
- * @brief 充电中状态组件
- * 显示充电桩充电过程中的各种参数和状态
- */
+namespace Ui {
+class ChargingStatusWidget;
+}
+
 class ChargingStatusWidget : public BaseWidget
 {
     Q_OBJECT
 
 public:
     explicit ChargingStatusWidget(QWidget *parent = nullptr);
-    ~ChargingStatusWidget() override;
+    ~ChargingStatusWidget();
 
-    // 重写基类方法
-    void setData(const QVariant &data) override;
-    void updateDisplay() override;
-
-public slots:
-    /**
-     * @brief 处理停止充电按钮点击
-     */
-    void onStopChargingClicked();
-
-    /**
-     * @brief 更新充电进度
-     */
-    void updateChargingProgress();
-
-signals:
-    /**
-     * @brief 请求停止充电
-     * @param gunId 充电枪ID
-     */
-    void stopChargingRequested(int gunId);
+    // 更新充电参数
+    void setChargingParams(int soc, float current, float voltage, int remainingTime);
 
 private:
-    // UI组件
-    QLabel *m_titleLabel; ///< 标题标签
-    QLabel *m_gunLabel; ///< 充电枪标签
-    QLabel *m_socLabel; ///< 电池电量标签
-    QProgressBar *m_socProgressBar; ///< 电池电量进度条
-    QLabel *m_currentLabel; ///< 电流标签
-    QLabel *m_voltageLabel; ///< 电压标签
-    QLabel *m_powerLabel; ///< 功率标签
-    QLabel *m_timeLabel; ///< 充电时间标签
-    QLabel *m_energyLabel; ///< 充电量标签
-    QPushButton *m_stopButton; ///< 停止充电按钮
+    Ui::ChargingStatusWidget *ui;
+    QLabel *m_socLabel;
+    QLabel *m_currentLabel;
+    QLabel *m_voltageLabel;
+    QLabel *m_remainingTimeLabel;
+    QProgressBar *m_chargingProgressBar;
+    QLabel *m_batteryIconLabel;
 
-    QTimer *m_progressTimer; ///< 进度更新定时器
-    int m_gunId; ///< 充电枪ID
-    double m_currentSoc; ///< 当前SOC值
-    double m_targetSoc; ///< 目标SOC值
-    double m_current; ///< 电流值
-    double m_voltage; ///< 电压值
-    int m_chargingTime; ///< 充电时间(分钟)
-    double m_chargedEnergy; ///< 充电量(kWh)
+    // 创建UI元素
+    void initUI();
+    // 创建充电进度区域
+    void createChargingProgressArea(QVBoxLayout *mainLayout);
+    // 创建充电信息区域
+    void createChargingInfoArea(QVBoxLayout *mainLayout);
+
+private slots:
+    // 处理语言变更
+    void onLanguageChanged();
 };
 
 #endif // CHARGINGSTATUSWIDGET_H

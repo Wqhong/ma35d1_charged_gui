@@ -103,12 +103,12 @@
 | 测试模块 | 业务逻辑测试、模拟、提供测试数据 | src/test/testbusinessmodule.* | <mcfile name="testbusinessmodule.h" path="/home/wqhong/arm-gui-demo/src/test/testbusinessmodule.h"></mcfile> |
 | 测试进程 | 独立测试进程实现 | test/chargercontroltest.cpp | <mcfile name="chargercontroltest.cpp" path="/home/wqhong/arm-gui-demo/test/chargercontroltest.cpp"></mcfile> |
 | 主窗口 | 整体布局、时间显示 | src/mainwindow.* | <mcfile name="mainwindow.h" path="/home/wqhong/arm-gui-demo/src/mainwindow.h"></mcfile> |
-| 基础组件 | 所有 UI 组件的基类 | ui/components/basewidget.* | <mcfile name="basewidget.h" path="/home/wqhong/arm-gui-demo/ui/components/basewidget.h"></mcfile> |
-| 待机状态组件 | 待机界面显示、充电启动 | ui/components/standbystatuswidget.* | <mcfile name="standbystatuswidget.h" path="/home/wqhong/arm-gui-demo/ui/components/standbystatuswidget.h"></mcfile> |
-| 启动状态组件 | 启动充电界面 | ui/components/startingstatuswidget.* | <mcfile name="startingstatuswidget.h" path="/home/wqhong/arm-gui-demo/ui/components/startingstatuswidget.h"></mcfile> |
-| 充电状态组件 | 充电过程界面显示 | ui/components/chargingstatuswidget.* | <mcfile name="chargingstatuswidget.h" path="/home/wqhong/arm-gui-demo/ui/components/chargingstatuswidget.h"></mcfile> |
-| 充电完成组件 | 充电完成界面 | ui/components/chargedstatuswidget.* | <mcfile name="chargedstatuswidget.h" path="/home/wqhong/arm-gui-demo/ui/components/chargedstatuswidget.h"></mcfile> |
-| 维护状态组件 | 维护模式界面 | ui/components/maintenancewidget.* | <mcfile name="maintenancewidget.h" path="/home/wqhong/arm-gui-demo/ui/components/maintenancewidget.h"></mcfile> |
+| 基础组件 | 所有 UI 组件的基类 | src/ui/components/basewidget.* | <mcfile name="basewidget.h" path="/home/wqhong/arm-gui-demo/src/ui/components/basewidget.h"></mcfile> |
+| 待机状态组件 | 待机界面显示、充电启动 | src/ui/components/standbystatuswidget.* | <mcfile name="standbystatuswidget.h" path="/home/wqhong/arm-gui-demo/src/ui/components/standbystatuswidget.h"></mcfile> |
+| 启动状态组件 | 启动充电界面 | src/ui/components/startingstatuswidget.* | <mcfile name="startingstatuswidget.h" path="/home/wqhong/arm-gui-demo/src/ui/components/startingstatuswidget.h"></mcfile> |
+| 充电状态组件 | 充电过程界面显示 | src/ui/components/chargingstatuswidget.* | <mcfile name="chargingstatuswidget.h" path="/home/wqhong/arm-gui-demo/src/ui/components/chargingstatuswidget.h"></mcfile> |
+| 充电完成组件 | 充电完成界面 | src/ui/components/chargedstatuswidget.* | <mcfile name="chargedstatuswidget.h" path="/home/wqhong/arm-gui-demo/src/ui/components/chargedstatuswidget.h"></mcfile> |
+| 维护状态组件 | 维护模式界面 | src/ui/components/maintenancewidget.* | <mcfile name="maintenancewidget.h" path="/home/wqhong/arm-gui-demo/src/ui/components/maintenancewidget.h"></mcfile> |
 
 ## 4. 核心功能设计
 

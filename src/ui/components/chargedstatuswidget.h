@@ -1,67 +1,77 @@
 #ifndef CHARGEDSTATUSWIDGET_H
 #define CHARGEDSTATUSWIDGET_H
 
-#include "basewidget.h"
-#include <QPushButton>
+#include "src/ui/components/basewidget.h"
 #include <QLabel>
-#include <QPixmap>
+#include <QPushButton>
 
-/**
- * @brief 已充电状态组件
- * 显示充电完成后的信息和选项
- */
+namespace Ui {
+class ChargedStatusWidget;
+}
+
 class ChargedStatusWidget : public BaseWidget
 {
     Q_OBJECT
-
 public:
     explicit ChargedStatusWidget(QWidget *parent = nullptr);
-    ~ChargedStatusWidget() override;
+    ~ChargedStatusWidget();
 
-    // 重写基类方法
-    void setData(const QVariant &data) override;
-    void updateDisplay() override;
+    // 更新充电枪状态
+    void updateGunStatus(const QString &status);
 
-public slots:
-    /**
-     * @brief 处理返回待机按钮点击
-     */
-    void onReturnToStandbyClicked();
-
-    /**
-     * @brief 处理继续充电按钮点击
-     */
-    void onContinueChargingClicked();
+    // 设置充电完成信息
+    void setChargedInfo(double chargedEnergy, double chargedAmount, const QString &startTime,
+                       int chargingTime, int startSoc, const QString &endReason);
 
 signals:
-    /**
-     * @brief 请求返回待机状态
-     */
+    // 返回待机状态请求
     void returnToStandbyRequested();
 
-    /**
-     * @brief 请求继续充电
-     * @param gunId 充电枪ID
-     */
-    void continueChargingRequested(int gunId);
+    // 继续充电请求
+    void continueChargingRequested();
+
+private slots:
+    // 继续充电按钮点击
+    void onContinueChargingClicked();
+
+    // 返回待机按钮点击
+    void onReturnToStandbyClicked();
 
 private:
-    // UI组件
-    QLabel *m_titleLabel; ///< 标题标签
-    QLabel *m_gunLabel; ///< 充电枪标签
-    QLabel *m_socLabel; ///< 电池电量标签
-    QLabel *m_timeLabel; ///< 充电时间标签
-    QLabel *m_energyLabel; ///< 充电量标签
-    QLabel *m_amountLabel; ///< 充电金额标签
-    QLabel *m_statusImage; ///< 状态图片
-    QPushButton *m_returnButton; ///< 返回待机按钮
-    QPushButton *m_continueButton; ///< 继续充电按钮
+    // 创建充电进度区域
+    QWidget* createChargingProgressArea();
 
-    int m_gunId; ///< 充电枪ID
-    double m_finalSoc; ///< 最终SOC值
-    int m_totalChargingTime; ///< 总充电时间(分钟)
-    double m_totalChargedEnergy; ///< 总充电量(kWh)
-    double m_totalAmount; ///< 总金额(元)
+    // 创建充电报告区域
+    QWidget* createChargingReportArea();
+
+    // 创建操作按钮区域
+    void createActionButtonsArea();
+
+    // 重写鼠标点击事件
+    void mousePressEvent(QMouseEvent *event) override;
+
+    Ui::ChargedStatusWidget *ui;
+
+    // SOC标签
+    QLabel *m_socLabel;
+
+    // 已充电量标签
+    QLabel *m_chargedEnergyLabel;
+
+    // 已充金额标签
+    QLabel *m_chargedAmountLabel;
+
+    // 起始时间标签
+    QLabel *m_startTimeLabel;
+
+    // 充电时长标签
+    QLabel *m_chargingTimeLabel;
+
+    // 起始SOC标签
+    QLabel *m_startSocLabel;
+
+    // 终止原因标签
+    QLabel *m_endReasonLabel;
 };
 
 #endif // CHARGEDSTATUSWIDGET_H
