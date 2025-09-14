@@ -78,8 +78,6 @@ MainWindow::~MainWindow()
     delete m_timeTimer;
 }
 
-
-
 // 事件过滤器已移除，测试功能现在由外部的MouseEventFilter处理
 bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 {
@@ -95,11 +93,6 @@ void MainWindow::updateTime()
 // 处理窗口关闭事件
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    // 停止所有业务逻辑
-    if (m_chargeManager) {
-        // 停止充电管理器的所有活动
-    }
-
     // 停止定时器
     if (m_timeTimer && m_timeTimer->isActive()) {
         m_timeTimer->stop();

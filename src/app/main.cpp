@@ -1,5 +1,5 @@
 #include <QApplication>
-#include "app/applicationcontroller.h"
+#include "applicationcontroller.h"
 
 int main(int argc, char *argv[]){
     // 创建Qt应用程序实例

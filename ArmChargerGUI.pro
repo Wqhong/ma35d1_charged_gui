@@ -81,7 +81,7 @@ contains(BUILD_TYPE, arm) {
 DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x050000    # disables all the APIs deprecated before Qt 5.0.0
 
 SOURCES += \
-    src/main.cpp \
+    src/app/main.cpp \
     src/ui/mainwindow/mainwindow.cpp \
     src/common/businessinterface.cpp \
     src/common/uistatemanager.cpp \
@@ -125,4 +125,4 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 !isEmpty(target.path): INSTALLS += target
 
 RESOURCES += \
-    src/resources.qrc
+    src/resources/resources.qrc
