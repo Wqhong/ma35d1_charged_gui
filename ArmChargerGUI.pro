@@ -82,10 +82,11 @@ DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x050000    # disables all the APIs depr
 
 SOURCES += \
     src/main.cpp \
-    src/mainwindow.cpp \
+    src/ui/mainwindow/mainwindow.cpp \
     src/common/businessinterface.cpp \
     src/common/uistatemanager.cpp \
     src/app/applicationcontroller.cpp \
+    src/app/appstatemanager.cpp \
     src/business/chargerbusiness.cpp \
     src/common/communication/ipcclient.cpp \
     src/ui/components/basewidget.cpp \
@@ -93,25 +94,28 @@ SOURCES += \
     src/ui/components/startingstatuswidget.cpp \
     src/ui/components/chargingstatuswidget.cpp \
     src/ui/components/chargedstatuswidget.cpp \
-    src/ui/components/maintenancewidget.cpp
+    src/ui/components/maintenancewidget.cpp \
+    src/states/statemanager.cpp
 
 HEADERS += \
     src/common/communication/ipcclient.h \
     src/business/chargerbusiness.h \
-    src/mainwindow.h \
+    src/ui/mainwindow/mainwindow.h \
     src/common/appstates.h \
     src/common/businessinterface.h \
     src/common/uistatemanager.h \
     src/app/applicationcontroller.h \
+    src/app/appstatemanager.h \
     src/ui/components/basewidget.h \
     src/ui/components/standbystatuswidget.h \
     src/ui/components/startingstatuswidget.h \
     src/ui/components/chargingstatuswidget.h \
     src/ui/components/chargedstatuswidget.h \
-    src/ui/components/maintenancewidget.h
+    src/ui/components/maintenancewidget.h \
+    src/states/statemanager.h
 
 FORMS += \
-    src/mainwindow.ui \
+    src/ui/mainwindow/mainwindow.ui \
     src/ui/components/basewidget.ui \
     src/ui/components/standbystatuswidget.ui \
     src/ui/components/startingstatuswidget.ui \

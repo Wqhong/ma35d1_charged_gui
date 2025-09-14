@@ -1,11 +1,11 @@
 #include "statemanager.h"
-#include "mainwindow.h"
-#include "ui/components/standbystatuswidget.h"
-#include "ui/components/startingstatuswidget.h"
-#include "ui/components/chargingstatuswidget.h"
-#include "ui/components/chargedstatuswidget.h"
-#include "ui/components/maintenancewidget.h"
-#include "business/chargerbusiness.h"
+#include "../ui/mainwindow/mainwindow.h"
+#include "../ui/components/standbystatuswidget.h"
+#include "../ui/components/startingstatuswidget.h"
+#include "../ui/components/chargingstatuswidget.h"
+#include "../ui/components/chargedstatuswidget.h"
+#include "../ui/components/maintenancewidget.h"
+#include "../business/chargerbusiness.h"
 #include <QDebug>
 #include <QTimer>
 
@@ -47,28 +47,10 @@ void StateManager::initialize(MainWindow *mainWindow)
     connect(m_stateWidgets[MainWindow::Status::Maintenance], SIGNAL(maintenanceCompleted()),
             this, SLOT(handleReturnToStandby()));
 
-    // 连接充电管理器信号
-    if (m_chargeManager) {
-        connect(m_chargeManager, &ChargerBusiness::chargingStateChanged,
-            this, [this](int /*gunId*/, bool isCharging) {
-                    if (isCharging) {
-                        m_isChargingCompleted = false; // 重置标志位
-                        switchToState(MainWindow::Status::Charging);
-                    } else {
-                        // 如果不是充电状态，且充电未完成，则切换到待机状态
-                        if (!m_isChargingCompleted) {
-                            switchToState(MainWindow::Status::Standby);
-                        }
-                    }
-                });
-        // 充电完成后设置标志位并切换到维护状态
-        connect(m_chargeManager, &ChargerBusiness::chargingCompleted,
-                this, [this](int /*gunId*/, const ChargerBusiness::ChargeInfo &/*info*/) {
-                    m_isChargingCompleted = true;
-                    qDebug() << "充电完成信号已接收，准备切换到维护状态";
-                    switchToState(MainWindow::Status::Maintenance);
-                });
-    }
+    // 注意：由于ChargerBusiness类没有提供连接状态变化信号的接口，
+    // 状态切换将主要通过StateManager的public方法手动触发
+    // (比如testChargingCompleted方法)或者通过UI组件的信号触发
+
 
     // 设置初始状态
     switchToState(MainWindow::Status::Standby);

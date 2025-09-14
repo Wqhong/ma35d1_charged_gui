@@ -1,5 +1,5 @@
 #include "appstatemanager.h"
-#include "statemanager.h"
+#include "../states/statemanager.h"
 #include <QDebug>
 
 AppStateManager::AppStateManager(QObject *parent) 

@@ -4,9 +4,9 @@
 #include <QObject>
 #include <QMap>
 #include <QStackedLayout>
-#include "mainwindow.h"
-#include "ui/components/basewidget.h"
-#include "business/chargerbusiness.h"
+#include "../ui/mainwindow/mainwindow.h"
+#include "../ui/components/basewidget.h"
+#include "../business/chargerbusiness.h"
 
 class BaseWidget;
 class ChargerBusiness;

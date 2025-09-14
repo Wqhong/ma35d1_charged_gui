@@ -17,7 +17,7 @@
 #include "src/ui/components/chargingstatuswidget.h"
 #include "src/ui/components/chargedstatuswidget.h"
 #include "src/ui/components/maintenancewidget.h"
-#include "business/chargerbusiness.h"
+#include "../../business/chargerbusiness.h"
 
 class MainWindow : public QMainWindow
 {

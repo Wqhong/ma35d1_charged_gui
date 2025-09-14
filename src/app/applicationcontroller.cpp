@@ -1,5 +1,5 @@
 #include "applicationcontroller.h"
-#include "../mainwindow.h"
+#include "../ui/mainwindow/mainwindow.h"
 #include "../common/businessinterface.h"
 #include "../common/uistatemanager.h"
 #include "../business/chargerbusiness.h"

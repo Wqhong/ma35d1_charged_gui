@@ -3,7 +3,7 @@
 
 #include <QObject>
 #include <QEvent>
-#include "mainwindow.h"
+#include "../ui/mainwindow/mainwindow.h"
 
 /**
  * @brief 应用程序状态管理器
