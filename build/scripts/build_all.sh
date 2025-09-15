@@ -59,49 +59,40 @@ echo -e "\033[32mLinux本地构建完成！可执行文件位于 bin 目录下 (
 # ================ 构建测试进程 ================
 echo -e "\033[33m开始构建测试进程...\033[0m"
 
-# 进入test目录并构建测试进程
-cd "$(dirname "$SCRIPT_DIR")/../test"
-
-# 创建临时Makefile
-cp temp.mk Makefile
-
-# 构建Linux本地测试进程
-make clean && make BUILD_TYPE=local
+# 依次执行检查、配置和构建Linux本地测试进程
+${SCRIPT_DIR}/test_build.sh check
 if [ $? -ne 0 ]; then
-    echo -e "\033[31mLinux测试进程构建失败，终止构建\033[0m"
-    rm -f Makefile  # 清理Makefile，但保留temp.mk
+    echo -e "\033[31m测试进程构建检查失败，终止构建\033[0m"
     exit 1
 fi
-# 将Linux测试进程复制到bin目录
-cp -f LinuxControlTest ../bin/
 
-# 删除Linux测试进程可执行文件
-rm -f LinuxControlTest
+${SCRIPT_DIR}/test_build.sh configure
+if [ $? -ne 0 ]; then
+    echo -e "\033[31m测试进程构建配置失败，终止构建\033[0m"
+    exit 1
+fi
 
-echo -e "\033[32mLinux测试进程构建完成！可执行文件位于 bin 目录下 (文件名为 LinuxControlTest)\033[0m"
+${SCRIPT_DIR}/test_build.sh build
+if [ $? -ne 0 ]; then
+    echo -e "\033[31m测试进程构建失败，终止构建\033[0m"
+    exit 1
+fi
 
-# 检查是否存在ARM测试进程，如果不存在则构建
-if [ ! -f ArmControlTest ]; then
-    echo -e "\033[33m开始构建ARM测试进程...\033[0m"
-    make clean && make BUILD_TYPE=arm
+# 尝试构建ARM测试进程（允许失败，继续构建流程）
+echo -e "\033[33m尝试构建ARM测试进程...\033[0m"
+${SCRIPT_DIR}/test_build.sh clean
+BUILD_TYPE=arm ${SCRIPT_DIR}/test_build.sh configure
+if [ $? -eq 0 ]; then
+    BUILD_TYPE=arm ${SCRIPT_DIR}/test_build.sh build
     if [ $? -ne 0 ]; then
         echo -e "\033[31mARM测试进程构建失败，但继续构建流程\033[0m"
-    else
-        echo -e "\033[32mARM测试进程构建完成！\033[0m"
     fi
 else
-    echo -e "\033[32mARM测试进程已存在，跳过构建步骤\033[0m"
+    echo -e "\033[31mARM测试进程配置失败，但继续构建流程\033[0m"
 fi
 
-# 将ARM测试进程复制到bin目录
-if [ -f ArmControlTest ]; then
-    cp -f ArmControlTest ../bin/
-    rm -f ArmControlTest  # 删除ARM测试进程可执行文件
-    echo -e "\033[32mARM测试进程已复制到bin目录！\033[0m"
-fi
-
-# 清理Makefile，但保留temp.mk
-rm -f Makefile
+# 清理测试进程构建文件
+${SCRIPT_DIR}/test_build.sh clean
 cd - > /dev/null
 
 # 显示构建结果
