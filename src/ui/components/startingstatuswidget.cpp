@@ -189,6 +189,25 @@ void StartingStatusWidget::onLanguageChanged()
     }
 }
 
+void StartingStatusWidget::updateProgress(int progress)
+{
+    // 如果没有进度标签，先创建它
+    if (!m_progressLabel) {
+        QLayoutItem *titleItem = layout()->itemAt(0);
+        if (titleItem && titleItem->layout()) {
+            QHBoxLayout *titleLayout = static_cast<QHBoxLayout*>(titleItem->layout());
+            m_progressLabel = new QLabel(this);
+            m_progressLabel->setStyleSheet("font-size: 16px; color: #666;");
+            titleLayout->addWidget(m_progressLabel, 0, Qt::AlignRight);
+        }
+    }
+    
+    // 更新进度文本
+    if (m_progressLabel) {
+        m_progressLabel->setText(tr("启动进度: %1%").arg(progress));
+    }
+}
+
 void StartingStatusWidget::updateQrCode(const QString &qrCodeData)
 {
     // 实际应用中，这里应该生成二维码图片

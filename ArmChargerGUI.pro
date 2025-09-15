@@ -108,7 +108,13 @@ HEADERS += \
     src/ui/components/startingstatuswidget.h \
     src/ui/components/chargingstatuswidget.h \
     src/ui/components/chargedstatuswidget.h \
-    src/ui/components/maintenancewidget.h
+    src/ui/components/maintenancewidget.h \
+    src/data/interfacedefinitions.h \
+    src/data/standbyinterface.h \
+    src/data/startinginterface.h \
+    src/data/charginginterface.h \
+    src/data/chargedinterface.h \
+    src/data/maintenanceinterface.h
 
 FORMS += \
     src/ui/mainwindow/mainwindow.ui \
