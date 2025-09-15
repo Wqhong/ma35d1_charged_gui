@@ -1,7 +1,7 @@
 #include "applicationcontroller.h"
 #include "../ui/mainwindow/mainwindow.h"
-#include "../common/businessinterface.h"
-#include "../common/uistatemanager.h"
+#include "../interface/businessinterface.h"
+#include "../statemanagement/uistatemanager.h"
 #include "../business/chargerbusiness.h"
 #include <QTextCodec>
 #include <QFontDatabase>

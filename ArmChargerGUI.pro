@@ -83,11 +83,11 @@ DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x050000    # disables all the APIs depr
 SOURCES += \
     src/app/main.cpp \
     src/ui/mainwindow/mainwindow.cpp \
-    src/common/businessinterface.cpp \
-    src/common/uistatemanager.cpp \
+    src/interface/businessinterface.cpp \
+    src/statemanagement/uistatemanager.cpp \
     src/app/applicationcontroller.cpp \
     src/business/chargerbusiness.cpp \
-    src/common/communication/ipcclient.cpp \
+    src/communication/ipcclient.cpp \
     src/ui/components/basewidget.cpp \
     src/ui/components/standbystatuswidget.cpp \
     src/ui/components/startingstatuswidget.cpp \
@@ -96,12 +96,12 @@ SOURCES += \
     src/ui/components/maintenancewidget.cpp
 
 HEADERS += \
-    src/common/communication/ipcclient.h \
+    src/communication/ipcclient.h \
     src/business/chargerbusiness.h \
     src/ui/mainwindow/mainwindow.h \
-    src/common/appstates.h \
-    src/common/businessinterface.h \
-    src/common/uistatemanager.h \
+    src/statemanagement/appstates.h \
+    src/interface/businessinterface.h \
+    src/statemanagement/uistatemanager.h \
     src/app/applicationcontroller.h \
     src/ui/components/basewidget.h \
     src/ui/components/standbystatuswidget.h \

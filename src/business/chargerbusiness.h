@@ -2,8 +2,8 @@
 #define CHARGERBUSINESS_H
 
 #include <QObject>
-#include "../common/businessinterface.h"
-#include "../common/communication/ipcclient.h"
+#include "../interface/businessinterface.h"
+#include "../communication/ipcclient.h"
 
 /**
  * @brief 充电桩业务逻辑类

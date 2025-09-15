@@ -3,7 +3,7 @@
 
 #include <QObject>
 #include <QTimer>
-#include "businessinterface.h"
+#include "../interface/businessinterface.h"
 #include "appstates.h"
 
 // 前向声明MainWindow类
