@@ -4,7 +4,7 @@
 
 ## 一、在ARM设备上运行的基本要求
 
-1. ARM架构设备（推荐arm64架构）
+1. ARM架构设备（支持arm64架构）
 2. 已安装Qt5运行时库
 3. 有图形显示界面或支持framebuffer
 
@@ -23,33 +23,28 @@
 # 安装ARM交叉编译依赖
 sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 
-# 一键编译ARM版本
+# 一键编译所有版本（包括ARM版本）
 ./build/scripts/build_all.sh
 # 或者单独编译ARM版本
 ./build/scripts/arm.sh configure
 ./build/scripts/arm.sh build
 
-# 编译测试进程
-# 编译Linux本地测试进程
-cd test && make
-# 编译ARM测试进程
-cd test && make ARM=1
+# 注意：测试进程由build_all.sh或arm.sh自动构建，无需手动执行
 ```
 
 编译完成后：
-- GUI程序将位于`bin/ArmChargerGUI`
+- ARM GUI程序将位于`bin/ArmChargerGUI`
 - Linux本地GUI程序将位于`bin/LinuxChargerGUI`
-- Linux本地测试进程将位于`test/LinuxControlTest`
-- ARM测试进程将位于`test/ArmControlTest`
-- 所有可执行文件都会被自动复制到`bin`目录
+- Linux本地测试进程将位于`bin/LinuxControlTest`
+- ARM测试进程将位于`bin/ArmControlTest`
 
 ## 三、在ARM设备上运行程序
 
 ### 步骤1：将可执行文件传输到ARM设备
 
 使用scp、USB或其他方式将以下文件传输到您的ARM设备上：
-- GUI程序：`bin/ArmChargerGUI_ARM`
-- 测试进程：`test/ArmControlTest`
+- GUI程序：`bin/ArmChargerGUI`
+- 测试进程：`bin/ArmControlTest`
 
 ### 步骤2：在ARM设备上运行程序
 
@@ -58,13 +53,13 @@ cd test && make ARM=1
 
 ```bash
 # 添加执行权限
-chmod +x ArmChargerGUI_ARM
+chmod +x ArmChargerGUI
 
 # 直接运行程序（需要图形界面）
-./ArmChargerGUI_ARM
+./ArmChargerGUI
 
 # 或者在无图形界面但有framebuffer的环境中运行
-./ArmChargerGUI_ARM -platform linuxfb
+./ArmChargerGUI -platform linuxfb
 ```
 
 #### 运行测试进程
@@ -90,7 +85,7 @@ chmod +x ArmControlTest
 
 1. 在一个终端中启动GUI程序：
 ```bash
-./ArmChargerGUI_ARM -platform linuxfb
+./ArmChargerGUI -platform linuxfb
 ```
 
 2. 在另一个终端中启动测试进程：

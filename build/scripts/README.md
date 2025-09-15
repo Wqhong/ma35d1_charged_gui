@@ -8,6 +8,10 @@ build/scripts/
 ├── common.sh         # 公共配置和函数
 ├── local.sh          # 本地构建脚本
 ├── arm.sh            # ARM交叉编译脚本
+├── build_all.sh      # 一键构建脚本
+├── build_local.sh    # 本地构建脚本
+├── build_arm.sh      # ARM构建脚本
+├── flex_build.sh     # 灵活构建脚本
 └── README.md         # 本说明文件
 ```
 
@@ -58,13 +62,22 @@ ARM交叉编译脚本，用于为ARM架构构建应用程序。
 ./build/scripts/arm.sh help
 ```
 
+### build_all.sh
+一键构建脚本，同时构建本地版本和ARM版本。
+
+**用法:**
+```bash
+# 一键构建所有版本
+./build/scripts/build_all.sh
+```
+
 ## 构建产物
 构建完成后，可执行文件将位于项目根目录的以下目录：
 - 本地构建: `bin/ArmChargerGUI`
-- ARM构建: `bin/ArmChargerGUI_ARM`
+- ARM构建: `bin/ArmChargerGUI` (ARM版本)
 - 测试进程: 
-  - 本地版本: `test/LinuxControlTest`
-  - ARM版本: `test/ArmControlTest`
+  - 本地版本: `bin/LinuxControlTest`
+  - ARM版本: `bin/ArmControlTest`
 
 ## 自动构建流程
 推荐使用脚本自动构建：
@@ -82,10 +95,7 @@ ARM交叉编译脚本，用于为ARM架构构建应用程序。
 ./build/scripts/build_all.sh
 
 # 构建测试进程
-cd test && make
-
-# 构建ARM测试进程
-cd test && make ARM=1
+# 测试进程由build_all.sh自动构建，无需手动执行
 ```
 
 ## 工具链要求
@@ -95,13 +105,16 @@ cd test && make ARM=1
 - Qt5.12.8开发环境 (已配置路径: `/opt/Qt5.12.8/5.12.8/gcc_64`)
 
 ### ARM交叉编译
-- aarch64-nuvoton-linux-gnu交叉编译器
+- aarch64-nuvoton-linux-gnu交叉编译器 或 aarch64-linux-gnu-g++交叉编译器
 - ARM版本Qt5库 (位于SDK中)
 - 相关工具链组件
 
 ### 测试进程构建
-- GCC编译器 (本地构建)
-- aarch64-linux-gnu-g++交叉编译器 (ARM构建)
+测试进程构建脚本(test/temp.mk)会自动：
+- 使用环境变量`CROSS_COMPILE`作为ARM编译器前缀
+- 如未设置环境变量，则默认使用`aarch64-linux-gnu-`
+- 根据编译器前缀自动选择合适的ARM架构编译选项（64位或32位）
+- 在交叉编译器不存在时显示警告并跳过ARM测试进程构建
 
 ## 安装依赖
 
@@ -125,7 +138,7 @@ sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 ## 常见问题
 
 1. **交叉编译时找不到工具链**
-   确保已安装ARM交叉编译工具链，并且工具链路径已添加到环境变量中。
+   确保已安装ARM交叉编译工具链，并且工具链路径已添加到环境变量中。测试进程构建脚本会自动检测编译器是否存在。
 
 2. **Qt版本不兼容**
    确保开发板上的Qt版本与编译环境中的Qt版本兼容。建议使用Qt5。
