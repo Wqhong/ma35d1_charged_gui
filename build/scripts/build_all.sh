@@ -62,14 +62,21 @@ echo -e "\033[33m开始构建测试进程...\033[0m"
 # 进入test目录并构建测试进程
 cd "$(dirname "$SCRIPT_DIR")/../test"
 
+# 创建临时Makefile
+cp temp.mk Makefile
+
 # 构建Linux本地测试进程
 make clean && make BUILD_TYPE=local
 if [ $? -ne 0 ]; then
     echo -e "\033[31mLinux测试进程构建失败，终止构建\033[0m"
+    rm -f Makefile  # 清理Makefile，但保留temp.mk
     exit 1
 fi
 # 将Linux测试进程复制到bin目录
 cp -f LinuxControlTest ../bin/
+
+# 删除Linux测试进程可执行文件
+rm -f LinuxControlTest
 
 echo -e "\033[32mLinux测试进程构建完成！可执行文件位于 bin 目录下 (文件名为 LinuxControlTest)\033[0m"
 
@@ -89,8 +96,13 @@ fi
 # 将ARM测试进程复制到bin目录
 if [ -f ArmControlTest ]; then
     cp -f ArmControlTest ../bin/
+    rm -f ArmControlTest  # 删除ARM测试进程可执行文件
     echo -e "\033[32mARM测试进程已复制到bin目录！\033[0m"
 fi
+
+# 清理Makefile，但保留temp.mk
+rm -f Makefile
+cd - > /dev/null
 
 # 显示构建结果
 echo -e "\033[34m构建完成！生成的可执行文件如下：\033[0m"
