@@ -4,7 +4,7 @@
 
 ## 目录结构
 ```
-build/scripts/
+scripts/qmake/
 ├── common.sh         # 公共配置和函数
 ├── local.sh          # 本地构建脚本
 ├── arm.sh            # ARM交叉编译脚本
@@ -26,19 +26,19 @@ build/scripts/
 **用法:**
 ```bash
 # 检查本地构建工具链
-./build/scripts/local.sh check
+./scripts/qmake/local.sh check
 
 # 配置本地构建环境
-./build/scripts/local.sh configure
+./scripts/qmake/local.sh configure
 
 # 执行本地构建
-./build/scripts/local.sh build
+./scripts/qmake/local.sh build
 
 # 清理本地构建目录
-./build/scripts/local.sh clean
+./scripts/qmake/local.sh clean
 
 # 显示帮助信息
-./build/scripts/local.sh help
+./scripts/qmake/local.sh help
 ```
 
 ### arm.sh
@@ -47,19 +47,19 @@ ARM交叉编译脚本，用于为ARM架构构建应用程序。
 **用法:**
 ```bash
 # 检查ARM交叉编译工具链
-./build/scripts/arm.sh check
+./scripts/qmake/arm.sh check
 
 # 配置ARM构建环境
-./build/scripts/arm.sh configure
+./scripts/qmake/arm.sh configure
 
 # 执行ARM构建
-./build/scripts/arm.sh build
+./scripts/qmake/arm.sh build
 
 # 清理ARM构建目录
-./build/scripts/arm.sh clean
+./scripts/qmake/arm.sh clean
 
 # 显示帮助信息
-./build/scripts/arm.sh help
+./scripts/qmake/arm.sh help
 ```
 
 ### build_all.sh
@@ -68,7 +68,7 @@ ARM交叉编译脚本，用于为ARM架构构建应用程序。
 **用法:**
 ```bash
 # 一键构建所有版本
-./build/scripts/build_all.sh
+./scripts/qmake/build_all.sh
 ```
 
 ## 构建产物
@@ -84,15 +84,15 @@ ARM交叉编译脚本，用于为ARM架构构建应用程序。
 
 ```bash
 # 本地构建完整流程
-./build/scripts/local.sh configure
-./build/scripts/local.sh build
+./scripts/qmake/local.sh configure
+./scripts/qmake/local.sh build
 
 # ARM交叉编译完整流程
-./build/scripts/arm.sh configure
-./build/scripts/arm.sh build
+./scripts/qmake/arm.sh configure
+./scripts/qmake/arm.sh build
 
 # 一键构建（先ARM后本地）
-./build/scripts/build_all.sh
+./scripts/qmake/build_all.sh
 
 # 构建测试进程
 # 测试进程由build_all.sh自动构建，无需手动执行

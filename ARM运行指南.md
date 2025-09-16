@@ -24,10 +24,10 @@
 sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 
 # 一键编译所有版本（包括ARM版本）
-./build/scripts/build_all.sh
+./scripts/qmake/build_all.sh
 # 或者单独编译ARM版本
-./build/scripts/arm.sh configure
-./build/scripts/arm.sh build
+./scripts/qmake/arm.sh configure
+./scripts/qmake/arm.sh build
 
 # 注意：测试进程由build_all.sh或arm.sh自动构建，无需手动执行
 ```

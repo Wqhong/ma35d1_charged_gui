@@ -39,8 +39,13 @@
 │   ├── LinuxChargerGUI    # Linux本地GUI程序
 │   └── LinuxControlTest   # Linux本地测试进程
 ├── build/                 # 构建目录
-│   ├── .build_config      # 构建配置文件
-│   └── scripts/           # 构建脚本目录
+│   └── .build_config      # 构建配置文件
+├── scripts/               # 构建脚本目录
+│   ├── build_guide.md     # 构建指南
+│   ├── cmake/             # CMake构建配置
+│   │   └── test/          # 测试模块CMake配置
+│   │       └── CMakeLists.txt
+│   └── qmake/             # QMake构建脚本
 │       ├── arm.sh         # ARM构建脚本
 │       ├── build_all.sh   # 一键构建所有版本脚本
 │       ├── build_arm.sh   # ARM平台构建脚本
@@ -48,7 +53,8 @@
 │       ├── common.sh      # 通用构建函数
 │       ├── flex_build.sh  # 灵活构建脚本
 │       ├── local.sh       # 本地构建脚本
-│       └── README.md      # 构建脚本说明
+│       ├── README.md      # 构建脚本说明
+│       └── test_build.sh  # 测试进程构建脚本
 ├── project_guide.md       # 项目指南
 ├── software_design_document.md # 软件设计文档
 ├── src/                   # 源代码
@@ -293,11 +299,11 @@ void MouseEventFilter::determineClickArea(const QPoint &pos)
 2. 安装必要的依赖（见2.2和2.3节）
 ```3. **推荐使用一键构建脚本**（先编译ARM版本，再编译本地版本）：
    ```bash
-   ./build/scripts/build_all.sh
+   ./scripts/qmake/build_all.sh
    ```
    其他构建方式（仅在特殊情况下使用）：
-   - 仅构建Linux本地版本：`./build/scripts/local.sh build`
-   - 仅构建ARM版本：`./build/scripts/arm.sh build`
+   - 仅构建Linux本地版本：`./scripts/qmake/local.sh build`
+   - 仅构建ARM版本：`./scripts/qmake/arm.sh build`
 4. 运行Linux本地程序：`./bin/ArmChargerGUI`
 5. ARM版本可执行文件：`./bin/ArmChargerGUI_ARM` (需在ARM设备上运行)
 

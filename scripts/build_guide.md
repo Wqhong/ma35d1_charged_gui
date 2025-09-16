@@ -53,7 +53,7 @@ arm-gui-demo/
 
 ## 4. 构建脚本详解
 
-构建脚本位于`build/scripts/`目录下，包含以下主要脚本：
+构建脚本位于`scripts/qmake/`目录下，包含以下主要脚本：
 
 | 脚本名称 | 功能描述 | 使用场景 |
 |---------|---------|---------|
@@ -123,20 +123,20 @@ sudo apt-get install build-essential cmake
 
 ```bash
 # 1. 一键构建所有版本（推荐）
-./build/scripts/build_all.sh
+./scripts/qmake/build_all.sh
 
 # 2. 分步构建（适用于调试）
 # 2.1 配置本地构建环境
-./build/scripts/local.sh configure
+./scripts/qmake/local.sh configure
 # 2.2 执行本地构建
-./build/scripts/local.sh build
+./scripts/qmake/local.sh build
 # 2.3 配置ARM构建环境
-./build/scripts/arm.sh configure
+./scripts/qmake/arm.sh configure
 # 2.4 执行ARM构建
-./build/scripts/arm.sh build
+./scripts/qmake/arm.sh build
 # 2.5 构建测试进程
-./build/scripts/test_build.sh configure
-./build/scripts/test_build.sh build
+./scripts/qmake/test_build.sh configure
+./scripts/qmake/test_build.sh build
 ```
 
 ### 6.2 构建输出目录
@@ -177,6 +177,8 @@ sudo apt-get install build-essential cmake
 
 1. 在`build_all.sh`中，删除了可能影响`bin/`目录的`make clean`命令
 2. 在`test_build.sh`的`clean_build`函数中，修改了文件清理逻辑，仅删除中间文件而保留可执行文件
+3. 修复了`test_build.sh`中的CMakeLists.txt路径引用问题，将路径从`$BUILD_DIR/CMakeLists.txt`更新为`$PROJECT_ROOT/scripts/cmake/test/CMakeLists.txt`
+4. 修改了可执行文件检查逻辑，将路径从`$PROJECT_ROOT/scripts/bin/$TARGET_FILE`改为`$PROJECT_ROOT/bin/$TARGET_FILE`，删除了复制文件逻辑
 
 **修复代码**：
 ```bash
@@ -197,6 +199,46 @@ rm -f Makefile *.o LinuxControlTest ArmControlTest
 # 修改后
 # 注释掉make distclean，避免误删bin目录中的可执行文件
 rm -f Makefile *.o  # 只删除中间文件，保留可执行文件
+
+# 检查CMakeLists.txt文件路径修改
+# 原代码
+if [ ! -f "$BUILD_DIR/CMakeLists.txt" ]; then
+    echo "错误：CMakeLists.txt文件不存在！"
+    exit 1
+fi
+
+# 修改后
+if [ ! -f "$PROJECT_ROOT/scripts/cmake/test/CMakeLists.txt" ]; then
+    echo "错误：CMakeLists.txt文件不存在！"
+    exit 1
+fi
+
+# 可执行文件检查路径修改
+# 原代码
+if [ -f "$PROJECT_ROOT/scripts/bin/$TARGET_FILE" ]; then
+    echo "[成功] $TARGET_FILE 构建成功！"
+    # 复制到项目根目录bin目录
+    cp "$PROJECT_ROOT/scripts/bin/$TARGET_FILE" "$PROJECT_ROOT/bin/"
+else
+    echo "[失败] $TARGET_FILE 构建失败！"
+    # ARM构建时检查交叉编译器
+    if [ "$BUILD_TYPE" = "arm" ]; then
+        check_cross_compiler
+    fi
+    exit 1
+fi
+
+# 修改后
+if [ -f "$PROJECT_ROOT/bin/$TARGET_FILE" ]; then
+    echo "[成功] $TARGET_FILE 构建成功！"
+else
+    echo "[失败] $TARGET_FILE 构建失败！"
+    # ARM构建时检查交叉编译器
+    if [ "$BUILD_TYPE" = "arm" ]; then
+        check_cross_compiler
+    fi
+    exit 1
+fi
 ```
 
 ### 8.2 ARM交叉编译器未找到
@@ -241,6 +283,7 @@ ls -la bin/
 file bin/LinuxChargerGUI
 file bin/ArmChargerGUI
 file bin/LinuxControlTest
+file bin/ArmControlTest
 ```
 
 ## 10. 注意事项与最佳实践
