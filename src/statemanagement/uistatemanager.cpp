@@ -9,7 +9,7 @@
 #include "../ui/components/chargingstatuswidget.h"
 #include "../ui/components/chargedstatuswidget.h"
 #include "../ui/components/maintenancewidget.h"
-#include "../data/uistatedata.h" // 包含界面状态数据定义
+#include "../../include/uistatedata.h" // 包含界面状态数据定义
 
 UIStateManager::UIStateManager(MainWindow *mainWindow, BusinessInterface *businessInterface, QObject *parent)
     : QObject(parent)
