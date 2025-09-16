@@ -3,6 +3,18 @@
 #include <cstring>
 #include <errno.h>
 
+// 将AppState转换为ChargeState
+ChargeState convertToChargeState(AppState state) {
+    switch(state) {
+        case AppState::Maintenance: return ChargeState::MAINTENANCE;
+        case AppState::Standby: return ChargeState::STANDBY;
+        case AppState::Starting: return ChargeState::STARTING;
+        case AppState::Charging: return ChargeState::CHARGING;
+        case AppState::Charged: return ChargeState::CHARGED;
+        default: return ChargeState::STANDBY;
+    }
+}
+
 IPCClient::IPCClient(QObject *parent)
     : QObject(parent)
     , m_socketFd(-1)

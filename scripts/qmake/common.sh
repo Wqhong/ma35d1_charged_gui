@@ -349,25 +349,47 @@ copy_binaries() {
         }
     fi
     
-    # 查找可执行文件
-    local binary_path="${build_dir}/${target_name}"
-    if [ ! -f "${binary_path}" ]; then
+    # 检查bin目录中是否已经存在可执行文件（根据.pro文件的配置，可执行文件可能直接生成在这里）
+    local binary_path="${BIN_DIR}/${target_name}"
+    if [ -f "${binary_path}" ]; then
+        echo_info "可执行文件已存在于bin目录中: ${binary_path}"
+        echo_info "检查文件是否是最新生成的..."
+        
+        # 获取文件的修改时间（10分钟内的文件认为是最新的）
+        local file_age=$(find "${binary_path}" -mmin -10 2>/dev/null)
+        if [ -n "${file_age}" ]; then
+            echo_info "可执行文件是最新生成的，无需复制"
+            return 0
+        else
+            echo_warn "可执行文件存在但可能不是最新的，将检查构建目录..."
+        fi
+    fi
+    
+    # 如果bin目录中没有或不是最新的，在构建目录中查找可执行文件
+    local build_binary_path="${build_dir}/${target_name}"
+    if [ ! -f "${build_binary_path}" ]; then
         # 尝试在debug目录中查找
-        binary_path="${build_dir}/debug/${target_name}"
-        if [ ! -f "${binary_path}" ]; then
+        build_binary_path="${build_dir}/debug/${target_name}"
+        if [ ! -f "${build_binary_path}" ]; then
             # 尝试在release目录中查找
-            binary_path="${build_dir}/release/${target_name}"
-            if [ ! -f "${binary_path}" ]; then
-                echo_error "未找到可执行文件: ${target_name}"
-                echo_error "请检查构建是否成功"
-                return 1
+            build_binary_path="${build_dir}/release/${target_name}"
+            if [ ! -f "${build_binary_path}" ]; then
+                # 如果都找不到，但bin目录中有文件，假设它是可用的
+                if [ -f "${binary_path}" ]; then
+                    echo_warn "构建目录中未找到可执行文件，但bin目录中存在，将使用现有文件"
+                    return 0
+                else
+                    echo_error "未找到可执行文件: ${target_name}"
+                    echo_error "请检查构建是否成功"
+                    return 1
+                fi
             fi
         fi
     fi
     
     # 复制可执行文件
-    cp -f "${binary_path}" "${BIN_DIR}/" || {
-        echo_error "复制可执行文件失败: ${binary_path} -> ${BIN_DIR}/"
+    cp -f "${build_binary_path}" "${BIN_DIR}/" || {
+        echo_error "复制可执行文件失败: ${build_binary_path} -> ${BIN_DIR}/"
         return 1
     }
     

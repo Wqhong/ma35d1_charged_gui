@@ -4,7 +4,7 @@
 #include <QObject>
 #include <functional>
 #include <map>
-#include "../statemanagement/appstates.h"
+#include "../../include/appstates.h"
 
 /**
  * @brief 业务数据结构体

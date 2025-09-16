@@ -4,6 +4,7 @@
 #include <QObject>
 #include "../interface/businessinterface.h"
 #include "../communication/ipcclient.h"
+#include "../../include/appstates.h"
 
 /**
  * @brief 充电桩业务逻辑类

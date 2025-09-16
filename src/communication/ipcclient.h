@@ -10,10 +10,14 @@
 #include <sys/un.h>
 #include <unistd.h>
 
+// 引入公共接口文件
+#include "../../include/interfacedefinitions.h"
+#include "../../include/appstates.h"
+
 // 定义UNIX域套接字路径
 #define SOCKET_PATH "/tmp/charger_status_socket"
 
-// 定义状态枚举（与测试进程保持一致）
+// 将AppState转换为对应的ChargeState
 enum class ChargeState {
     MAINTENANCE,      // 维护状态
     STANDBY,          // 待机状态
@@ -21,6 +25,9 @@ enum class ChargeState {
     CHARGING,         // 充电中状态
     CHARGED           // 充电完成状态
 };
+
+// 将AppState转换为ChargeState
+ChargeState convertToChargeState(AppState state);
 
 // 定义状态消息结构体（与测试进程保持一致）
 typedef struct {

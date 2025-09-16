@@ -40,8 +40,12 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../../bin)
 # 创建可执行文件
 if(BUILD_FOR_ARM)
     add_executable(ArmControlTest ${SOURCES})
+    # 添加include目录
+    target_include_directories(ArmControlTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../../include)
 else()
     add_executable(LinuxControlTest ${SOURCES})
+    # 添加include目录
+    target_include_directories(LinuxControlTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../../include)
 endif()
 
 # 链接 pthread 库

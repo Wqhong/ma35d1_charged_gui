@@ -7,87 +7,120 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <errno.h>
+#include <iostream>
+#include <cstdlib>
+#include <ctime>
 
-// 定义状态枚举
-enum class ChargeState {
-    MAINTENANCE,      // 维护状态
-    STANDBY,          // 待机状态
-    STARTING,         // 启动状态
-    CHARGING,         // 充电中状态
-    CHARGED           // 充电完成状态
-};
+// 引入公共接口文件 - 使用已定义的数据结构和接口
+#include "../include/appstates.h"
+#include "../include/uistatedata.h"
+#include "../include/interfacedefinitions.h"
 
 // 定义UNIX域套接字路径
 #define SOCKET_PATH "/tmp/charger_status_socket"
 
-// 定义状态消息结构体
-typedef struct {
-    int gunId;              // 充电枪ID
-    ChargeState state;      // 充电状态
-    float batteryLevel;     // 电池电量百分比
-    float current;          // 充电电流(A)
-    float voltage;          // 充电电压(V)
-    int chargingTime;       // 充电时间(分钟)
-} StatusMessage;
-
 // 模拟充电过程的函数 - 支持无限循环
 void simulateCharging(int socketFd, int cycleCount) {
-    StatusMessage message;
-    message.gunId = 1;  // 假设使用充电枪1
-    message.batteryLevel = 20.0;  // 初始电量20%
-    message.current = 0.0;
-    message.voltage = 0.0;
-    message.chargingTime = 0;
+    // 使用已定义的UIStateData结构体，而不是自行定义
+    UIStateData stateData;
+    stateData.gunId = "1";
+    
+    // 初始化充电枪信息
+    GunInfo gunInfo;
+    gunInfo.gunId = "1";
+    gunInfo.batteryLevel = 20;  // 初始电量20%
+    gunInfo.current = 0.0;
+    gunInfo.voltage = 0.0;
+    
+    // 初始化为充电枪未连接状态
+    gunInfo.state = GunState::DISCONNECTED;
+    
+    // 初始化充电参数
+    ChargingParams& chargingParams = stateData.chargingParams;
+    chargingParams.soc = 20;
+    chargingParams.current = 0.0;
+    chargingParams.voltage = 0.0;
+    chargingParams.remainingTime = 0;
 
     // 模拟状态变化过程
     // 1. 初始状态: 维护中
-    message.state = ChargeState::MAINTENANCE;
-    send(socketFd, &message, sizeof(message), 0);
     std::cout << "[周期 " << cycleCount << "] 状态: 维护中\n";
+    stateData.maintenanceData.info = "设备启动初始化中...";
+    stateData.maintenanceData.progress = 0;
+    send(socketFd, &stateData, sizeof(stateData), 0);
     std::this_thread::sleep_for(std::chrono::seconds(5));
 
     // 2. 待机状态
-    message.state = ChargeState::STANDBY;
-    send(socketFd, &message, sizeof(message), 0);
-    std::cout << "[周期 " << cycleCount << "] 状态: 待机，电池电量: " << message.batteryLevel << "%\n";
+    std::cout << "[周期 " << cycleCount << "] 状态: 待机，电池电量: " << gunInfo.batteryLevel << "%\n";
+    stateData.standbyData.deviceStatus = "正常运行中";
+    stateData.standbyData.gunInfos.clear();
+    stateData.standbyData.gunInfos.push_back(gunInfo);
+    send(socketFd, &stateData, sizeof(stateData), 0);
     std::this_thread::sleep_for(std::chrono::seconds(5));
 
     // 3. 启动状态
-    message.state = ChargeState::STARTING;
-    send(socketFd, &message, sizeof(message), 0);
     std::cout << "[周期 " << cycleCount << "] 状态: 启动中...\n";
+    stateData.startingData.progress = 50;
+    stateData.startingData.gunId = "1";
+    send(socketFd, &stateData, sizeof(stateData), 0);
     std::this_thread::sleep_for(std::chrono::seconds(3));
 
     // 4. 充电中状态 (模拟10分钟充电过程，加速循环)
-    message.state = ChargeState::CHARGING;
+    gunInfo.state = GunState::CHARGING;
+    int chargingTime = 0;
+    
     for (int i = 0; i < 10; i++) {
-        message.current = 15.0 + (rand() % 10) / 10.0;  // 15.0-15.9A
-        message.voltage = 380.0 + (rand() % 40);        // 380-419V
-        message.batteryLevel += 8.0;  // 每模拟1分钟增加约8%电量
-        message.chargingTime = i + 1;
+        float current = 15.0 + (rand() % 10) / 10.0;  // 15.0-15.9A
+        float voltage = 380.0 + (rand() % 40);        // 380-419V
+        int batteryLevel = gunInfo.batteryLevel + 8;   // 每模拟1分钟增加约8%电量
+        chargingTime = i + 1;
 
-        if (message.batteryLevel >= 100.0) {
-            message.batteryLevel = 100.0;
+        if (batteryLevel >= 100) {
+            batteryLevel = 100;
         }
 
-        send(socketFd, &message, sizeof(message), 0);
-        std::cout << "[周期 " << cycleCount << "] 状态: 充电中，电流: " << message.current
-                  << "A，电压: " << message.voltage
-                  << "V，电量: " << message.batteryLevel << "%，时间: " << message.chargingTime << "分钟\n";
+        // 更新充电参数
+        gunInfo.current = current;
+        gunInfo.voltage = voltage;
+        gunInfo.batteryLevel = batteryLevel;
+        
+        chargingParams.soc = batteryLevel;
+        chargingParams.current = current;
+        chargingParams.voltage = voltage;
+        chargingParams.remainingTime = (100 - batteryLevel) / 8;
+        
+        // 更新待机数据中的充电枪信息
+        stateData.standbyData.gunInfos[0] = gunInfo;
+        
+        send(socketFd, &stateData, sizeof(stateData), 0);
+        std::cout << "[周期 " << cycleCount << "] 状态: 充电中，电流: " << current
+                  << "A，电压: " << voltage
+                  << "V，电量: " << batteryLevel << "%，时间: " << chargingTime << "分钟\n";
 
         std::this_thread::sleep_for(std::chrono::seconds(1));  // 模拟1分钟
 
-        if (message.batteryLevel >= 100.0) {
+        if (batteryLevel >= 100) {
             break;
         }
     }
 
     // 5. 充电完成状态
-    message.state = ChargeState::CHARGED;
-    message.current = 0.0;
-    message.voltage = 0.0;
-    send(socketFd, &message, sizeof(message), 0);
-    std::cout << "[周期 " << cycleCount << "] 状态: 充电完成，电池电量: " << message.batteryLevel << "%，总充电时间: " << message.chargingTime << "分钟\n";
+    std::cout << "[周期 " << cycleCount << "] 状态: 充电完成，电池电量: " << gunInfo.batteryLevel << "%，总充电时间: " << chargingTime << "分钟\n";
+    gunInfo.state = GunState::CHARGED;
+    gunInfo.current = 0.0;
+    gunInfo.voltage = 0.0;
+    
+    // 更新充电完成信息
+    stateData.chargedInfo.chargedEnergy = chargingParams.current * chargingParams.voltage * chargingTime / 60.0 / 1000.0; // kWh
+    stateData.chargedInfo.chargedAmount = stateData.chargedInfo.chargedEnergy * 1.5; // 假设每度电1.5元
+    stateData.chargedInfo.chargingTime = chargingTime;
+    stateData.chargedInfo.startSoc = 20;
+    stateData.chargedInfo.endReason = "充电完成";
+    
+    // 更新待机数据中的充电枪信息
+    stateData.standbyData.gunInfos[0] = gunInfo;
+    
+    send(socketFd, &stateData, sizeof(stateData), 0);
     std::this_thread::sleep_for(std::chrono::seconds(5));
 }
 
