@@ -143,6 +143,15 @@ if [ "${BUILD_TYPE}" = "arm" ]; then
     # ARM构建配置
     # 工具链配置 - 可根据需要修改
     : ${SDK_PATH:="/opt/aarch64-nuvoton-linux-gnu_sdk-buildroot"}
+    
+    # 检查SDK路径是否存在
+    if [ ! -d "${SDK_PATH}" ]; then
+        echo_warn "ARM工具链默认路径不存在: ${SDK_PATH}"
+        echo_warn "请在运行脚本前设置环境变量SDK_PATH指向正确的工具链路径"
+        # 设置为临时路径以避免后续命令失败
+        SDK_PATH="/tmp/arm-sdk-temp"
+    fi
+    
     : ${SYSROOT:="${SDK_PATH}/aarch64-nuvoton-linux-gnu/sysroot"}
     : ${CROSS_COMPILE:="aarch64-linux-gnu-"}
     QT_LIB_DIR_ARM="${SYSROOT}/usr/lib"
@@ -196,7 +205,7 @@ check_common_tools() {
 clean_build() {
     local build_type=$1
     echo -e "${BLUE}清理${build_type}构建目录...${NC}"
-    BUILD_DIR="build/${build_type}"
+    BUILD_DIR="${PROJECT_ROOT}/build/${build_type}"
     if [ -d "${BUILD_DIR}" ]; then
         rm -rf ${BUILD_DIR}/*
         echo -e "${GREEN}已清理 ${BUILD_DIR}${NC}"

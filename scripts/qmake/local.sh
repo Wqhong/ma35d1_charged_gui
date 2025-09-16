@@ -48,10 +48,13 @@ configure_local_build() {
 
     # 设置环境变量和路径
     export BUILD_TYPE=local
-    echo "BUILD_TYPE=local" > build/.build_config
+    
+    # 确保build目录存在
+    mkdir -p "${PROJECT_ROOT}/build"
+    echo "BUILD_TYPE=local" > "${PROJECT_ROOT}/build/.build_config"
 
     # 创建构建目录
-    BUILD_DIR="build/local"
+    BUILD_DIR="${PROJECT_ROOT}/build/local"
     mkdir -p ${BUILD_DIR}
 
     # 本地构建配置
@@ -107,12 +110,12 @@ configure_local_build() {
 # 执行本地构建
 build_local() {
     # 检查当前构建类型
-    if [ ! -f build/.build_config ]
+    if [ ! -f "${PROJECT_ROOT}/build/.build_config" ]
     then
         echo -e "${YELLOW}警告: 未找到构建配置文件，默认使用本地构建${NC}"
         configure_local_build
     else
-        source build/.build_config
+        source "${PROJECT_ROOT}/build/.build_config"
         if [ "${BUILD_TYPE}" != "local" ]; then
             echo -e "${YELLOW}警告: 当前配置不是本地构建，重新配置${NC}"
             configure_local_build
@@ -122,7 +125,7 @@ build_local() {
     echo -e "${BLUE}开始 本地 构建...${NC}"
 
     # 检查构建目录
-    BUILD_DIR="build/local"
+    BUILD_DIR="${PROJECT_ROOT}/build/local"
     if [ ! -f "${BUILD_DIR}/Makefile" ]
     then
         echo -e "${YELLOW}警告: 未找到Makefile，尝试重新配置${NC}"
