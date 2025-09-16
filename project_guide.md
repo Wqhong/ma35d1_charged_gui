@@ -135,20 +135,20 @@ sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 - **业务接口层**: 由BusinessInterface实现，作为业务逻辑层和UI层之间的抽象接口，实现业务与UI的彻底解耦
 - **状态管理层**: 由UIStateManager、StateManager和AppStateManager共同实现，负责状态转换和UI更新
 - **UI层**: 由各种状态组件和主窗口组成，负责界面显示和用户交互
-- **测试模块**: 由TestBusinessModule实现，模拟真实业务场景，提供测试数据和状态变化
+- **测试模块**: 由独立的chargercontroltest.cpp测试进程实现，模拟真实业务场景，提供测试数据和状态变化，采用纯Linux开发，不依赖Qt框架。
 
-在最新的架构演进中，新增了BusinessInterface作为核心抽象层，实现了业务逻辑与UI的彻底解耦。UIStateManager负责接收业务接口的状态变化并更新UI，同时将UI操作转发给业务接口。TestBusinessModule用于模拟真实业务场景，提供测试数据和状态变化。
+在最新的架构演进中，新增了BusinessInterface作为核心抽象层，实现了业务逻辑与UI的彻底解耦。UIStateManager负责接收业务接口的状态变化并更新UI，同时将UI操作转发给业务接口。ChargerBusiness负责处理与测试进程的通信，接收测试数据并通过业务接口传递给UI层。
 
 ### 3.2 组件集成
 应用程序的组件集成在main.cpp中实现，主要包括以下步骤，反映了最新的架构演进和业务与UI的彻底解耦：
 
 1. **环境配置**：设置UTF-8编码，加载中文字体，配置Fusion样式
 2. **创建业务接口**：实例化BusinessInterface，作为业务逻辑和UI之间的抽象接口
-3. **创建业务组件**：实例化TestBusinessModule，模拟真实业务场景并注册到业务接口
+3. **创建业务组件**：实例化ChargerBusiness，负责与测试进程通信并注册到业务接口
 4. **创建状态管理组件**：实例化UIStateManager，用于接收业务接口的状态变化并更新UI
 5. **创建主窗口**：实例化MainWindow并与相关组件关联
 6. **配置组件连接**：建立业务接口、状态管理器和主窗口之间的连接
-7. **启动测试模块**：在测试模式下启动TestBusinessModule，模拟业务流程
+7. **启动测试进程**：在单独进程中运行chargercontroltest，模拟充电业务流程
 8. **运行应用程序**：启动事件循环并显示主窗口
 9. **资源清理**：程序退出时释放所有资源
 
