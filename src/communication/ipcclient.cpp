@@ -3,17 +3,6 @@
 #include <cstring>
 #include <errno.h>
 
-// 将AppState转换为ChargeState
-ChargeState convertToChargeState(AppState state) {
-    switch(state) {
-        case AppState::Maintenance: return ChargeState::MAINTENANCE;
-        case AppState::Standby: return ChargeState::STANDBY;
-        case AppState::Starting: return ChargeState::STARTING;
-        case AppState::Charging: return ChargeState::CHARGING;
-        case AppState::Charged: return ChargeState::CHARGED;
-        default: return ChargeState::STANDBY;
-    }
-}
 
 IPCClient::IPCClient(QObject *parent)
     : QObject(parent)
@@ -118,7 +107,7 @@ void IPCClient::onSocketReadyRead()
         return;
     }
 
-    // 读取状态消息
+    // 读取状态消息 - 使用简单的StatusMessage结构体进行二进制传输
     StatusMessage status;
     ssize_t bytesRead = read(m_socketFd, &status, sizeof(status));
 
@@ -136,5 +125,10 @@ void IPCClient::onSocketReadyRead()
     if (bytesRead == sizeof(status)) {
         // 发送状态信息信号
         emit statusReceived(status);
+        
+        qDebug() << "IPCClient: 收到状态数据 - 充电枪ID: " << status.gunId
+                 << ", 电量: " << status.batteryLevel
+                 << ", 电流: " << status.current
+                 << ", 电压: " << status.voltage;
     }
 }
