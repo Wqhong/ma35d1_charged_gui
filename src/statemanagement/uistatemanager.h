@@ -25,7 +25,7 @@ public:
 
     // 初始化UI状态管理器
     void initialize();
-    
+
     // 定期刷新UI数据
     void refreshUI();
 

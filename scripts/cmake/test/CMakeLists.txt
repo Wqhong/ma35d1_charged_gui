@@ -10,7 +10,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # 设置源文件
 set(SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../../test/chargercontroltest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../simu_test/chargercontroltest.cpp
 )
 
 # 构建选项 - 是否为ARM平台构建

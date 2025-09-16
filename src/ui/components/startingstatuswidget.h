@@ -25,6 +25,8 @@ public:
     void updateQrCode(const QString &qrCodeData);
 
 private:
+    // 获取二维码图片缓存的静态方法
+    static QPixmap& getQrCodePixmapCache();
     Ui::StartingStatusWidget *ui;
     QLabel *m_progressLabel;
     QLabel *m_statusMessageLabel;

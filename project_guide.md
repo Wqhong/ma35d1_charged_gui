@@ -90,11 +90,9 @@
 │   ├── statemanager.h     # 状态管理器头文件
 │   └── ui/                # UI相关代码
 │       └── components/    # UI组件
-└── test/                  # 测试模块
+└── simu_test/              # 模拟测试模块
     ├── chargercontroltest.cpp # 测试进程源文件
-    ├── LinuxControlTest   # Linux本地测试进程
-    ├── ArmControlTest     # ARM平台测试进程
-    └── testchargerprocess # 测试充电进程
+└── test/                  # 临时测试目录（完成验证后删除）
 ```
 
 ## 2. 开发环境搭建

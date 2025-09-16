@@ -487,9 +487,8 @@ struct BusinessData {
 │   ├── resources.qrc      # 资源文件
 │   ├── statemanager.cpp   # 状态管理器实现
 │   ├── statemanager.h     # 状态管理器头文件
-│   ├── test/              # 测试代码
-│   │   ├── testbusinessmodule.cpp  # 测试业务模块实现
-│   │   └── testbusinessmodule.h    # 测试业务模块头文件
+│   ├── simu_test/         # 模拟测试模块
+│   │   └── chargercontroltest.cpp  # 测试进程源文件
 │   └── ui/                # UI相关代码
 │       ├── components/    # UI组件
 │       ├── pages/         # 页面

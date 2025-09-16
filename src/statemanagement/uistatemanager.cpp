@@ -58,10 +58,10 @@ void UIStateManager::initialize()
     m_autoSwitchTimer = new QTimer(this);
     connect(m_autoSwitchTimer, &QTimer::timeout, this, &UIStateManager::refreshUI);
 
-    int refreshInterval = 100; // 100毫秒 = 10次/秒
+    int refreshInterval = 1000; // 1000毫秒 = 1次/秒，降低频率以避免闪屏
     m_autoSwitchTimer->start(refreshInterval);
 
-    qDebug() << "UIStateManager: UI refresh timer started, interval: 100 ms (10 times per second)";
+    qDebug() << "UIStateManager: UI refresh timer started, interval: 1000 ms (1 time per second)";
 }
 
 
@@ -105,7 +105,7 @@ void UIStateManager::switchToState(AppState state, const BusinessData &data)
             case AppState::Charged:      index = 3; break;  // 充电完成状态对应索引3
             default: break;
             }
-            
+
             if (index >= 0 && index < stackedLayout->count()) {
                 stackedLayout->setCurrentIndex(index);
                 qDebug() << "UIStateManager: Switched to UI index" << index << "for state" << static_cast<int>(state);
@@ -136,7 +136,7 @@ void UIStateManager::updateUIData(const BusinessData &data)
         qWarning() << "UIStateManager: m_mainWindow is nullptr, cannot update UI";
         return;
     }
-    
+
     qDebug() << "UIStateManager: m_mainWindow is valid";
 
     // 根据当前状态更新对应的UI组件
@@ -168,14 +168,14 @@ void UIStateManager::updateUIData(const BusinessData &data)
                 // 假设启动进度根据soc值估算
                 int progress = static_cast<int>(data.soc) > 50 ? 70 : 30;
                 startingWidget->updateProgress(progress);
-                
+
                 // 生成模拟的二维码数据
                 QString qrCodeData = QString("CHARGE_GUN=%1&STATE=%2&SOC=%3")
                                     .arg(QString::number(data.gunId))
                                     .arg(static_cast<int>(m_currentState))
                                     .arg(static_cast<int>(data.soc));
                 startingWidget->updateQrCode(qrCodeData);
-                
+
                 qDebug() << "UIStateManager: Starting UI updated successfully - Progress:" << progress;
             } else {
                 qWarning() << "UIStateManager: startingWidget is nullptr";
@@ -204,24 +204,24 @@ void UIStateManager::updateUIData(const BusinessData &data)
             ChargedStatusWidget* chargedWidget = m_mainWindow->getChargedWidget();
             if (chargedWidget) {
                 qDebug() << "UIStateManager: chargedWidget is valid";
-                
+
                 // 模拟计算充电量和金额
                 double chargedEnergy = (data.soc - 30.0) * 0.8; // 假设从30%充到当前电量，每1%约0.8kWh
                 double chargedAmount = chargedEnergy * 1.5; // 假设电价1.5元/kWh
-                
+
                 // 设置充电完成信息
                 chargedWidget->setChargedInfo(
-                    chargedEnergy, 
-                    chargedAmount, 
+                    chargedEnergy,
+                    chargedAmount,
                     "2023/05/15 14:30", // 模拟开始时间
-                    data.chargingTime, 
+                    data.chargingTime,
                     30, // 模拟起始SOC
                     tr("自动充满终止")
                 );
-                
+
                 // 更新充电枪状态
                 chargedWidget->updateGunStatus(tr("%1 充电完成").arg(QString::number(data.gunId)));
-                
+
                 qDebug() << "UIStateManager: Charged UI updated successfully";
             } else {
                 qWarning() << "UIStateManager: chargedWidget is nullptr";
@@ -235,10 +235,10 @@ void UIStateManager::updateUIData(const BusinessData &data)
             MaintenanceWidget* maintenanceWidget = m_mainWindow->getMaintenanceWidget();
             if (maintenanceWidget) {
                 qDebug() << "UIStateManager: maintenanceWidget is valid";
-                
+
                 // 更新维护进度
                 maintenanceWidget->updateMaintenanceProgress();
-                
+
                 // 根据当前电池电量设置维护信息
                 QString maintenanceInfo;
                 if (data.soc < 25) {
@@ -251,7 +251,7 @@ void UIStateManager::updateUIData(const BusinessData &data)
                     maintenanceInfo = tr("系统正在进行最终测试");
                 }
                 maintenanceWidget->updateMaintenanceInfo(maintenanceInfo);
-                
+
                 qDebug() << "UIStateManager: Maintenance UI updated successfully";
             } else {
                 qWarning() << "UIStateManager: maintenanceWidget is nullptr";
@@ -269,6 +269,6 @@ void UIStateManager::updateUIData(const BusinessData &data)
         // 这里可以更新充电枪A和B的状态显示
         qDebug() << "UIStateManager: Charger gun status indicators updated";
     }
-    
+
     qDebug() << "UIStateManager: UI data update completed";
 }

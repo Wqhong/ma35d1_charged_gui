@@ -6,12 +6,13 @@
 #include <QPushButton>
 #include <QFrame>
 #include <QPixmap>
+#include <QDebug>
 
 // 引用资源文件中的图标
-const QString SCAN_CODE_PLACEHOLDER = ":/resources/images/qrcode.jpg"; // 二维码图片
-const QString CARD_ICON = ":/resources/images/card_icon.png"; // 刷卡图标
-const QString POS_ICON = ":/resources/images/pos_icon.png"; // POS机图标
-const QString VIN_ICON = ":/resources/images/vin_icon.png"; // VIN识别图标
+const QString SCAN_CODE_PLACEHOLDER = ":/images/qrcode.jpg"; // 二维码图片
+const QString CARD_ICON = ":/images/card_icon.png"; // 刷卡图标
+const QString POS_ICON = ":/images/pos_icon.png"; // POS机图标
+const QString VIN_ICON = ":/images/vin_icon.png"; // VIN识别图标
 
 StartingStatusWidget::StartingStatusWidget(QWidget *parent)
     : BaseWidget(parent),
@@ -28,6 +29,35 @@ StartingStatusWidget::StartingStatusWidget(QWidget *parent)
 StartingStatusWidget::~StartingStatusWidget()
 {
     delete ui;
+}
+
+// 获取二维码图片缓存的静态方法实现
+QPixmap& StartingStatusWidget::getQrCodePixmapCache()
+{
+    // 在函数内部创建静态变量，确保在第一次调用时才初始化
+    static QPixmap qrCodePixmapCache;
+    
+    // 如果缓存为空，尝试加载图片
+    if (qrCodePixmapCache.isNull()) {
+        qDebug() << "首次访问二维码图片缓存，尝试加载图片";
+        
+        // 方法1：尝试资源路径
+        if (qrCodePixmapCache.load(SCAN_CODE_PLACEHOLDER)) {
+            qDebug() << "成功通过资源路径加载二维码图片";
+        }
+        // 方法2：尝试绝对路径
+        else {
+            QString absolutePath = "/home/wqhong/arm-gui-demo/src/resources/images/qrcode.jpg";
+            qDebug() << "资源路径加载失败，尝试绝对路径: " << absolutePath;
+            if (qrCodePixmapCache.load(absolutePath)) {
+                qDebug() << "成功通过绝对路径加载二维码图片";
+            } else {
+                qWarning() << "无法加载二维码图片，将使用占位文本";
+            }
+        }
+    }
+    
+    return qrCodePixmapCache;
 }
 
 void StartingStatusWidget::initUI()
@@ -56,10 +86,14 @@ void StartingStatusWidget::initUI()
     // 二维码图片
     m_qrCodeLabel = new QLabel(this);
     m_qrCodeLabel->setFixedSize(240, 240);
-    
+
     // 初始显示占位图
-    QPixmap qrCodePixmap(SCAN_CODE_PLACEHOLDER);
-    m_qrCodeLabel->setPixmap(qrCodePixmap.scaled(m_qrCodeLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    if (!getQrCodePixmapCache().isNull()) {
+        m_qrCodeLabel->setPixmap(getQrCodePixmapCache().scaled(m_qrCodeLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    } else {
+        m_qrCodeLabel->setText(tr("扫码区域"));
+        m_qrCodeLabel->setStyleSheet("font-size: 16px; color: #666; background-color: #f0f0f0; border-radius: 5px;");
+    }
     qrCodeInnerLayout->addWidget(m_qrCodeLabel, 0, Qt::AlignCenter);
 
     // 二维码下方文字
@@ -203,7 +237,7 @@ void StartingStatusWidget::updateProgress(int progress)
             titleLayout->addWidget(m_progressLabel, 0, Qt::AlignRight);
         }
     }
-    
+
     // 更新进度文本
     if (m_progressLabel) {
         m_progressLabel->setText(tr("启动进度: %1%").arg(progress));
@@ -212,20 +246,36 @@ void StartingStatusWidget::updateProgress(int progress)
 
 void StartingStatusWidget::updateQrCode(const QString &qrCodeData)
 {
-    // 直接加载资源文件中的二维码图片
-    if (m_qrCodeLabel) {
-        QPixmap qrCodePixmap(SCAN_CODE_PLACEHOLDER);
-        m_qrCodeLabel->setPixmap(qrCodePixmap.scaled(m_qrCodeLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
-    }
-    
-    // 更新二维码下方的文本
-    QLayoutItem *qrCodeItem = layout()->itemAt(1);
-    if (qrCodeItem && qrCodeItem->layout()) {
-        QFrame *qrCodeFrame = qobject_cast<QFrame*>(qrCodeItem->layout()->itemAt(0)->widget());
-        if (qrCodeFrame && qrCodeFrame->layout()) {
-            QLabel *qrCodeTextLabel = qobject_cast<QLabel*>(qrCodeFrame->layout()->itemAt(1)->widget());
-            if (qrCodeTextLabel) {
-                qrCodeTextLabel->setText(qrCodeData);
+    // 只在首次加载或文本变化时更新
+    static QString lastQrCodeData;
+    if (lastQrCodeData.isEmpty() || lastQrCodeData != qrCodeData) {
+        lastQrCodeData = qrCodeData;
+        
+        // 使用静态方法获取二维码图片缓存
+        qDebug() << "更新二维码图片，使用静态缓存方法";
+        
+        if (m_qrCodeLabel) {
+            if (!getQrCodePixmapCache().isNull()) {
+                m_qrCodeLabel->setPixmap(getQrCodePixmapCache().scaled(m_qrCodeLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+                m_qrCodeLabel->setStyleSheet(""); // 重置样式
+                qDebug() << "成功使用静态缓存更新二维码图片";
+            } else {
+                // 如果静态缓存为空，显示占位文本
+                m_qrCodeLabel->setText(tr("扫码区域"));
+                m_qrCodeLabel->setStyleSheet("font-size: 16px; color: #666; background-color: #f0f0f0; border-radius: 5px;");
+                qWarning() << "静态缓存为空，显示占位文本";
+            }
+        }
+
+        // 更新二维码下方的文本
+        QLayoutItem *qrCodeItem = layout()->itemAt(1);
+        if (qrCodeItem && qrCodeItem->layout()) {
+            QFrame *qrCodeFrame = qobject_cast<QFrame*>(qrCodeItem->layout()->itemAt(0)->widget());
+            if (qrCodeFrame && qrCodeFrame->layout()) {
+                QLabel *qrCodeTextLabel = qobject_cast<QLabel*>(qrCodeFrame->layout()->itemAt(1)->widget());
+                if (qrCodeTextLabel) {
+                    qrCodeTextLabel->setText(qrCodeData);
+                }
             }
         }
     }

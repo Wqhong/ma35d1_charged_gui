@@ -16,6 +16,9 @@ Makefile.*
 # Build directory and intermediate files
 build
 
+# tmp test
+test/
+
 # Build output directories
 bin/
 
