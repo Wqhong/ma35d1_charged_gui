@@ -11,8 +11,8 @@
 #include <unistd.h>
 
 // 引入公共接口文件
-#include "../../include/interfacedefinitions.h"
-#include "../../include/appstates.h"
+#include "../../api/interfacedefinitions.h"
+#include "../../api/appstates.h"
 
 // 定义UNIX域套接字路径
 #define SOCKET_PATH "/tmp/charger_status_socket"

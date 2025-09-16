@@ -4,7 +4,7 @@
 #include <QObject>
 #include <QTimer>
 #include "../interface/businessinterface.h"
-#include "../../include/appstates.h"
+#include "../../api/appstates.h"
 
 // 前向声明MainWindow类
 class MainWindow;

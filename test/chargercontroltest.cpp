@@ -27,9 +27,9 @@
  */
 
 // 引入公共接口文件 - 使用已定义的数据结构和接口
-#include "../include/appstates.h"
-#include "../include/uistatedata.h"
-#include "../include/interfacedefinitions.h"
+#include "../api/appstates.h"
+#include "../api/uistatedata.h"
+#include "../api/interfacedefinitions.h"
 
 // 定义UNIX域套接字路径
 /**
