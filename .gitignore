@@ -14,14 +14,8 @@ Makefile.*
 *.lib
 
 # Build directory and intermediate files
-build/arm/
-build/intermediate/
-build/local/
-build/scripts/build/
-# Legacy intermediate directories (to be removed)
+build
 
-# qmake temporary files
-.qmake.stash
 # Build output directories
 bin/
 
