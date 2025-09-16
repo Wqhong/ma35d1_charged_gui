@@ -1,6 +1,5 @@
 #include "src/ui/components/startingstatuswidget.h"
 #include "ui_startingstatuswidget.h"
-#include "src/ui/utils/qrcodegenerator.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -9,7 +8,7 @@
 #include <QPixmap>
 
 // 引用资源文件中的图标
-const QString SCAN_CODE_PLACEHOLDER = ":/resources/images/placeholder_qrcode.svg"; // 二维码占位图
+const QString SCAN_CODE_PLACEHOLDER = ":/resources/images/qrcode.jpg"; // 二维码图片
 const QString CARD_ICON = ":/resources/images/card_icon.png"; // 刷卡图标
 const QString POS_ICON = ":/resources/images/pos_icon.png"; // POS机图标
 const QString VIN_ICON = ":/resources/images/vin_icon.png"; // VIN识别图标
@@ -17,8 +16,7 @@ const QString VIN_ICON = ":/resources/images/vin_icon.png"; // VIN识别图标
 StartingStatusWidget::StartingStatusWidget(QWidget *parent)
     : BaseWidget(parent),
       ui(new Ui::StartingStatusWidget),
-      m_qrCodeLabel(nullptr),
-      m_qrCodeGenerator(new QRCodeGenerator(this))
+      m_qrCodeLabel(nullptr)
 {
     // 不使用ui->setupUi(this)，因为我们要手动创建布局
     initUI();
@@ -214,9 +212,9 @@ void StartingStatusWidget::updateProgress(int progress)
 
 void StartingStatusWidget::updateQrCode(const QString &qrCodeData)
 {
-    // 生成二维码图片
-    if (m_qrCodeGenerator && m_qrCodeLabel) {
-        QPixmap qrCodePixmap = m_qrCodeGenerator->generateQRCode(qrCodeData, 240);
+    // 直接加载资源文件中的二维码图片
+    if (m_qrCodeLabel) {
+        QPixmap qrCodePixmap(SCAN_CODE_PLACEHOLDER);
         m_qrCodeLabel->setPixmap(qrCodePixmap.scaled(m_qrCodeLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
     }
     

@@ -2,7 +2,6 @@
 #define STARTINGSTATUSWIDGET_H
 
 #include "src/ui/components/basewidget.h"
-#include "src/ui/utils/qrcodegenerator.h"
 #include <QWidget>
 #include <QLabel>
 #include <QHBoxLayout>
@@ -30,7 +29,6 @@ private:
     QLabel *m_progressLabel;
     QLabel *m_statusMessageLabel;
     QLabel *m_qrCodeLabel; // 二维码标签
-    QRCodeGenerator *m_qrCodeGenerator; // 二维码生成器
 
     // 创建UI元素
     void initUI();
