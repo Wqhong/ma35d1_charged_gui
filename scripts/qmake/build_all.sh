@@ -128,10 +128,8 @@ fi
 # 构建ARM测试进程（允许失败，继续构建流程）
 echo_info "构建ARM测试进程..."
 
-# 先清理之前的构建文件
-${SCRIPT_DIR}/test_build.sh clean
-
-# 配置和构建ARM测试进程
+# 为ARM测试进程创建单独的构建配置，不清理之前的Linux测试进程
+# 直接配置和构建ARM测试进程，不执行clean命令，避免删除已构建的Linux测试进程
 BUILD_TYPE=arm ${SCRIPT_DIR}/test_build.sh configure
 if [ $? -eq 0 ]; then
     BUILD_TYPE=arm ${SCRIPT_DIR}/test_build.sh build
