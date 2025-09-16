@@ -57,8 +57,8 @@ contains(BUILD_TYPE, arm) {
     TARGET = LinuxControlTest
 }
 
-# 配置输出目录
-DESTDIR = $$OUT_PWD/../bin
+# 配置输出目录，使用绝对路径确保可执行文件输出到正确位置
+DESTDIR = $$PWD/../bin
 
 # 跳过构建的特殊配置
 contains(CONFIG, skip_build) {

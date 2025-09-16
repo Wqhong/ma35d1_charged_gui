@@ -48,9 +48,9 @@ contains(BUILD_TYPE, arm) {
     QMAKE_CXXFLAGS += -march=armv8-a -mtune=cortex-a53
 
     # 设置输出目录和统一的中间文件目录
-    # 设置输出目录和统一的中间文件目录
-    DESTDIR = ../../bin
-    INTERMEDIATE_DIR = ../../build/intermediate/arm
+    # 使用绝对路径确保可执行文件输出到正确位置
+    DESTDIR = $$PWD/bin
+    INTERMEDIATE_DIR = $$PWD/build/intermediate/arm
     OBJECTS_DIR = $${INTERMEDIATE_DIR}/obj
     MOC_DIR = $${INTERMEDIATE_DIR}
     RCC_DIR = $${INTERMEDIATE_DIR}
@@ -63,8 +63,9 @@ contains(BUILD_TYPE, arm) {
 
 # 本地构建配置
 !contains(BUILD_TYPE, arm) {
-    DESTDIR = ../../bin
-    INTERMEDIATE_DIR = ../../build/intermediate/local
+    # 使用绝对路径确保可执行文件输出到正确位置
+    DESTDIR = $$PWD/bin
+    INTERMEDIATE_DIR = $$PWD/build/intermediate/local
     OBJECTS_DIR = $${INTERMEDIATE_DIR}/obj
     MOC_DIR = $${INTERMEDIATE_DIR}
     RCC_DIR = $${INTERMEDIATE_DIR}

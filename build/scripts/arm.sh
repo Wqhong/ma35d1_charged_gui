@@ -111,9 +111,9 @@ configure_arm_build() {
 
         # 打印qmake命令调试信息
         echo -e "${BLUE}调试: 执行ARM qmake命令:${NC}"
-        echo -e "${BLUE}调试: ${QT_QMAKE} ArmChargerGUI.pro BUILD_TYPE=arm -spec ${SDK_PATH}/mkspecs/linux-g++ QMAKE_LIBDIR_QT=${QT_LIB_DIR_ARM} QMAKE_INCDIR_QT=${QT_INCLUDE_DIR_ARM} QMAKE_CXXFLAGS=-I${QT_INCLUDE_DIR_ARM} --sysroot=${SYSROOT} QMAKE_LFLAGS=${LDFLAGS} -o ${BUILD_DIR}/Makefile${NC}"
+        echo -e "${BLUE}调试: ${QT_QMAKE} ${PROJECT_ROOT}/ArmChargerGUI.pro BUILD_TYPE=arm -spec ${SDK_PATH}/mkspecs/linux-g++ QMAKE_LIBDIR_QT=${QT_LIB_DIR_ARM} QMAKE_INCDIR_QT=${QT_INCLUDE_DIR_ARM} QMAKE_CXXFLAGS=-I${QT_INCLUDE_DIR_ARM} --sysroot=${SYSROOT} QMAKE_LFLAGS=${LDFLAGS} -o ${BUILD_DIR}/Makefile${NC}"
 
-        ${QT_QMAKE} ArmChargerGUI.pro BUILD_TYPE=arm \
+        ${QT_QMAKE} ${PROJECT_ROOT}/ArmChargerGUI.pro BUILD_TYPE=arm \
             -spec ${SDK_PATH}/mkspecs/linux-g++ \
             QMAKE_LIBDIR_QT=${QT_LIB_DIR_ARM} \
             QMAKE_INCDIR_QT=${QT_INCLUDE_DIR_ARM} \

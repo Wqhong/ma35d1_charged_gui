@@ -2,10 +2,10 @@
 # 测试进程构建脚本
 
 # 脚本目录
-SCRIPT_DIR=$(dirname "$0")
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # 项目根目录
-PROJECT_ROOT="$(dirname "$SCRIPT_DIR")/.."
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 # 测试目录
 TEST_DIR="$PROJECT_ROOT/test"
@@ -107,14 +107,34 @@ build_project() {
         TARGET_FILE="LinuxControlTest"
     fi
     
-    if [ -f "$TARGET_FILE" ]; then
-        cp -f "$TARGET_FILE" "$PROJECT_ROOT/bin/"
-        rm -f "$TARGET_FILE"  # 删除测试进程可执行文件
+    # 可执行文件已经直接输出到bin目录，所以直接检查bin目录
+    if [ -f "$PROJECT_ROOT/bin/$TARGET_FILE" ]; then
         echo -e "\033[32m测试进程构建完成！可执行文件位于 bin 目录下 (文件名为 $TARGET_FILE)\033[0m"
+        EXECUTABLE_FOUND=true
     else
-        echo -e "\033[31m测试进程构建失败，未生成可执行文件\033[0m"
-        cd - > /dev/null
-        return 1
+        # 如果在bin目录中没有找到，再检查其他可能的路径
+        EXECUTABLE_PATHS=("$TARGET_FILE" "bin/$TARGET_FILE" "build/$TARGET_FILE")
+        EXECUTABLE_FOUND=false
+        
+        for path in "${EXECUTABLE_PATHS[@]}"; do
+            if [ -f "$path" ]; then
+                cp -f "$path" "$PROJECT_ROOT/bin/"
+                echo -e "\033[32m测试进程构建完成！可执行文件位于 bin 目录下 (文件名为 $TARGET_FILE)\033[0m"
+                EXECUTABLE_FOUND=true
+                break
+            fi
+        done
+    fi
+    
+    if [ "$EXECUTABLE_FOUND" = false ]; then
+        # 如果没有找到可执行文件，检查是否是ARM构建且设置了skip_build标志
+        if [ "$BUILD_TYPE" = "arm" ] && grep -q "skip_build" Makefile; then
+            echo -e "\033[33mARM测试进程已配置为跳过构建，这通常是因为未找到交叉编译器\033[0m"
+        else
+            echo -e "\033[31m测试进程构建失败，未生成可执行文件\033[0m"
+            cd - > /dev/null
+            return 1
+        fi
     fi
     
     cd - > /dev/null
@@ -126,10 +146,10 @@ clean_build() {
     echo -e "\033[33m清理测试进程构建文件...\033[0m"
     
     cd "$TEST_DIR"
-    make distclean > /dev/null 2>&1
+    # 不使用make distclean，因为它可能会删除bin目录中的文件
     
-    # 清理可能的残留文件
-    rm -f Makefile *.o LinuxControlTest ArmControlTest
+    # 只清理测试目录中的中间文件，不影响bin目录中的可执行文件
+    rm -f Makefile *.o
     
     echo -e "\033[32m测试进程构建文件清理完成！\033[0m"
     cd - > /dev/null

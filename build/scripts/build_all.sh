@@ -3,10 +3,13 @@
 # 一键构建脚本: 先完成ARM交叉编译构建，再完成Linux本地构建，最后构建测试进程
 
 # 脚本目录
-SCRIPT_DIR=$(dirname "$0")
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# 项目根目录
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 # 创建bin目录（如果不存在）
-mkdir -p "$(dirname "$SCRIPT_DIR")/../bin"
+mkdir -p "$PROJECT_ROOT/bin"
 
 # ================ ARM交叉编译构建 ================
 echo -e "\033[33m开始ARM交叉编译构建...\033[0m"
@@ -80,19 +83,30 @@ fi
 
 # 尝试构建ARM测试进程（允许失败，继续构建流程）
 echo -e "\033[33m尝试构建ARM测试进程...\033[0m"
+
+# 先清理之前的构建文件
 ${SCRIPT_DIR}/test_build.sh clean
+
+# 配置和构建ARM测试进程
 BUILD_TYPE=arm ${SCRIPT_DIR}/test_build.sh configure
 if [ $? -eq 0 ]; then
     BUILD_TYPE=arm ${SCRIPT_DIR}/test_build.sh build
     if [ $? -ne 0 ]; then
         echo -e "\033[31mARM测试进程构建失败，但继续构建流程\033[0m"
+    else
+        # 检查是否已生成ARM测试进程可执行文件
+        if [ -f "$PROJECT_ROOT/bin/ArmControlTest" ]; then
+            echo -e "\033[32mARM测试进程构建成功！可执行文件位于 bin 目录下 (文件名为 ArmControlTest)\033[0m"
+        fi
     fi
 else
     echo -e "\033[31mARM测试进程配置失败，但继续构建流程\033[0m"
 fi
 
-# 清理测试进程构建文件
-${SCRIPT_DIR}/test_build.sh clean
+# 清理测试进程构建目录文件，但保留bin目录中的可执行文件
+cd "$PROJECT_ROOT/test"
+# 手动删除中间文件，避免make clean可能删除bin目录中的文件
+rm -f Makefile *.o
 cd - > /dev/null
 
 # 显示构建结果

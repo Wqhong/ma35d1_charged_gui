@@ -77,16 +77,16 @@ configure_local_build() {
         # 打印qmake命令调试信息
         echo -e "${BLUE}调试: 执行qmake命令:${NC}"
         if [ ! -z "${QT_INCLUDE_PATH}" ] && [ ! -z "${QT_LIB_PATH}" ]; then
-            echo -e "${BLUE}调试: qmake ArmChargerGUI.pro BUILD_TYPE=local CONFIG+=debug QMAKE_INCDIR_QT=${QT_INCLUDE_PATH} QMAKE_LIBDIR_QT=${QT_LIB_PATH} QMAKE_LFLAGS=-L${QT_LIB_PATH} -o ${BUILD_DIR}/Makefile${NC}"
-            qmake ArmChargerGUI.pro BUILD_TYPE=local \
+            echo -e "${BLUE}调试: qmake ${PROJECT_ROOT}/ArmChargerGUI.pro BUILD_TYPE=local CONFIG+=debug QMAKE_INCDIR_QT=${QT_INCLUDE_PATH} QMAKE_LIBDIR_QT=${QT_LIB_PATH} QMAKE_LFLAGS=-L${QT_LIB_PATH} -o ${BUILD_DIR}/Makefile${NC}"
+            qmake ${PROJECT_ROOT}/ArmChargerGUI.pro BUILD_TYPE=local \
                 CONFIG+=debug \
                 QMAKE_INCDIR_QT=${QT_INCLUDE_PATH} \
                 QMAKE_LIBDIR_QT=${QT_LIB_PATH} \
                 QMAKE_LFLAGS="-L${QT_LIB_PATH}" \
                 -o ${BUILD_DIR}/Makefile
         else
-            echo -e "${BLUE}调试: qmake ArmChargerGUI.pro BUILD_TYPE=local CONFIG+=debug -o ${BUILD_DIR}/Makefile${NC}"
-            qmake ArmChargerGUI.pro BUILD_TYPE=local CONFIG+=debug -o ${BUILD_DIR}/Makefile
+            echo -e "${BLUE}调试: qmake ${PROJECT_ROOT}/ArmChargerGUI.pro BUILD_TYPE=local CONFIG+=debug -o ${BUILD_DIR}/Makefile${NC}"
+            qmake ${PROJECT_ROOT}/ArmChargerGUI.pro BUILD_TYPE=local CONFIG+=debug -o ${BUILD_DIR}/Makefile
         fi
 
         # 检查是否生成了Makefile
