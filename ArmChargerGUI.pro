@@ -94,7 +94,8 @@ SOURCES += \
     src/ui/components/startingstatuswidget.cpp \
     src/ui/components/chargingstatuswidget.cpp \
     src/ui/components/chargedstatuswidget.cpp \
-    src/ui/components/maintenancewidget.cpp
+    src/ui/components/maintenancewidget.cpp \
+    src/ui/utils/qrcodegenerator.cpp
 
 HEADERS += \
     src/communication/ipcclient.h \
@@ -115,7 +116,8 @@ HEADERS += \
     src/data/startinginterface.h \
     src/data/charginginterface.h \
     src/data/chargedinterface.h \
-    src/data/maintenanceinterface.h
+    src/data/maintenanceinterface.h \
+    src/ui/utils/qrcodegenerator.h
 
 FORMS += \
     src/ui/mainwindow/mainwindow.ui \
