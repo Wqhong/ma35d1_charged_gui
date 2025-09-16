@@ -17,6 +17,7 @@ Makefile.*
 build/arm/
 build/intermediate/
 build/local/
+build/scripts/build/
 # Legacy intermediate directories (to be removed)
 
 # qmake temporary files
