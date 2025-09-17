@@ -8,11 +8,6 @@ project(ChargerTest)
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# 设置源文件
-set(SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../../simu_test/chargercontroltest.cpp
-)
-
 # 构建选项 - 是否为ARM平台构建
 option(BUILD_FOR_ARM "Build for ARM platform" OFF)
 
@@ -35,17 +30,21 @@ if(BUILD_FOR_ARM)
 endif()
 
 # 输出目录设置
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../../bin)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
 
-# 创建可执行文件
+# 设置当前目录为include目录
+include_directories(${CMAKE_CURRENT_SOURCE_DIR})
+
+# 创建测试程序可执行文件 (使用自定义实现)
+set(TEST_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/custom_charger_control.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/charger_control_base.cpp
+)
+
 if(BUILD_FOR_ARM)
-    add_executable(ArmControlTest ${SOURCES})
-    # 添加include目录
-    target_include_directories(ArmControlTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../../include)
+    add_executable(ArmControlTest ${TEST_SOURCES})
 else()
-    add_executable(LinuxControlTest ${SOURCES})
-    # 添加include目录
-    target_include_directories(LinuxControlTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../../include)
+    add_executable(LinuxControlTest ${TEST_SOURCES})
 endif()
 
 # 链接 pthread 库

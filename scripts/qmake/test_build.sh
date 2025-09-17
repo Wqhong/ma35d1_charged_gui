@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 # 测试目录
-TEST_DIR="${PROJECT_ROOT}/test"
+TEST_DIR="${PROJECT_ROOT}/simu_test"
 
 # CMake构建目录
 BUILD_DIR="${PROJECT_ROOT}/build/test"
@@ -70,14 +70,14 @@ check_env() {
     fi
     
     # 检查测试源文件是否存在
-    if [ ! -f "${TEST_DIR}/chargercontroltest.cpp" ]; then
-        echo_error "测试源文件不存在: ${TEST_DIR}/chargercontroltest.cpp"
+    if [ ! -f "${TEST_DIR}/custom_charger_control.cpp" ] || [ ! -f "${TEST_DIR}/charger_control_base.cpp" ]; then
+        echo_error "测试源文件不存在"
         return 1
     fi
     
     # 检查CMakeLists.txt是否存在
-    if [ ! -f "${PROJECT_ROOT}/scripts/cmake/test/CMakeLists.txt" ]; then
-        echo_error "CMakeLists.txt不存在: ${PROJECT_ROOT}/scripts/cmake/test/CMakeLists.txt"
+    if [ ! -f "${PROJECT_ROOT}/simu_test/CMakeLists.txt" ]; then
+        echo_error "CMakeLists.txt不存在: ${PROJECT_ROOT}/simu_test/CMakeLists.txt"
         return 1
     fi
     
@@ -115,11 +115,11 @@ configure_build() {
         # ARM交叉编译配置
         echo_info "配置ARM交叉编译..."
         # 即使ARM工具链不存在，也继续尝试构建
-        cmake "${PROJECT_ROOT}/scripts/cmake/test" -DBUILD_FOR_ARM=ON
+        cmake "${PROJECT_ROOT}/simu_test" -DBUILD_FOR_ARM=ON
     else
         # 本地Linux构建配置
         echo_info "配置Linux本地编译..."
-        cmake "${PROJECT_ROOT}/scripts/cmake/test" -DBUILD_FOR_ARM=OFF
+        cmake "${PROJECT_ROOT}/simu_test" -DBUILD_FOR_ARM=OFF
     fi
     
     if [ $? -ne 0 ]; then
