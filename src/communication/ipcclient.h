@@ -10,24 +10,15 @@
 #include <sys/un.h>
 #include <unistd.h>
 #include <QString>
+#include "../../api/appstates.h"
 
 // 定义UNIX域套接字路径
 #define SOCKET_PATH "/tmp/charger_status_socket"
 
-// 充电状态枚举
-enum class ChargeState {
-    MAINTENANCE,      // 维护状态
-    STANDBY,          // 待机状态
-    STARTING,         // 启动状态
-    CHARGING,         // 充电中状态
-    CHARGED           // 充电完成状态
-};
-
-
 // 定义状态消息结构体
 typedef struct {
     int gunId;              // 充电枪ID
-    ChargeState state;      // 充电状态
+    AppState state;         // 充电状态（使用公共的AppState枚举）
     float batteryLevel;     // 电池电量百分比
     float current;          // 充电电流(A)
     float voltage;          // 充电电压(V)
@@ -54,6 +45,10 @@ public:
 
     // 发送消息给服务器
     bool sendMessage(const char *message, size_t length);
+    
+    // 检查连接状态
+    bool isConnected() const;
+
 
 signals:
     // 连接状态变化信号

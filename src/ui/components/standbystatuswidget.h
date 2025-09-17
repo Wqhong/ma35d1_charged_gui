@@ -1,7 +1,7 @@
 #ifndef STANDBYSTATUSWIDGET_H
 #define STANDBYSTATUSWIDGET_H
 
-#include "src/ui/components/basewidget.h"
+#include "basewidget.h"
 #include <QWidget>
 
 namespace Ui {

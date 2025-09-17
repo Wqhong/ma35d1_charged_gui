@@ -51,8 +51,7 @@ void UIStateManager::initialize()
         this->switchToState(state, data);
     });
 
-    // 初始状态为待机
-    m_currentState = AppState::Standby;
+    // 不在这里设置初始状态，让ChargerBusiness来设置
 
     // 设置合理的刷新频率，避免UI线程过载
     m_autoSwitchTimer = new QTimer(this);
@@ -93,8 +92,10 @@ void UIStateManager::switchToState(AppState state, const BusinessData &data)
     // 实际切换界面显示
     QWidget *mainContent = m_mainWindow->findChild<QWidget*>("m_mainContent");
     if (mainContent) {
+        qDebug() << "UIStateManager: Found mainContent widget";
         QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
         if (stackedLayout) {
+            qDebug() << "UIStateManager: Found stackedLayout with" << stackedLayout->count() << "widgets";
             // 状态到UI索引的映射，确保与mainwindow.cpp中stackedLayout的添加顺序一致
             int index = -1;
             switch (state) {
@@ -106,11 +107,32 @@ void UIStateManager::switchToState(AppState state, const BusinessData &data)
             default: break;
             }
 
+            qDebug() << "UIStateManager: Calculated index" << index << "for state" << static_cast<int>(state);
             if (index >= 0 && index < stackedLayout->count()) {
+                qDebug() << "UIStateManager: Setting stackedLayout current index to" << index;
                 stackedLayout->setCurrentIndex(index);
+                
+                // 强制刷新界面
+                mainContent->update();
+                mainContent->repaint();
+                
+                // 获取当前显示的窗口部件并打印其类型名称
+                QWidget *currentWidget = stackedLayout->currentWidget();
+                if (currentWidget) {
+                    qDebug() << "UIStateManager: Current widget is" << currentWidget->metaObject()->className();
+                } else {
+                    qDebug() << "UIStateManager: Current widget is null";
+                }
+                
                 qDebug() << "UIStateManager: Switched to UI index" << index << "for state" << static_cast<int>(state);
+            } else {
+                qWarning() << "UIStateManager: Invalid index" << index << ", stackedLayout count is" << stackedLayout->count();
             }
+        } else {
+            qWarning() << "UIStateManager: stackedLayout is null, mainContent layout type:" << mainContent->layout()->metaObject()->className();
         }
+    } else {
+        qWarning() << "UIStateManager: mainContent is null";
     }
 
     qDebug() << "UIStateManager: Updated UI data for state" << static_cast<int>(state);

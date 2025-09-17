@@ -159,7 +159,7 @@ void ChargerControlBase::simulateCharging() {
 
     for (float level = 21.0f; level <= 100.0f && m_isRunning; level += 1.0f) {
         status.batteryLevel = level;
-        status.chargingTime += 2;
+        status.chargingTime += 10;
         sendStatus(status);
         std::cout << "发送充电中状态数据：电量=" << status.batteryLevel << "%，电流=" << status.current << "A，电压=" << status.voltage << "V，充电时间=" << status.chargingTime << "分钟" << std::endl;
         std::this_thread::sleep_for(std::chrono::seconds(1));

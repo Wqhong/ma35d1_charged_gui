@@ -2,6 +2,7 @@
 #define CHARGERBUSINESS_H
 
 #include <QObject>
+#include <QTimer>
 #include "../interface/businessinterface.h"
 #include "../communication/ipcclient.h"
 #include "../../api/appstates.h"
@@ -43,9 +44,6 @@ private slots:
     void onOperationRequested(const QString &operation, int gunId, const QString &param);
 
 private:
-    // 将ChargeState转换为AppState
-    AppState convertToAppState(ChargeState state);
-
     // 将StatusMessage转换为BusinessData
     BusinessData convertToBusinessData(const StatusMessage &status);
 
@@ -58,6 +56,9 @@ private:
 
     // 连接状态
     bool m_isRunning;
+    
+    // 重连定时器
+    QTimer *m_reconnectTimer;
 };
 
 #endif // CHARGERBUSINESS_H

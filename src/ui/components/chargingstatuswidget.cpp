@@ -1,4 +1,4 @@
-#include "src/ui/components/chargingstatuswidget.h"
+#include "chargingstatuswidget.h"
 #include "ui_chargingstatuswidget.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>

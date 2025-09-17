@@ -1,7 +1,7 @@
 #ifndef CHARGEDSTATUSWIDGET_H
 #define CHARGEDSTATUSWIDGET_H
 
-#include "src/ui/components/basewidget.h"
+#include "basewidget.h"
 #include <QLabel>
 #include <QPushButton>
 

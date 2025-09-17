@@ -99,6 +99,11 @@ bool IPCClient::sendMessage(const char *message, size_t length)
     return sentBytes == static_cast<ssize_t>(length);
 }
 
+bool IPCClient::isConnected() const
+{
+    return m_isConnected;
+}
+
 void IPCClient::onSocketReadyRead()
 {
     QMutexLocker locker(&m_mutex);
@@ -117,6 +122,8 @@ void IPCClient::onSocketReadyRead()
         return;
     } else if (bytesRead == 0) {
         // 连接关闭
+        qDebug() << "IPCClient: 检测到服务器连接关闭";
+        emit errorOccurred("服务器连接已关闭");
         disconnectFromServer();
         return;
     }

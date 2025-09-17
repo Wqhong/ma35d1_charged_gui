@@ -1,4 +1,4 @@
-#include "src/ui/components/startingstatuswidget.h"
+#include "startingstatuswidget.h"
 #include "ui_startingstatuswidget.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>

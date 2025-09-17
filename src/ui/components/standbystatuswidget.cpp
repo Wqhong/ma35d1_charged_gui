@@ -1,4 +1,4 @@
-#include "src/ui/components/standbystatuswidget.h"
+#include "standbystatuswidget.h"
 #include "ui_standbystatuswidget.h"
 #include <QHBoxLayout>
 #include <QVBoxLayout>

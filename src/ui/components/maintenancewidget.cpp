@@ -1,4 +1,4 @@
-#include "src/ui/components/maintenancewidget.h"
+#include "maintenancewidget.h"
 #include "ui_maintenancewidget.h"
 #include <QVBoxLayout>
 #include <QLabel>
@@ -136,8 +136,12 @@ void MaintenanceWidget::createMaintenanceInfoArea()
 
     // 维护图标
     QLabel *iconLabel = new QLabel(infoWidget);
-    // 优先使用资源路径
-    loadIcon(iconLabel, "", "qrc:/resources/images/maintenance.svg", "维护图标");
+    // 使用备选方案显示维护图标，避免资源加载失败
+    QString maintenanceIcon = "⚙️ 维护中 ⚙️";
+    QFont iconFont = font();
+    iconFont.setPointSize(48);
+    iconLabel->setFont(iconFont);
+    iconLabel->setText(maintenanceIcon);
     iconLabel->setAlignment(Qt::AlignCenter);
     layout->addWidget(iconLabel);
 

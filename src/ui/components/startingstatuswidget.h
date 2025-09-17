@@ -1,7 +1,7 @@
 #ifndef STARTINGSTATUSWIDGET_H
 #define STARTINGSTATUSWIDGET_H
 
-#include "src/ui/components/basewidget.h"
+#include "basewidget.h"
 #include <QWidget>
 #include <QLabel>
 #include <QHBoxLayout>
