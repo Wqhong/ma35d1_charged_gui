@@ -9,9 +9,7 @@ scripts/qmake/
 ├── local.sh          # 本地构建脚本
 ├── arm.sh            # ARM交叉编译脚本
 ├── build_all.sh      # 一键构建脚本
-├── build_local.sh    # 本地构建脚本
-├── build_arm.sh      # ARM构建脚本
-├── flex_build.sh     # 灵活构建脚本
+├── test_build.sh     # 测试进程构建脚本
 └── README.md         # 本说明文件
 ```
 
@@ -73,8 +71,8 @@ ARM交叉编译脚本，用于为ARM架构构建应用程序。
 
 ## 构建产物
 构建完成后，可执行文件将位于项目根目录的以下目录：
-- 本地构建: `bin/ArmChargerGUI`
-- ARM构建: `bin/ArmChargerGUI` (ARM版本)
+- 本地构建: `bin/LinuxChargerGUI`
+- ARM构建: `bin/ArmChargerGUI`
 - 测试进程: 
   - 本地版本: `bin/LinuxControlTest`
   - ARM版本: `bin/ArmControlTest`
@@ -110,11 +108,29 @@ ARM交叉编译脚本，用于为ARM架构构建应用程序。
 - 相关工具链组件
 
 ### 测试进程构建
-测试进程构建脚本(test/temp.mk)会自动：
-- 使用环境变量`CROSS_COMPILE`作为ARM编译器前缀
-- 如未设置环境变量，则默认使用`aarch64-linux-gnu-`
-- 根据编译器前缀自动选择合适的ARM架构编译选项（64位或32位）
-- 在交叉编译器不存在时显示警告并跳过ARM测试进程构建
+测试进程构建脚本(test_build.sh)会自动：
+- 使用CMake进行构建，支持本地构建和ARM交叉编译
+- 自动检测编译器前缀和环境设置
+- 根据构建类型选择合适的编译选项
+- 由build_all.sh自动调用，无需手动执行
+
+**用法:**
+```bash
+# 检查测试进程构建环境
+./scripts/qmake/test_build.sh check
+
+# 配置测试进程构建环境
+./scripts/qmake/test_build.sh configure
+
+# 执行测试进程构建
+./scripts/qmake/test_build.sh build
+
+# 清理测试进程构建目录
+./scripts/qmake/test_build.sh clean
+
+# 显示帮助信息
+./scripts/qmake/test_build.sh help
+```
 
 ## 安装依赖
 
