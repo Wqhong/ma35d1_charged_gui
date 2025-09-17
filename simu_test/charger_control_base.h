@@ -2,20 +2,14 @@
 #define CHARGER_CONTROL_BASE_H
 
 #include <string>
+#include "../api/appstates.h"
+#include "../api/interfacedefinitions.h"
+#include "../api/uistatedata.h"
 
-// 充电状态枚举 - 与GUI端保持完全一致
-enum class ChargeState {
-    MAINTENANCE,      // 维护状态 (0)
-    STANDBY,          // 待机状态 (1)
-    STARTING,         // 启动状态 (2)
-    CHARGING,         // 充电中状态 (3)
-    CHARGED           // 充电完成状态 (4)
-};
-
-// 定义状态消息结构体 - 与GUI端保持完全一致
+// 定义状态消息结构体 - 与GUI端进行通信的消息格式
 typedef struct {
     int gunId;              // 充电枪ID
-    ChargeState state;      // 充电状态
+    AppState state;         // 充电状态（使用api中定义的AppState枚举）
     float batteryLevel;     // 电池电量百分比
     float current;          // 充电电流(A)
     float voltage;          // 充电电压(V)

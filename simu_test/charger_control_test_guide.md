@@ -10,16 +10,20 @@
 
 ### 2.1 数据结构定义模块
 
+测试进程使用API目录中定义的枚举和结构体，通过引用API头文件来确保与GUI进程的一致性。
+
+状态消息结构体定义如下：
+
 ```cpp
-// 定义状态消息结构体
-struct StatusMessage {
-    int state;          // 状态：0=待机，1=启动中，2=充电中，3=充电完成，4=维护中
-    int gunId;          // 充电枪ID
-    float soc;          // 电池SOC百分比
-    float current;      // 电流（A）
-    float voltage;      // 电压（V）
-    int chargingTime;   // 充电时间（分钟）
-};
+// 定义状态消息结构体 - 与GUI端进行通信的消息格式
+typedef struct {
+    int gunId;              // 充电枪ID
+    AppState state;         // 充电状态（使用api中定义的AppState枚举）
+    float batteryLevel;     // 电池电量百分比
+    float current;          // 充电电流(A)
+    float voltage;          // 充电电压(V)
+    int chargingTime;       // 充电时间(分钟)
+} StatusMessage;
 ```
 
 此模块定义了与界面进程通信的数据结构，包含了充电过程中的关键参数。
@@ -149,60 +153,66 @@ void cleanupSocket(int server_fd, int client_fd, const char* socketPath) {
 
 此模块封装了UNIX域套接字通信的相关功能，包括创建服务器套接字、接受客户端连接和清理套接字资源。
 
-## 3. 代码重构建议
+## 3. 代码重构说明
 
-为了便于业务开发人员直接继承代码，建议对现有代码进行如下重构：
+为了便于业务开发人员直接继承代码，我们已经完成了如下重构：
 
-### 3.1 创建头文件（charger_control_base.h）
+### 3.1 充电控制基类头文件（charger_control_base.h）
 
 ```cpp
 #ifndef CHARGER_CONTROL_BASE_H
 #define CHARGER_CONTROL_BASE_H
 
 #include <string>
+#include "../api/appstates.h"
+#include "../api/interfacedefinitions.h"
+#include "../api/uistatedata.h"
 
-// 定义状态消息结构体
-export struct StatusMessage {
-    int state;          // 状态：0=待机，1=启动中，2=充电中，3=充电完成，4=维护中
-    int gunId;          // 充电枪ID
-    float soc;          // 电池SOC百分比
-    float current;      // 电流（A）
-    float voltage;      // 电压（V）
-    int chargingTime;   // 充电时间（分钟）
-};
+// 定义状态消息结构体 - 与GUI端进行通信的消息格式
+typedef struct {
+    int gunId;              // 充电枪ID
+    AppState state;         // 充电状态（使用api中定义的AppState枚举）
+    float batteryLevel;     // 电池电量百分比
+    float current;          // 充电电流(A)
+    float voltage;          // 充电电压(V)
+    int chargingTime;       // 充电时间(分钟)
+} StatusMessage;
 
 // 充电控制基类
 class ChargerControlBase {
 public:
     ChargerControlBase();
     virtual ~ChargerControlBase();
-    
-    // 初始化函数
-    bool initialize(const std::string& socketPath = "/tmp/charger_comm_socket");
-    
+
+    // 初始化函数 - 与GUI端使用相同的默认套接字路径
+    bool initialize(const std::string& socketPath = "/tmp/charger_status_socket");
+
     // 运行函数
     void run();
-    
+
+    // 停止运行
+    void stop();
+
     // 清理资源
     void cleanup();
-    
+
 protected:
-    // 子类需要实现的方法
+    // 子类需要实现的方法 - 处理状态变化
     virtual void processStateChange(const StatusMessage& status) = 0;
-    
+
     // 发送状态消息
     bool sendStatus(const StatusMessage& status);
-    
+
     // 模拟充电过程（可以被子类重写）
     virtual void simulateCharging();
-    
+
     // 套接字文件路径
     std::string m_socketPath;
-    
+
     // 套接字描述符
     int m_serverFd;
     int m_clientFd;
-    
+
     // 是否正在运行
     bool m_isRunning;
 };
@@ -224,7 +234,7 @@ protected:
 #include <errno.h>
 #include <iostream>
 
-ChargerControlBase::ChargerControlBase() : 
+ChargerControlBase::ChargerControlBase() :
     m_serverFd(-1),
     m_clientFd(-1),
     m_isRunning(false) {
@@ -236,7 +246,7 @@ ChargerControlBase::~ChargerControlBase() {
 
 bool ChargerControlBase::initialize(const std::string& socketPath) {
     m_socketPath = socketPath;
-    
+
     // 创建UNIX域套接字
     m_serverFd = socket(AF_UNIX, SOCK_STREAM, 0);
     if (m_serverFd == -1) {
@@ -268,18 +278,18 @@ bool ChargerControlBase::initialize(const std::string& socketPath) {
         m_serverFd = -1;
         return false;
     }
-    
+
     return true;
 }
 
 void ChargerControlBase::run() {
     std::cout << "Charger Control Process Started" << std::endl;
-    
+
     if (m_serverFd == -1) {
         std::cerr << "Server socket not initialized. Call initialize() first." << std::endl;
         return;
     }
-    
+
     // 接受连接
     std::cout << "Waiting for GUI connection..." << std::endl;
     m_clientFd = accept(m_serverFd, nullptr, nullptr);
@@ -290,19 +300,23 @@ void ChargerControlBase::run() {
 
     std::cout << "GUI connected successfully" << std::endl;
     m_isRunning = true;
-    
+
     // 循环模拟充电过程
     while (m_isRunning) {
         simulateCharging();
-        
+
         // 检查是否需要退出
         if (!m_isRunning) {
             break;
         }
-        
+
         std::cout << "完成一个充电周期，准备开始下一个周期..." << std::endl;
         std::this_thread::sleep_for(std::chrono::seconds(5));
     }
+}
+
+void ChargerControlBase::stop() {
+    m_isRunning = false;
 }
 
 void ChargerControlBase::cleanup() {
@@ -325,17 +339,17 @@ bool ChargerControlBase::sendStatus(const StatusMessage& status) {
         std::cerr << "Client socket not connected." << std::endl;
         return false;
     }
-    
+
     // 调用子类的状态变化处理函数
     processStateChange(status);
-    
+
     // 发送状态消息
     int ret = send(m_clientFd, &status, sizeof(status), 0);
     if (ret == -1) {
         std::cerr << "Failed to send status: " << strerror(errno) << std::endl;
         return false;
     }
-    
+
     return true;
 }
 
@@ -347,34 +361,36 @@ void ChargerControlBase::simulateCharging() {
     status.chargingTime = 0;
 
     // 1. 待机状态
-    status.state = 0;  // 待机状态
-    status.soc = 20.0f;
+    status.state = AppState::Standby;  // 待机状态
+    status.batteryLevel = 20.0f;
     sendStatus(status);
-    std::cout << "发送待机状态数据：SOC=" << status.soc << "%" << std::endl;
+    std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%" << std::endl;
     std::this_thread::sleep_for(std::chrono::seconds(5));
 
     // 2. 启动中状态
-    status.state = 1;  // 启动中状态
+    if (!m_isRunning) return;
+    status.state = AppState::Starting;  // 启动中状态
     sendStatus(status);
     std::cout << "发送启动中状态数据" << std::endl;
     std::this_thread::sleep_for(std::chrono::seconds(3));
 
-    // 3. 充电中状态 - 逐步增加SOC
-    status.state = 2;  // 充电中状态
+    // 3. 充电中状态 - 逐步增加电量
+    if (!m_isRunning) return;
+    status.state = AppState::Charging;  // 充电中状态
     status.current = 15.8f;
     status.voltage = 388.0f;
 
-    for (float soc = 21.0f; soc <= 100.0f && m_isRunning; soc += 1.0f) {
-        status.soc = soc;
+    for (float level = 21.0f; level <= 100.0f && m_isRunning; level += 1.0f) {
+        status.batteryLevel = level;
         status.chargingTime += 2;
         sendStatus(status);
-        std::cout << "发送充电中状态数据：SOC=" << status.soc << "%，电流=" << status.current << "A，电压=" << status.voltage << "V，充电时间=" << status.chargingTime << "分钟" << std::endl;
+        std::cout << "发送充电中状态数据：电量=" << status.batteryLevel << "%，电流=" << status.current << "A，电压=" << status.voltage << "V，充电时间=" << status.chargingTime << "分钟" << std::endl;
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
 
     // 4. 充电完成状态
     if (m_isRunning) {
-        status.state = 3;  // 充电完成状态
+        status.state = AppState::Charged;  // 充电完成状态
         status.current = 0.0f;
         sendStatus(status);
         std::cout << "发送充电完成状态数据" << std::endl;
@@ -383,7 +399,7 @@ void ChargerControlBase::simulateCharging() {
 
     // 5. 维护中状态
     if (m_isRunning) {
-        status.state = 4;  // 维护中状态
+        status.state = AppState::Maintenance;  // 维护中状态
         sendStatus(status);
         std::cout << "发送维护中状态数据" << std::endl;
         std::this_thread::sleep_for(std::chrono::seconds(3));
@@ -391,10 +407,10 @@ void ChargerControlBase::simulateCharging() {
 
     // 6. 回到待机状态
     if (m_isRunning) {
-        status.state = 0;  // 待机状态
-        status.soc = 95.0f;  // 略微降低SOC表示有少量耗电
+        status.state = AppState::Standby;  // 待机状态
+        status.batteryLevel = 95.0f;  // 略微降低电量表示有少量耗电
         sendStatus(status);
-        std::cout << "发送待机状态数据：SOC=" << status.soc << "%" << std::endl;
+        std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%" << std::endl;
     }
 }
 ```
@@ -408,50 +424,79 @@ void ChargerControlBase::simulateCharging() {
 ```cpp
 #include "charger_control_base.h"
 #include <iostream>
+#include <signal.h>
 
-// 自定义业务逻辑类
+// 全局实例指针，用于信号处理
+ChargerControlBase* g_chargerControl = nullptr;
+
+// 信号处理函数
+void signalHandler(int signal) {
+    std::cout << "接收到信号：" << signal << "，正在退出程序..." << std::endl;
+    if (g_chargerControl) {
+        g_chargerControl->stop();
+    }
+}
+
+// 自定义业务逻辑类 - 继承基类
 class CustomChargerControl : public ChargerControlBase {
 protected:
-    // 实现状态变化处理
+    // 实现状态变化处理方法
     void processStateChange(const StatusMessage& status) override {
         // 在这里添加自定义的业务逻辑处理
         // 例如：记录日志、更新数据库、调用其他接口等
-        std::cout << "[业务逻辑处理] 状态: " << status.state 
-                  << ", SOC: " << status.soc << "%" << std::endl;
     }
     
     // 可选：重写模拟充电过程方法以实现自定义的充电模拟逻辑
     void simulateCharging() override {
-        // 调用基类方法或者完全重写
+        // 直接调用基类方法，或添加自定义的模拟逻辑
         ChargerControlBase::simulateCharging();
-        
-        // 或者添加自定义的模拟逻辑
     }
 };
 
 // 主函数
 int main() {
+    // 创建自定义充电控制实例
     CustomChargerControl chargerControl;
-    
+
+    // 设置全局指针，用于信号处理
+    g_chargerControl = &chargerControl;
+
+    // 注册信号处理函数
+    signal(SIGINT, signalHandler);
+    signal(SIGTERM, signalHandler);
+
+    std::cout << "Charger Control Test Process Started" << std::endl;
+
     // 初始化
     if (!chargerControl.initialize()) {
         std::cerr << "初始化失败" << std::endl;
         return 1;
     }
-    
+
     // 运行
     chargerControl.run();
-    
+
     // 清理
     chargerControl.cleanup();
-    
+
     return 0;
 }
 ```
 
 ### 4.2 编译和运行
 
-测试进程有专门的构建工程，应在其中修改和构建。运行构建后的测试程序时，请确保GUI进程已启动。
+测试进程使用CMake构建系统，编译配置文件位于simu_test/CMakeLists.txt。运行构建脚本进行编译：
+
+```bash
+./scripts/qmake/test_build.sh all
+```
+
+运行构建后的测试程序时，请确保GUI进程已启动：
+
+```bash
+cd bin
+./LinuxControlTest
+```
 
 ## 5. 注意事项
 
@@ -470,3 +515,8 @@ int main() {
 ## 6. 总结
 
 通过本指导书，业务开发人员可以快速理解和继承现有的充电控制测试模块代码。只需继承`ChargerControlBase`类并实现必要的方法，就可以在保留现有功能的基础上，快速开发满足特定需求的业务逻辑模块。
+
+**重要提示：**
+- 所有枚举和结构体定义应通过引用API目录下的头文件来实现，禁止在simu_test目录下重新定义
+- 确保与GUI进程使用相同的套接字路径和数据结构格式
+- 实现自定义业务逻辑时，避免修改基类的核心功能，以保持系统的稳定性

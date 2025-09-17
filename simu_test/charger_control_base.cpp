@@ -138,7 +138,7 @@ void ChargerControlBase::simulateCharging() {
     status.chargingTime = 0;
 
     // 1. 待机状态
-    status.state = ChargeState::STANDBY;  // 待机状态
+    status.state = AppState::Standby;  // 待机状态
     status.batteryLevel = 20.0f;
     sendStatus(status);
     std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%" << std::endl;
@@ -146,14 +146,14 @@ void ChargerControlBase::simulateCharging() {
 
     // 2. 启动中状态
     if (!m_isRunning) return;
-    status.state = ChargeState::STARTING;  // 启动中状态
+    status.state = AppState::Starting;  // 启动中状态
     sendStatus(status);
     std::cout << "发送启动中状态数据" << std::endl;
     std::this_thread::sleep_for(std::chrono::seconds(3));
 
     // 3. 充电中状态 - 逐步增加电量
     if (!m_isRunning) return;
-    status.state = ChargeState::CHARGING;  // 充电中状态
+    status.state = AppState::Charging;  // 充电中状态
     status.current = 15.8f;
     status.voltage = 388.0f;
 
@@ -167,7 +167,7 @@ void ChargerControlBase::simulateCharging() {
 
     // 4. 充电完成状态
     if (m_isRunning) {
-        status.state = ChargeState::CHARGED;  // 充电完成状态
+        status.state = AppState::Charged;  // 充电完成状态
         status.current = 0.0f;
         sendStatus(status);
         std::cout << "发送充电完成状态数据" << std::endl;
@@ -176,7 +176,7 @@ void ChargerControlBase::simulateCharging() {
 
     // 5. 维护中状态
     if (m_isRunning) {
-        status.state = ChargeState::MAINTENANCE;  // 维护中状态
+        status.state = AppState::Maintenance;  // 维护中状态
         sendStatus(status);
         std::cout << "发送维护中状态数据" << std::endl;
         std::this_thread::sleep_for(std::chrono::seconds(3));
@@ -184,7 +184,7 @@ void ChargerControlBase::simulateCharging() {
 
     // 6. 回到待机状态
     if (m_isRunning) {
-        status.state = ChargeState::STANDBY;  // 待机状态
+        status.state = AppState::Standby;  // 待机状态
         status.batteryLevel = 95.0f;  // 略微降低电量表示有少量耗电
         sendStatus(status);
         std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%" << std::endl;

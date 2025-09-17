@@ -8,8 +8,8 @@ simu_test/
 ├── charger_control_test_guide.md  # 详细指导书
 ├── charger_control_base.h         # 充电控制基类头文件
 ├── charger_control_base.cpp       # 充电控制基类实现
-├── custom_charger_control.cpp     # 自定义业务逻辑示例
-└── chargercontroltest.cpp         # 原始测试程序
+├── custom_charger_control.cpp     # 自定义业务逻辑实现
+└── CMakeLists.txt                  # 构建配置文件
 ```
 
 ## 功能说明
@@ -20,8 +20,8 @@ simu_test/
 
 - **charger_control_test_guide.md**：详细的指导书，提供了功能划分和开发指南
 - **charger_control_base.h/cpp**：充电控制基类，封装了通用的通信和模拟逻辑
-- **custom_charger_control.cpp**：示例代码，展示如何继承基类实现自定义业务逻辑
-- **chargercontroltest.cpp**：原始的充电控制测试程序
+- **custom_charger_control.cpp**：自定义业务逻辑实现，继承基类并保持与原测试程序一致的行为
+- **CMakeLists.txt**：构建配置文件，用于编译测试程序
 
 ## 使用方法
 
