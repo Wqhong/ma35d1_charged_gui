@@ -38,7 +38,10 @@ bool ChargerControlBase::initialize(const std::string& socketPath) {
     strncpy(addr.sun_path, m_socketPath.c_str(), sizeof(addr.sun_path) - 1);
 
     // 移除已存在的套接字文件
-    unlink(addr.sun_path);
+    if (unlink(addr.sun_path) != 0 && errno != ENOENT) {
+        std::cerr << "Warning: Failed to unlink existing socket file: " << strerror(errno) << std::endl;
+        // 即使移除失败也继续，因为可能文件不存在或有其他原因
+    }
 
     // 绑定套接字
     if (bind(m_serverFd, (struct sockaddr*)&addr, sizeof(addr)) == -1) {
@@ -56,6 +59,7 @@ bool ChargerControlBase::initialize(const std::string& socketPath) {
         return false;
     }
 
+    std::cout << "Charger control initialized successfully, listening on socket: " << m_socketPath << std::endl;
     return true;
 }
 
@@ -67,28 +71,49 @@ void ChargerControlBase::run() {
         return;
     }
 
-    // 接受连接
-    std::cout << "Waiting for GUI connection..." << std::endl;
-    m_clientFd = accept(m_serverFd, nullptr, nullptr);
-    if (m_clientFd == -1) {
-        std::cerr << "Failed to accept connection: " << strerror(errno) << std::endl;
-        return;
-    }
-
-    std::cout << "GUI connected successfully" << std::endl;
     m_isRunning = true;
-
-    // 循环模拟充电过程
+    
+    // 外层循环：控制整体运行状态
     while (m_isRunning) {
-        simulateCharging();
-
-        // 检查是否需要退出
-        if (!m_isRunning) {
-            break;
+        // 接受连接
+        std::cout << "Waiting for GUI connection..." << std::endl;
+        m_clientFd = accept(m_serverFd, nullptr, nullptr);
+        if (m_clientFd == -1) {
+            // 检查是否是因为运行状态变化导致的错误
+            if (!m_isRunning) {
+                std::cout << "Server is shutting down, stopping accept loop" << std::endl;
+                break;
+            }
+            
+            // 记录错误但继续尝试
+            std::cerr << "Failed to accept connection: " << strerror(errno) << std::endl;
+            
+            // 短暂休眠后重试
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+            continue;
         }
 
-        std::cout << "完成一个充电周期，准备开始下一个周期..." << std::endl;
-        std::this_thread::sleep_for(std::chrono::seconds(5));
+        std::cout << "GUI connected successfully" << std::endl;
+        
+        // 内层循环：处理当前连接下的充电模拟
+        while (m_isRunning && m_clientFd != -1) {
+            simulateCharging();
+
+            // 检查是否需要退出
+            if (!m_isRunning || m_clientFd == -1) {
+                break;
+            }
+
+            std::cout << "完成一个充电周期，准备开始下一个周期..." << std::endl;
+            std::this_thread::sleep_for(std::chrono::seconds(5));
+        }
+        
+        // 如果客户端连接断开，清理资源
+        if (m_clientFd != -1) {
+            close(m_clientFd);
+            m_clientFd = -1;
+            std::cout << "GUI connection closed, waiting for new connection..." << std::endl;
+        }
     }
 }
 
@@ -124,6 +149,13 @@ bool ChargerControlBase::sendStatus(const StatusMessage& status) {
     int ret = send(m_clientFd, &status, sizeof(status), 0);
     if (ret == -1) {
         std::cerr << "Failed to send status: " << strerror(errno) << std::endl;
+        
+        // 连接断开，关闭客户端套接字
+        if (m_clientFd != -1) {
+            close(m_clientFd);
+            m_clientFd = -1;
+            std::cout << "Client connection closed, waiting for new connection..." << std::endl;
+        }
         return false;
     }
 

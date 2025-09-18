@@ -12,12 +12,12 @@
 #include <QDateTime>
 #include <QEvent>
 
-#include "ui/components/standbystatuswidget.h"
-#include "ui/components/startingstatuswidget.h"
-#include "ui/components/chargingstatuswidget.h"
-#include "ui/components/chargedstatuswidget.h"
-#include "ui/components/maintenancewidget.h"
-#include "business/chargerbusiness.h"
+#include "../components/standbystatuswidget.h"
+#include "../components/startingstatuswidget.h"
+#include "../components/chargingstatuswidget.h"
+#include "../components/chargedstatuswidget.h"
+#include "../components/maintenancewidget.h"
+#include "../../business/chargerbusiness.h"
 
 class MainWindow : public QMainWindow
 {

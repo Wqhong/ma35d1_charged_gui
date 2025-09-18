@@ -59,6 +59,9 @@ private:
     
     // 重连定时器
     QTimer *m_reconnectTimer;
+    
+    // 重连尝试次数计数
+    int m_reconnectAttempts;
 };
 
 #endif // CHARGERBUSINESS_H

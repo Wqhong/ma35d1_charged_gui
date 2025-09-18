@@ -1,6 +1,8 @@
 #include "chargerbusiness.h"
-#include <QDebug>
 #include <QTimer>
+#include <QDebug>
+#include <sys/stat.h>
+#include <unistd.h>
 
 ChargerBusiness::ChargerBusiness(BusinessInterface *businessInterface, QObject *parent)
     : QObject(parent)
@@ -22,11 +24,33 @@ ChargerBusiness::ChargerBusiness(BusinessInterface *businessInterface, QObject *
     
     // 创建重连定时器
     m_reconnectTimer = new QTimer(this);
-    m_reconnectTimer->setInterval(2000); // 每2秒尝试重连一次
+    m_reconnectTimer->setInterval(2000); // 初始每2秒尝试重连一次
+    m_reconnectAttempts = 0;
     connect(m_reconnectTimer, &QTimer::timeout, this, [this]() {
         if (m_isRunning && !m_ipcClient->isConnected()) {
-            qInfo() << "尝试重新连接测试进程...";
-            m_ipcClient->connectToServer();
+            m_reconnectAttempts++;
+            qInfo() << QString("尝试重新连接测试进程... (第 %1 次尝试)").arg(m_reconnectAttempts);
+            
+            // 连接前先检查并清理可能残留的套接字文件
+            // 这对于处理测试进程异常终止的情况特别重要
+            struct stat socketStat;
+            if (stat("/tmp/charger_status_socket", &socketStat) == 0) {
+                qWarning() << "检测到残留的套接字文件，尝试清理...";
+                unlink("/tmp/charger_status_socket");
+            }
+            
+            // 动态调整重连间隔：前5次尝试每2秒，之后每3秒
+            if (m_reconnectAttempts > 5 && m_reconnectTimer->interval() != 3000) {
+                m_reconnectTimer->setInterval(3000);
+                qInfo() << "调整重连间隔为3秒";
+            }
+            
+            // 尝试连接
+            bool connected = m_ipcClient->connectToServer();
+            if (connected) {
+                qInfo() << "重连成功";
+                m_reconnectAttempts = 0;
+            }
         }
     });
 }
@@ -87,7 +111,13 @@ void ChargerBusiness::onConnected()
     // 停止重连定时器
     if (m_reconnectTimer) {
         m_reconnectTimer->stop();
+        qInfo() << "停止重连定时器";
     }
+    
+    // 重置重连尝试次数和间隔
+    m_reconnectAttempts = 0;
+    m_reconnectTimer->setInterval(2000);
+    qInfo() << "重置重连参数: 尝试次数=0, 间隔=2000ms";
     
     // 连接成功后，如果当前状态是维护状态，发送待机状态
     // 这确保即使测试进程没有立即发送状态，UI也能正确显示
@@ -112,7 +142,11 @@ void ChargerBusiness::onDisconnected()
     // 维护状态切换完成后，再启动自动重连机制
     if (m_isRunning) {
         qInfo() << "启动自动重连机制";
+        // 重置重连间隔为2秒
+        m_reconnectTimer->setInterval(2000);
         m_reconnectTimer->start();
+        qInfo() << "重连定时器已启动，当前重连间隔: " << m_reconnectTimer->interval() << "ms";
+        m_reconnectAttempts = 0; // 重置重连尝试次数
     }
 }
 
@@ -130,19 +164,37 @@ void ChargerBusiness::onErrorOccurred(const QString &errorMsg)
 {
     qWarning() << "IPC错误: " << errorMsg;
     
-    // 如果是连接相关的错误，先切换到维护状态
-    if (errorMsg.contains("连接失败") || errorMsg.contains("连接已关闭") || errorMsg.contains("读取数据错误")) {
-        qInfo() << "连接错误";
-        qInfo() << "切换到维护状态";
+    // 连接相关的错误
+    if (errorMsg.contains("连接失败") || errorMsg.contains("连接已关闭") || errorMsg.contains("读取数据错误") || 
+        errorMsg.contains("No such file or directory") || errorMsg.contains("Connection refused")) {
         
-        // 切换到维护状态
-        BusinessData maintenanceData;
-        maintenanceData.message = QString("连接错误: %1，系统进入维护状态").arg(errorMsg);
-        m_businessInterface->triggerStateChange(AppState::Maintenance, maintenanceData);
+        // 检查当前是否已经是维护状态，如果不是则切换
+        if (m_businessInterface->getCurrentState() != AppState::Maintenance) {
+            qInfo() << "连接错误";
+            qInfo() << "切换到维护状态";
+            
+            // 切换到维护状态
+            BusinessData maintenanceData;
+            maintenanceData.message = QString("连接错误: %1，系统进入维护状态").arg(errorMsg);
+            m_businessInterface->triggerStateChange(AppState::Maintenance, maintenanceData);
+        }
         
-        // 维护状态切换完成后，再启动自动重连机制
-        if (m_isRunning) {
+        // 维护状态切换完成后，确保自动重连机制已启动
+        if (m_isRunning && !m_reconnectTimer->isActive()) {
             qInfo() << "启动自动重连机制";
+            
+            // 根据错误类型动态调整重连间隔
+            if (errorMsg.contains("No such file or directory")) {
+                // 服务器可能尚未启动，使用较长间隔
+                m_reconnectTimer->setInterval(3000);
+            } else if (errorMsg.contains("Connection refused")) {
+                // 服务器拒绝连接，可能是过载，使用中等间隔
+                m_reconnectTimer->setInterval(2000);
+            } else {
+                // 其他错误使用默认间隔
+                m_reconnectTimer->setInterval(1500);
+            }
+            
             m_reconnectTimer->start();
         }
     }
