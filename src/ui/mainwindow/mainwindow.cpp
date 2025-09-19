@@ -8,6 +8,7 @@
 #include <QApplication>
 #include <QStyleFactory>
 #include <QKeyEvent>
+#include <QDebug>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -100,6 +101,17 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
     // 接受关闭事件
     event->accept();
+}
+
+void MainWindow::resetIPCConnection()
+{
+    qInfo() << "MainWindow: 触发IPC连接重置";
+    
+    if (m_chargeManager) {
+        m_chargeManager->resetIPCConnection();
+    } else {
+        qWarning() << "MainWindow: 充电管理器不存在，无法重置IPC连接";
+    }
 }
 
 void MainWindow::createTopBar()

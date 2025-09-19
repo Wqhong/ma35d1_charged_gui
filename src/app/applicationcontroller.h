@@ -33,6 +33,14 @@ public:
      * @return 应用程序退出码
      */
     int start();
+    
+    /**
+     * @brief 重置IPC连接
+     * 
+     * 允许在不重启应用程序的情况下重置与测试进程的连接
+     * 用于实现GUI进程的独立复位功能
+     */
+    void resetIPCConnection();
 
 private:
     // 设置应用程序字体和编码

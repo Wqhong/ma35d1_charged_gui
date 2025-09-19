@@ -2,6 +2,8 @@
 #include <QDebug>
 #include <cstring>
 #include <errno.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 
 IPCClient::IPCClient(QObject *parent)
@@ -10,6 +12,10 @@ IPCClient::IPCClient(QObject *parent)
     , m_socketNotifier(nullptr)
     , m_isConnected(false)
 {
+    // 创建连接健康检查定时器
+    m_healthCheckTimer = new QTimer(this);
+    m_healthCheckTimer->setInterval(5000); // 每5秒检查一次
+    connect(m_healthCheckTimer, &QTimer::timeout, this, &IPCClient::checkConnectionHealth);
 }
 
 IPCClient::~IPCClient()
@@ -80,6 +86,9 @@ bool IPCClient::connectToServer()
     qInfo() << "IPCClient: 成功连接到服务器";
     emit connected();
 
+    // 启动连接健康检查
+    m_healthCheckTimer->start();
+
     return true;
 }
 
@@ -90,6 +99,9 @@ void IPCClient::disconnectFromServer()
     if (!m_isConnected) {
         return;
     }
+
+    // 停止健康检查定时器
+    m_healthCheckTimer->stop();
 
     // 移除套接字通知器
     if (m_socketNotifier) {
@@ -174,4 +186,26 @@ void IPCClient::onSocketReadyRead()
         qWarning() << "IPCClient: 收到不完整的消息，字节数: " << bytesRead;
         // 不立即断开连接，但记录警告
     }
+}
+
+void IPCClient::checkConnectionHealth()
+{
+    QMutexLocker locker(&m_mutex);
+    
+    if (!m_isConnected) {
+        return;
+    }
+    
+    // 检查套接字文件是否存在
+    struct stat socketStat;
+    if (stat(SOCKET_PATH, &socketStat) != 0) {
+        // 套接字文件不存在，说明服务器可能已崩溃或套接字被删除
+        qWarning() << "IPCClient: 检测到套接字文件不存在，可能连接已断开";
+        emit errorOccurred("检测到套接字文件不存在，连接已断开");
+        disconnectFromServer();
+        return;
+    }
+    
+    // 尝试发送心跳包或检查套接字状态
+    // 这里可以添加更多的健康检查逻辑
 }

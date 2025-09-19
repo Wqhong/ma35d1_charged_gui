@@ -5,6 +5,7 @@
 #include <QThread>
 #include <QSocketNotifier>
 #include <QMutex>
+#include <QTimer>
 #include <atomic>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -64,6 +65,9 @@ signals:
 private slots:
     // 处理套接字数据
     void onSocketReadyRead();
+    
+    // 检查连接健康状态
+    void checkConnectionHealth();
 
 private:
     // 套接字文件描述符
@@ -77,6 +81,9 @@ private:
 
     // 连接状态
     std::atomic<bool> m_isConnected;
+    
+    // 连接健康检查定时器
+    QTimer *m_healthCheckTimer;
 };
 
 #endif // IPCCLIENT_H

@@ -17,7 +17,8 @@ const QString VIN_ICON = ":/images/vin_icon.png"; // VIN识别图标
 StartingStatusWidget::StartingStatusWidget(QWidget *parent)
     : BaseWidget(parent),
       ui(new Ui::StartingStatusWidget),
-      m_qrCodeLabel(nullptr)
+      m_qrCodeLabel(nullptr),
+      m_progressLabel(nullptr)
 {
     // 不使用ui->setupUi(this)，因为我们要手动创建布局
     initUI();
@@ -227,6 +228,12 @@ void StartingStatusWidget::onLanguageChanged()
 
 void StartingStatusWidget::updateProgress(int progress)
 {
+    // 防御性编程，确保布局有效
+    if (!layout()) {
+        qWarning() << "StartingStatusWidget::updateProgress: Layout is nullptr";
+        return;
+    }
+
     // 如果没有进度标签，先创建它
     if (!m_progressLabel) {
         QLayoutItem *titleItem = layout()->itemAt(0);
@@ -235,6 +242,9 @@ void StartingStatusWidget::updateProgress(int progress)
             m_progressLabel = new QLabel(this);
             m_progressLabel->setStyleSheet("font-size: 16px; color: #666;");
             titleLayout->addWidget(m_progressLabel, 0, Qt::AlignRight);
+        } else {
+            qWarning() << "StartingStatusWidget::updateProgress: Title layout not found";
+            return;
         }
     }
 
@@ -246,6 +256,12 @@ void StartingStatusWidget::updateProgress(int progress)
 
 void StartingStatusWidget::updateQrCode(const QString &qrCodeData)
 {
+    // 防御性编程，确保布局有效
+    if (!layout()) {
+        qWarning() << "StartingStatusWidget::updateQrCode: Layout is nullptr";
+        return;
+    }
+    
     // 只在首次加载或文本变化时更新
     static QString lastQrCodeData;
     if (lastQrCodeData.isEmpty() || lastQrCodeData != qrCodeData) {
@@ -265,6 +281,8 @@ void StartingStatusWidget::updateQrCode(const QString &qrCodeData)
                 m_qrCodeLabel->setStyleSheet("font-size: 16px; color: #666; background-color: #f0f0f0; border-radius: 5px;");
                 qWarning() << "静态缓存为空，显示占位文本";
             }
+        } else {
+            qWarning() << "StartingStatusWidget::updateQrCode: m_qrCodeLabel is nullptr";
         }
 
         // 更新二维码下方的文本
@@ -275,8 +293,14 @@ void StartingStatusWidget::updateQrCode(const QString &qrCodeData)
                 QLabel *qrCodeTextLabel = qobject_cast<QLabel*>(qrCodeFrame->layout()->itemAt(1)->widget());
                 if (qrCodeTextLabel) {
                     qrCodeTextLabel->setText(qrCodeData);
+                } else {
+                    qWarning() << "StartingStatusWidget::updateQrCode: qrCodeTextLabel is nullptr";
                 }
+            } else {
+                qWarning() << "StartingStatusWidget::updateQrCode: qrCodeFrame or its layout is nullptr";
             }
+        } else {
+            qWarning() << "StartingStatusWidget::updateQrCode: qrCodeItem or its layout is nullptr";
         }
     }
 }

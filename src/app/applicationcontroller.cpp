@@ -101,30 +101,17 @@ void ApplicationController::setupFontAndEncoding()
         QTextCodec::setCodecForCStrings(codec);
         QTextCodec::setCodecForTr(codec);
     #endif
+}
+
+void ApplicationController::resetIPCConnection()
+{
+    qInfo() << "ApplicationController: 开始重置IPC连接";
     
-    // 设置中文字体支持
-    QFont font;
-    QFontDatabase fontDB;
-    
-    // 尝试加载嵌入式字体
-    int fontId = fontDB.addApplicationFont(":/resources/fonts/wqy-microhei.ttf");
-    if (fontId != -1) {
-        QStringList fontFamilies = fontDB.applicationFontFamilies(fontId);
-        if (!fontFamilies.isEmpty()) {
-            font.setFamily(fontFamilies.at(0));
-            qDebug() << "Loaded embedded font: " << fontFamilies.at(0);
-        }
+    if (m_chargerBusiness) {
+        m_chargerBusiness->resetIPCConnection();
     } else {
-        // 如果嵌入式字体加载失败，使用字体回退机制
-        font.setFamily("SimHei, WenQuanYi Micro Hei, Heiti TC, Microsoft YaHei, Arial Unicode MS, FreeSans");
-        qDebug() << "Embedded font loading failed, using fallback fonts.";
+        qWarning() << "ApplicationController: 充电业务实例不存在，无法重置IPC连接";
     }
     
-    font.setStyleStrategy(QFont::PreferAntialias);
-    m_application->setFont(font);
-    
-    // 验证字体是否设置成功
-    if (!fontDB.hasFamily(font.family())) {
-        qWarning() << "No Chinese font found. Please install Chinese fonts.";
-    }
+    qInfo() << "ApplicationController: IPC连接重置操作已发送";
 }

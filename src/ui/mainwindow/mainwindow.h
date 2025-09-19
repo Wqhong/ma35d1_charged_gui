@@ -40,6 +40,9 @@ public:
 
     // 处理窗口关闭事件
     void closeEvent(QCloseEvent *event) override;
+    
+    // 重置IPC连接
+    void resetIPCConnection();
 
 private slots:
     // 更新时间显示

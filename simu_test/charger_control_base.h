@@ -26,7 +26,7 @@ public:
     bool initialize(const std::string& socketPath = "/tmp/charger_status_socket");
 
     // 运行函数
-    void run();
+    virtual void run();
 
     // 停止运行
     void stop();

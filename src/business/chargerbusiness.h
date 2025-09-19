@@ -42,7 +42,14 @@ private slots:
 
     // 处理业务操作请求
     void onOperationRequested(const QString &operation, int gunId, const QString &param);
+    
+    // 执行重连尝试
+    void attemptReconnect();
 
+public slots:
+    // 重置IPC连接
+    void resetIPCConnection();
+    
 private:
     // 将StatusMessage转换为BusinessData
     BusinessData convertToBusinessData(const StatusMessage &status);
