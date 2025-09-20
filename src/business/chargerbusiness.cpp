@@ -319,13 +319,8 @@ void ChargerBusiness::attemptReconnect()
             qInfo() << "重连成功，已停止重连定时器";
         }
         
-        // 连接成功后切换到待机状态
-        if (m_businessInterface) {
-            qInfo() << "连接成功，切换到待机状态";
-            BusinessData standbyData;
-            standbyData.message = "重连成功，系统恢复正常";
-            m_businessInterface->triggerStateChange(AppState::Standby, standbyData);
-        }
+        // 移除直接状态切换，由onConnected信号处理状态切换
+        qInfo() << "重连成功，等待onConnected信号处理状态切换";
     } else {
         qWarning() << "重连失败";
         qInfo() << "当前运行状态: m_isRunning=" << m_isRunning;

@@ -1,4 +1,4 @@
-# ARM GUI项目构建指导书
+# ARM GUI项目构建指南
 
 本文档详细记录了ARM GUI项目的构建环境、工具链配置、依赖关系、构建流程以及常见问题解决方案，旨在确保项目能够在不同环境下稳定构建。
 
@@ -18,8 +18,7 @@ ARM GUI项目是一个基于Qt框架开发的充电桩界面应用程序，支�
 - 构建工具：make、cmake (版本3.10或更高)
 
 ### 2.3 ARM交叉编译工具链
-- aarch64-linux-gnu-g++交叉编译器
-- 或aarch64-nuvoton-linux-gnu交叉编译器
+- aarch64-nuvoton-linux-gnu交叉编译器（构建ARM版本时的工具链）
 - ARM版本Qt5库（位于SDK中）
 
 ## 3. 项目目录结构
@@ -41,7 +40,8 @@ arm-gui-demo/
 ├── project_guide.md          # 项目指南
 ├── scripts/                  # 构建和脚本目录
 │   ├── build_guide.md        # 构建指导书
-│   └── qmake/                # qmake构建脚本
+│   └── qmake/                # qmake构建入口，包含构建脚本
+│   └── cmake/                # cmake构建入口，包含构建脚本
 ├── simu_test/                # 模拟测试模块（独立进程）
 │   ├── CMakeLists.txt        # CMake构建配置
 │   ├── charger_control_base.cpp # 充电控制基类实现
@@ -63,7 +63,7 @@ arm-gui-demo/
 
 ## 4. 构建脚本详解
 
-构建脚本位于`scripts/qmake/`目录下，包含以下主要脚本：
+构建脚本位于`scripts/qmake/`或者`scripts/cmake/`目录下，包含以下主要脚本：
 
 | 脚本名称 | 功能描述 | 使用场景 |
 |---------|---------|---------|
@@ -137,15 +137,16 @@ sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 ### 6.1 一键构建流程（推荐）
 
 ```bash
-# 一键构建所有版本（本地GUI、ARM GUI、测试进程）
+# 一键构建所有版本（本地GUI、ARM GUI、测试进程），下面两种方式都可以，推荐使用cmake构建
 ./scripts/qmake/build_all.sh
+./scripts/cmake/build_all.sh
 ```
 
 该脚本会依次执行：
 1. ARM交叉编译构建
 2. Linux本地构建
 3. 构建Linux测试进程
-4. 尝试构建ARM测试进程（如工具链可用）
+4. 尝试构建ARM测试进程（必须是ARM交叉编译工具链下构建）
 
 ### 6.2 分步构建流程（适用于调试）
 

@@ -34,6 +34,19 @@ ARM_TEST_BUILD_DIR="${BUILD_DIR}/arm_test"
 # 输出目录
 BIN_DIR="${PROJECT_ROOT}/bin"
 
+# 日志函数
+echo_info() {
+    echo -e "${blue}[INFO] $1${reset}"
+}
+
+echo_warn() {
+    echo -e "${yellow}[WARNING] $1${reset}"
+}
+
+echo_error() {
+    echo -e "${red}[ERROR] $1${reset}"
+}
+
 # 显示帮助信息
 show_help() {
     echo -e "${blue}用法: ./build_all.sh [options]${reset}"
@@ -45,106 +58,268 @@ show_help() {
     echo -e "  ${green}--all${reset}          构建所有版本"
     echo -e "  ${green}--clean${reset}        清理所有构建目录"
     echo -e "  ${green}--help${reset}         显示帮助信息"
+    echo -e "\n${yellow}环境变量:${reset}"
+    echo -e "  ${green}SDK_PATH${reset}       指定ARM工具链路径 (默认: /opt/aarch64-nuvoton-linux-gnu_sdk-buildroot)"
+    echo -e "  ${green}CROSS_COMPILE${reset}  指定交叉编译工具链前缀 (默认: aarch64-nuvoton-linux-gnu-)"
+}
+
+# 检查编译器是否存在
+check_compiler() {
+    local compiler_name="$1"
+    local compiler_path
+    
+    compiler_path=$(which "$compiler_name" 2>/dev/null)
+    if [ -z "$compiler_path" ]; then
+        echo_error "编译器 $compiler_name 未找到！"
+        echo_warn "请确保工具链已正确安装且在PATH环境变量中。"
+        echo_warn "或者通过环境变量指定工具链路径："
+        echo_warn "  export SDK_PATH=/path/to/your/arm-toolchain"
+        return 1
+    fi
+    echo_info "找到编译器: $compiler_path"
+    echo "$compiler_path"
+    return 0
+}
+
+# 初始化ARM构建环境
+init_arm_env() {
+    # 保存原始PATH环境变量
+    local original_path="$PATH"
+    
+    # ARM构建配置 - 可根据需要修改
+    : ${SDK_PATH:="/opt/aarch64-nuvoton-linux-gnu_sdk-buildroot"}
+    : ${CROSS_COMPILE:="aarch64-nuvoton-linux-gnu-"}
+    
+    echo_info "设置ARM构建环境..."
+    echo_info "SDK_PATH=${SDK_PATH}"
+    echo_info "CROSS_COMPILE=${CROSS_COMPILE}"
+    
+    # 检查SDK路径是否存在
+    if [ ! -d "${SDK_PATH}" ]; then
+        echo_warn "ARM工具链默认路径不存在: ${SDK_PATH}"
+        echo_warn "将尝试使用系统默认环境进行ARM模拟构建"
+        return 1
+    fi
+    
+    # 将工具链bin目录添加到PATH
+    if [ -d "${SDK_PATH}/bin" ]; then
+        export PATH="${SDK_PATH}/bin:${PATH}"
+    fi
+    
+    if [ -d "${SDK_PATH}/aarch64-nuvoton-linux-gnu/bin" ]; then
+        export PATH="${SDK_PATH}/aarch64-nuvoton-linux-gnu/bin:${PATH}"
+    fi
+    
+    # 保存原始PATH以便恢复
+    echo "$original_path"
+    return 0
 }
 
 # 清理构建目录
 clean_build() {
-    echo -e "${blue}正在清理构建目录...${reset}"
+    echo_info "正在清理构建目录..."
     rm -rf "${BUILD_DIR}"
-    echo -e "${green}构建目录清理完成！${reset}"
+    mkdir -p "${BUILD_DIR}"
+    echo_info "构建目录清理完成！"
+}
+
+# 创建必要的目录
+create_directories() {
+    mkdir -p "${BUILD_DIR}"
+    mkdir -p "${BIN_DIR}"
 }
 
 # 构建Linux GUI版本
 build_linux_gui() {
-    echo -e "${blue}正在构建Linux GUI版本...${reset}"
+    echo_info "正在构建Linux GUI版本..."
     mkdir -p "${LINUX_GUI_BUILD_DIR}"
     cd "${LINUX_GUI_BUILD_DIR}"
     cmake -DQT_DIR="/usr/lib/x86_64-linux-gnu/cmake/Qt5" -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/src"
     if [ $? -ne 0 ]; then
-        echo -e "${red}Linux GUI版本配置失败！${reset}"
-        exit 1
+        echo_error "Linux GUI版本配置失败！"
+        return 1
     fi
     cmake --build . -j$(nproc)
     if [ $? -ne 0 ]; then
-        echo -e "${red}Linux GUI版本构建失败！${reset}"
-        exit 1
+        echo_error "Linux GUI版本构建失败！"
+        return 1
     fi
-    echo -e "${green}Linux GUI版本构建完成！${reset}"
+    echo_info "Linux GUI版本构建完成！"
+    return 0
 }
 
 # 构建ARM GUI版本
 build_arm_gui() {
-    echo -e "${blue}正在构建ARM GUI版本...${reset}"
+    echo_info "正在构建ARM GUI版本..."
+    
+    # 初始化ARM构建环境并保存原始PATH
+    local original_path
+    original_path=$(init_arm_env)
+    local env_status=$?
+    
+    # 检查ARM编译器是否存在
+    local gcc_path
+    gcc_path=$(check_compiler "${CROSS_COMPILE}gcc")
+    local gcc_status=$?
+    
+    local gpp_path
+    gpp_path=$(check_compiler "${CROSS_COMPILE}g++")
+    local gpp_status=$?
+    
+    # 如果工具链不存在，但设置了模拟构建模式
+    if [ $gcc_status -ne 0 ] || [ $gpp_status -ne 0 ]; then
+        echo_warn "ARM GUI版本构建需要${CROSS_COMPILE}工具链。"
+        echo_warn "跳过ARM GUI版本构建。"
+        # 恢复原始PATH环境变量
+        export PATH="$original_path"
+        return 0  # 返回成功以便继续构建其他版本
+    fi
+    
     mkdir -p "${ARM_GUI_BUILD_DIR}"
     cd "${ARM_GUI_BUILD_DIR}"
-    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=ON "${PROJECT_ROOT}/src"
-    if [ $? -ne 0 ]; then
-        echo -e "${red}ARM GUI版本配置失败！${reset}"
-        exit 1
+    
+    # 配置CMake参数
+    CMAKE_ARGS="-DCMAKE_C_COMPILER=${CROSS_COMPILE}gcc -DCMAKE_CXX_COMPILER=${CROSS_COMPILE}g++ \
+                -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=ON"
+    
+    # 如果SDK_PATH存在，添加sysroot参数
+    if [ $env_status -eq 0 ]; then
+        SYSROOT="${SDK_PATH}/aarch64-nuvoton-linux-gnu/sysroot"
+        if [ -d "${SYSROOT}" ]; then
+            CMAKE_ARGS="${CMAKE_ARGS} -DCMAKE_SYSROOT=${SYSROOT}"
+        fi
     fi
+    
+    echo_info "执行CMake配置: cmake ${CMAKE_ARGS} ${PROJECT_ROOT}/src"
+    eval cmake ${CMAKE_ARGS} "${PROJECT_ROOT}/src"
+    if [ $? -ne 0 ]; then
+        echo_error "ARM GUI版本配置失败！"
+        # 恢复原始PATH环境变量
+        export PATH="$original_path"
+        return 1
+    fi
+    
     cmake --build . -j$(nproc)
     if [ $? -ne 0 ]; then
-        echo -e "${red}ARM GUI版本构建失败！${reset}"
-        exit 1
+        echo_error "ARM GUI版本构建失败！"
+        # 恢复原始PATH环境变量
+        export PATH="$original_path"
+        return 1
     fi
-    echo -e "${green}ARM GUI版本构建完成！${reset}"
+    
+    echo_info "ARM GUI版本构建完成！"
+    # 恢复原始PATH环境变量
+    export PATH="$original_path"
+    return 0
 }
 
 # 构建Linux测试版本
 build_linux_test() {
-    echo -e "${blue}正在构建Linux测试版本...${reset}"
+    echo_info "正在构建Linux测试版本..."
     mkdir -p "${LINUX_TEST_BUILD_DIR}"
     cd "${LINUX_TEST_BUILD_DIR}"
-    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF -DBUILD_LINUX_TEST=ON "${PROJECT_ROOT}/src"
+    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/simu_test"
     if [ $? -ne 0 ]; then
-        echo -e "${red}Linux测试版本配置失败！${reset}"
-        exit 1
+        echo_error "Linux测试版本配置失败！"
+        return 1
     fi
     cmake --build . -j$(nproc)
     if [ $? -ne 0 ]; then
-        echo -e "${red}Linux测试版本构建失败！${reset}"
-        exit 1
+        echo_error "Linux测试版本构建失败！"
+        return 1
     fi
-    echo -e "${green}Linux测试版本构建完成！${reset}"
+    echo_info "Linux测试版本构建完成！"
+    return 0
 }
 
 # 构建ARM测试版本
 build_arm_test() {
-    echo -e "${blue}正在构建ARM测试版本...${reset}"
+    echo_info "正在构建ARM测试版本..."
+    
+    # 初始化ARM构建环境并保存原始PATH
+    local original_path
+    original_path=$(init_arm_env)
+    local env_status=$?
+    
+    # 检查ARM编译器是否存在
+    local gcc_path
+    gcc_path=$(check_compiler "${CROSS_COMPILE}gcc")
+    local gcc_status=$?
+    
+    local gpp_path
+    gpp_path=$(check_compiler "${CROSS_COMPILE}g++")
+    local gpp_status=$?
+    
+    # 如果工具链不存在，但设置了模拟构建模式
+    if [ $gcc_status -ne 0 ] || [ $gpp_status -ne 0 ]; then
+        echo_warn "ARM测试版本构建需要${CROSS_COMPILE}工具链。"
+        echo_warn "跳过ARM测试版本构建。"
+        # 恢复原始PATH环境变量
+        export PATH="$original_path"
+        return 0  # 返回成功以便继续构建其他版本
+    fi
+    
     mkdir -p "${ARM_TEST_BUILD_DIR}"
     cd "${ARM_TEST_BUILD_DIR}"
-    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=ON -DBUILD_ARM_TEST=ON "${PROJECT_ROOT}/src"
-    if [ $? -ne 0 ]; then
-        echo -e "${red}ARM测试版本配置失败！${reset}"
-        exit 1
+    
+    # 配置CMake参数
+    CMAKE_ARGS="-DCMAKE_C_COMPILER=${CROSS_COMPILE}gcc -DCMAKE_CXX_COMPILER=${CROSS_COMPILE}g++ \
+                -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=ON"
+    
+    # 如果SDK_PATH存在，添加sysroot参数
+    if [ $env_status -eq 0 ]; then
+        SYSROOT="${SDK_PATH}/aarch64-nuvoton-linux-gnu/sysroot"
+        if [ -d "${SYSROOT}" ]; then
+            CMAKE_ARGS="${CMAKE_ARGS} -DCMAKE_SYSROOT=${SYSROOT}"
+        fi
     fi
+    
+    echo_info "执行CMake配置: cmake ${CMAKE_ARGS} ${PROJECT_ROOT}/simu_test"
+    eval cmake ${CMAKE_ARGS} "${PROJECT_ROOT}/simu_test"
+    if [ $? -ne 0 ]; then
+        echo_error "ARM测试版本配置失败！"
+        # 恢复原始PATH环境变量
+        export PATH="$original_path"
+        return 1
+    fi
+    
     cmake --build . -j$(nproc)
     if [ $? -ne 0 ]; then
-        echo -e "${red}ARM测试版本构建失败！${reset}"
-        exit 1
+        echo_error "ARM测试版本构建失败！"
+        # 恢复原始PATH环境变量
+        export PATH="$original_path"
+        return 1
     fi
-    echo -e "${green}ARM测试版本构建完成！${reset}"
+    
+    echo_info "ARM测试版本构建完成！"
+    # 恢复原始PATH环境变量
+    export PATH="$original_path"
+    return 0
 }
 
 # 构建所有版本
 build_all() {
-    echo -e "${blue}正在构建所有版本...${reset}"
-    build_linux_gui
-    build_arm_gui
-    build_linux_test
-    build_arm_test
-    echo -e "${green}所有版本构建完成！${reset}"
+    echo_info "正在构建所有版本..."
+    build_linux_gui || return 1
+    build_arm_gui || return 1
+    build_linux_test || return 1
+    build_arm_test || return 1
+    echo_info "所有版本构建完成！"
+    return 0
 }
 
 # 显示构建结果
 display_results() {
     echo -e "\n${yellow}构建结果：${reset}"
     echo -e "${blue}可执行文件列表：${reset}"
-    ls -la "${BIN_DIR}" | grep -v '\.\.'
+    ls -la "${BIN_DIR}" | grep -v '\.\.' || echo_warn "无生成的可执行文件"
 }
 
 # 主函数
 main() {
+    # 确保目录存在
+    create_directories
+    
     # 如果没有参数，显示帮助信息
     if [ $# -eq 0 ]; then
         show_help
@@ -155,28 +330,23 @@ main() {
     while [ $# -gt 0 ]; do
         case "$1" in
             --linux-gui)
-                build_linux_gui
-                display_results
+                build_linux_gui && display_results
                 shift
                 ;;
             --arm-gui)
-                build_arm_gui
-                display_results
+                build_arm_gui && display_results
                 shift
                 ;;
             --linux-test)
-                build_linux_test
-                display_results
+                build_linux_test && display_results
                 shift
                 ;;
             --arm-test)
-                build_arm_test
-                display_results
+                build_arm_test && display_results
                 shift
                 ;;
             --all)
-                build_all
-                display_results
+                build_all && display_results
                 shift
                 ;;
             --clean)
@@ -188,7 +358,7 @@ main() {
                 exit 0
                 ;;
             *)
-                echo -e "${red}无效的参数: $1${reset}"
+                echo_error "无效的参数: $1"
                 show_help
                 exit 1
                 ;;

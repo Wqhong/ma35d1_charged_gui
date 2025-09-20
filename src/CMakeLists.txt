@@ -19,27 +19,34 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${ROOT_DIR}/lib)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${ROOT_DIR}/lib)
 
-# 查找Qt包
-find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets)
-
-# 如果是ARM平台构建，设置交叉编译工具链
+# 如果是ARM平台构建
 if(BUILD_FOR_ARM)
-    message("-- 配置ARM交叉编译...")
-    # 设置交叉编译器前缀
-    if(NOT DEFINED CMAKE_C_COMPILER)
-        set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc CACHE FILEPATH "C compiler" FORCE)
+    message("-- 配置ARM构建...")
+    
+    # 只有在实际的交叉编译环境中才设置特定的架构选项
+    # 检查是否使用了ARM交叉编译器
+    if(CMAKE_CXX_COMPILER MATCHES "aarch64" OR CMAKE_CXX_COMPILER MATCHES "arm")
+        # 根据编译器自动设置架构选项
+        if(CMAKE_CXX_COMPILER MATCHES "aarch64")
+            message("-- 检测到aarch64编译器，设置相应的编译选项")
+            set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=armv8-a")
+        elseif(CMAKE_CXX_COMPILER MATCHES "arm")
+            message("-- 检测到arm编译器，设置相应的编译选项")
+            set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=armv7-a")
+        endif()
+    else()
+        message("-- 在非交叉编译环境中，跳过ARM特定编译选项设置")
     endif()
-    if(NOT DEFINED CMAKE_CXX_COMPILER)
-        set(CMAKE_CXX_COMPILER aarch64-linux-gnu-g++ CACHE FILEPATH "C++ compiler" FORCE)
-    endif()
-    # 设置目标架构
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=armv8-a -mtune=cortex-a53")
+    
     # 设置可执行文件名称
     set(GUI_TARGET_NAME ArmChargerGUI)
 else()
     # 本地构建
     set(GUI_TARGET_NAME LinuxChargerGUI)
 endif()
+
+# 查找Qt包
+find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets)
 
 # 添加源文件
 set(GUI_SOURCES
