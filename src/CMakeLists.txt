@@ -19,29 +19,10 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${ROOT_DIR}/lib)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${ROOT_DIR}/lib)
 
-# 如果是ARM平台构建
+# 根据构建类型设置可执行文件名称
 if(BUILD_FOR_ARM)
-    message("-- 配置ARM构建...")
-    
-    # 只有在实际的交叉编译环境中才设置特定的架构选项
-    # 检查是否使用了ARM交叉编译器
-    if(CMAKE_CXX_COMPILER MATCHES "aarch64" OR CMAKE_CXX_COMPILER MATCHES "arm")
-        # 根据编译器自动设置架构选项
-        if(CMAKE_CXX_COMPILER MATCHES "aarch64")
-            message("-- 检测到aarch64编译器，设置相应的编译选项")
-            set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=armv8-a")
-        elseif(CMAKE_CXX_COMPILER MATCHES "arm")
-            message("-- 检测到arm编译器，设置相应的编译选项")
-            set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=armv7-a")
-        endif()
-    else()
-        message("-- 在非交叉编译环境中，跳过ARM特定编译选项设置")
-    endif()
-    
-    # 设置可执行文件名称
     set(GUI_TARGET_NAME ArmChargerGUI)
 else()
-    # 本地构建
     set(GUI_TARGET_NAME LinuxChargerGUI)
 endif()
 

@@ -68,36 +68,42 @@ check_compiler() {
     local compiler_name="$1"
     local compiler_path
     
+    # 直接检查SDK路径下的编译器
+    if [ -d "${SDK_PATH}/bin" ] && [ -x "${SDK_PATH}/bin/${compiler_name}" ]; then
+        compiler_path="${SDK_PATH}/bin/${compiler_name}"
+        echo_info "找到编译器: $compiler_path" >&2
+        echo "$compiler_path"
+        return 0
+    fi
+    
+    # 检查系统PATH中的编译器
     compiler_path=$(which "$compiler_name" 2>/dev/null)
     if [ -z "$compiler_path" ]; then
-        echo_error "编译器 $compiler_name 未找到！"
-        echo_warn "请确保工具链已正确安装且在PATH环境变量中。"
-        echo_warn "或者通过环境变量指定工具链路径："
-        echo_warn "  export SDK_PATH=/path/to/your/arm-toolchain"
+        echo_error "编译器 $compiler_name 未找到！" >&2
+        echo_warn "请确保工具链已正确安装且在PATH环境变量中。" >&2
+        echo_warn "或者通过环境变量指定工具链路径：" >&2
+        echo_warn "  export SDK_PATH=/path/to/your/arm-toolchain" >&2
         return 1
     fi
-    echo_info "找到编译器: $compiler_path"
+    echo_info "找到编译器: $compiler_path" >&2
     echo "$compiler_path"
     return 0
 }
 
 # 初始化ARM构建环境
 init_arm_env() {
-    # 保存原始PATH环境变量
-    local original_path="$PATH"
-    
-    # ARM构建配置 - 可根据需要修改
+    # ARM构建配置 - 使用用户提供的工具链路径
     : ${SDK_PATH:="/opt/aarch64-nuvoton-linux-gnu_sdk-buildroot"}
     : ${CROSS_COMPILE:="aarch64-nuvoton-linux-gnu-"}
     
-    echo_info "设置ARM构建环境..."
-    echo_info "SDK_PATH=${SDK_PATH}"
-    echo_info "CROSS_COMPILE=${CROSS_COMPILE}"
+    echo_info "设置ARM构建环境..." >&2
+    echo_info "SDK_PATH=${SDK_PATH}" >&2
+    echo_info "CROSS_COMPILE=${CROSS_COMPILE}" >&2
     
     # 检查SDK路径是否存在
     if [ ! -d "${SDK_PATH}" ]; then
-        echo_warn "ARM工具链默认路径不存在: ${SDK_PATH}"
-        echo_warn "将尝试使用系统默认环境进行ARM模拟构建"
+        echo_error "ARM工具链路径不存在: ${SDK_PATH}" >&2
+        echo_error "请检查工具链是否正确安装" >&2
         return 1
     fi
     
@@ -110,8 +116,6 @@ init_arm_env() {
         export PATH="${SDK_PATH}/aarch64-nuvoton-linux-gnu/bin:${PATH}"
     fi
     
-    # 保存原始PATH以便恢复
-    echo "$original_path"
     return 0
 }
 
@@ -152,10 +156,18 @@ build_linux_gui() {
 build_arm_gui() {
     echo_info "正在构建ARM GUI版本..."
     
-    # 初始化ARM构建环境并保存原始PATH
-    local original_path
-    original_path=$(init_arm_env)
+    # 保存原始PATH环境变量
+    local original_path="$PATH"
+    
+    # 初始化ARM构建环境
+    init_arm_env
     local env_status=$?
+    
+    # 检查ARM构建环境是否初始化成功
+    if [ $env_status -ne 0 ]; then
+        echo_error "ARM构建环境初始化失败，跳过ARM GUI版本构建。"
+        return 0  # 返回成功以便继续构建其他版本
+    fi
     
     # 检查ARM编译器是否存在
     local gcc_path
@@ -166,10 +178,10 @@ build_arm_gui() {
     gpp_path=$(check_compiler "${CROSS_COMPILE}g++")
     local gpp_status=$?
     
-    # 如果工具链不存在，但设置了模拟构建模式
+    # 如果工具链不存在，无法进行ARM构建
     if [ $gcc_status -ne 0 ] || [ $gpp_status -ne 0 ]; then
-        echo_warn "ARM GUI版本构建需要${CROSS_COMPILE}工具链。"
-        echo_warn "跳过ARM GUI版本构建。"
+        echo_error "ARM GUI版本构建需要${CROSS_COMPILE}工具链。"
+        echo_error "跳过ARM GUI版本构建。"
         # 恢复原始PATH环境变量
         export PATH="$original_path"
         return 0  # 返回成功以便继续构建其他版本
@@ -178,17 +190,22 @@ build_arm_gui() {
     mkdir -p "${ARM_GUI_BUILD_DIR}"
     cd "${ARM_GUI_BUILD_DIR}"
     
-    # 配置CMake参数
-    CMAKE_ARGS="-DCMAKE_C_COMPILER=${CROSS_COMPILE}gcc -DCMAKE_CXX_COMPILER=${CROSS_COMPILE}g++ \
+    # 配置CMake参数，使用绝对路径指定编译器
+    CMAKE_ARGS="-DCMAKE_C_COMPILER=${gcc_path} -DCMAKE_CXX_COMPILER=${gpp_path} \
                 -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=ON"
     
-    # 如果SDK_PATH存在，添加sysroot参数
-    if [ $env_status -eq 0 ]; then
-        SYSROOT="${SDK_PATH}/aarch64-nuvoton-linux-gnu/sysroot"
-        if [ -d "${SYSROOT}" ]; then
-            CMAKE_ARGS="${CMAKE_ARGS} -DCMAKE_SYSROOT=${SYSROOT}"
-        fi
+    # 添加sysroot参数
+    SYSROOT="${SDK_PATH}/aarch64-nuvoton-linux-gnu/sysroot"
+    if [ -d "${SYSROOT}" ]; then
+        CMAKE_ARGS="${CMAKE_ARGS} -DCMAKE_SYSROOT=${SYSROOT}"
+        echo_info "使用SYSROOT: ${SYSROOT}"
     fi
+    
+    # 添加CMAKE_FIND_ROOT_PATH_MODE参数确保正确查找库文件
+    CMAKE_ARGS="${CMAKE_ARGS} \
+                -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER \
+                -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
+                -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY"
     
     echo_info "执行CMake配置: cmake ${CMAKE_ARGS} ${PROJECT_ROOT}/src"
     eval cmake ${CMAKE_ARGS} "${PROJECT_ROOT}/src"
@@ -236,10 +253,18 @@ build_linux_test() {
 build_arm_test() {
     echo_info "正在构建ARM测试版本..."
     
-    # 初始化ARM构建环境并保存原始PATH
-    local original_path
-    original_path=$(init_arm_env)
+    # 保存原始PATH环境变量
+    local original_path="$PATH"
+    
+    # 初始化ARM构建环境
+    init_arm_env
     local env_status=$?
+    
+    # 检查ARM构建环境是否初始化成功
+    if [ $env_status -ne 0 ]; then
+        echo_error "ARM构建环境初始化失败，跳过ARM测试版本构建。"
+        return 0  # 返回成功以便继续构建其他版本
+    fi
     
     # 检查ARM编译器是否存在
     local gcc_path
@@ -250,10 +275,10 @@ build_arm_test() {
     gpp_path=$(check_compiler "${CROSS_COMPILE}g++")
     local gpp_status=$?
     
-    # 如果工具链不存在，但设置了模拟构建模式
+    # 如果工具链不存在，无法进行ARM构建
     if [ $gcc_status -ne 0 ] || [ $gpp_status -ne 0 ]; then
-        echo_warn "ARM测试版本构建需要${CROSS_COMPILE}工具链。"
-        echo_warn "跳过ARM测试版本构建。"
+        echo_error "ARM测试版本构建需要${CROSS_COMPILE}工具链。"
+        echo_error "跳过ARM测试版本构建。"
         # 恢复原始PATH环境变量
         export PATH="$original_path"
         return 0  # 返回成功以便继续构建其他版本
@@ -262,17 +287,22 @@ build_arm_test() {
     mkdir -p "${ARM_TEST_BUILD_DIR}"
     cd "${ARM_TEST_BUILD_DIR}"
     
-    # 配置CMake参数
-    CMAKE_ARGS="-DCMAKE_C_COMPILER=${CROSS_COMPILE}gcc -DCMAKE_CXX_COMPILER=${CROSS_COMPILE}g++ \
+    # 配置CMake参数，使用绝对路径指定编译器
+    CMAKE_ARGS="-DCMAKE_C_COMPILER=${gcc_path} -DCMAKE_CXX_COMPILER=${gpp_path} \
                 -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=ON"
     
-    # 如果SDK_PATH存在，添加sysroot参数
-    if [ $env_status -eq 0 ]; then
-        SYSROOT="${SDK_PATH}/aarch64-nuvoton-linux-gnu/sysroot"
-        if [ -d "${SYSROOT}" ]; then
-            CMAKE_ARGS="${CMAKE_ARGS} -DCMAKE_SYSROOT=${SYSROOT}"
-        fi
+    # 添加sysroot参数
+    SYSROOT="${SDK_PATH}/aarch64-nuvoton-linux-gnu/sysroot"
+    if [ -d "${SYSROOT}" ]; then
+        CMAKE_ARGS="${CMAKE_ARGS} -DCMAKE_SYSROOT=${SYSROOT}"
+        echo_info "使用SYSROOT: ${SYSROOT}"
     fi
+    
+    # 添加CMAKE_FIND_ROOT_PATH_MODE参数确保正确查找库文件
+    CMAKE_ARGS="${CMAKE_ARGS} \
+                -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER \
+                -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
+                -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY"
     
     echo_info "执行CMake配置: cmake ${CMAKE_ARGS} ${PROJECT_ROOT}/simu_test"
     eval cmake ${CMAKE_ARGS} "${PROJECT_ROOT}/simu_test"

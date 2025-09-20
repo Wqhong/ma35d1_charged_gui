@@ -14,7 +14,7 @@ Makefile.*
 *.lib
 
 # Build directory and intermediate files
-build
+build/
 
 # tmp test
 test/

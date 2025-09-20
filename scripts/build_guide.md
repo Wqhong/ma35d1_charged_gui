@@ -2,6 +2,10 @@
 
 本文档详细记录了ARM GUI项目的构建环境、工具链配置、依赖关系、构建流程以及常见问题解决方案，旨在确保项目能够在不同环境下稳定构建。
 
+## 重要更新通知
+
+**2025年9月20日更新**：项目已引入统一构建入口脚本 `build.sh`，替代了原有的多入口构建方式。现在所有构建操作都应通过这个统一入口执行，详见第4节和第6节的相关说明。
+
 ## 1. 项目概述
 
 ARM GUI项目是一个基于Qt框架开发的充电桩界面应用程序，支持本地Linux开发环境构建和ARM平台交叉编译。项目采用模块化设计，包含界面UI模块、业务逻辑模块、通信模块和测试模块。
@@ -62,6 +66,30 @@ arm-gui-demo/
 ```
 
 ## 4. 构建脚本详解
+
+**重要提示**：从2025年9月20日起，项目引入了统一构建入口脚本`scripts/build.sh`，所有构建操作都应通过这个统一入口执行，不再推荐直接使用旧的脚本。
+
+### 4.1 统一构建入口脚本
+
+统一构建入口脚本 `build.sh` 位于 `scripts/` 目录下，它是所有构建操作的统一入口点，内部会调用相应的 cmake 构建脚本。
+
+**主要功能**：
+- 提供统一的命令行接口
+- 支持构建不同版本（Linux GUI、ARM GUI、Linux测试、ARM测试）
+- 负责创建必要的目录结构
+- 提供清晰的日志输出
+
+| 命令选项 | 功能描述 |
+|---------|---------|
+| --linux-gui | 构建Linux GUI版本 |
+| --arm-gui | 构建ARM GUI版本 |
+| --linux-test | 构建Linux测试版本 |
+| --arm-test | 构建ARM测试版本 |
+| --all | 构建所有版本 |
+| --clean | 清理所有构建目录 |
+| --help | 显示帮助信息 |
+
+### 4.2 旧版构建脚本（不推荐直接使用）
 
 构建脚本位于`scripts/qmake/`或者`scripts/cmake/`目录下，包含以下主要脚本：
 
@@ -134,52 +162,62 @@ sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 
 ## 6. 构建流程
 
-### 6.1 一键构建流程（推荐）
+### 6.1 统一构建流程（推荐）
+
+从2025年9月20日起，项目推荐使用统一构建入口脚本`build.sh`进行所有构建操作。
 
 ```bash
-# 一键构建所有版本（本地GUI、ARM GUI、测试进程），下面两种方式都可以，推荐使用cmake构建
-./scripts/qmake/build_all.sh
-./scripts/cmake/build_all.sh
+# 使用统一构建入口脚本构建所有版本
+./scripts/build.sh --all
+
+# 构建Linux GUI版本
+./scripts/build.sh --linux-gui
+
+# 构建ARM GUI版本
+./scripts/build.sh --arm-gui
+
+# 构建Linux测试版本
+./scripts/build.sh --linux-test
+
+# 构建ARM测试版本
+./scripts/build.sh --arm-test
+
+# 清理所有构建目录
+./scripts/build.sh --clean
+
+# 查看帮助信息
+./scripts/build.sh --help
 ```
 
-该脚本会依次执行：
-1. ARM交叉编译构建
-2. Linux本地构建
-3. 构建Linux测试进程
-4. 尝试构建ARM测试进程（必须是ARM交叉编译工具链下构建）
+使用统一构建入口脚本的优势：
+1. 提供统一的命令行接口，简化使用
+2. 内部会自动调用正确的cmake构建脚本
+3. 保持平台无关性，由外部脚本处理平台差异
+4. 构建产物统一输出到bin目录
 
-### 6.2 分步构建流程（适用于调试）
+### 6.2 旧版构建流程（不推荐）
+
+如果需要使用旧版构建脚本，以下是相关命令（不推荐使用）：
 
 ```bash
+# 一键构建所有版本（本地GUI、ARM GUI、测试进程）
+./scripts/qmake/build_all.sh
+./scripts/cmake/build_all.sh
+
 # 本地构建流程
-# 1. 检查本地构建环境
 ./scripts/qmake/local.sh check
-# 2. 配置本地构建环境
 ./scripts/qmake/local.sh configure
-# 3. 执行本地构建
 ./scripts/qmake/local.sh build
 
 # ARM构建流程
-# 1. 检查ARM构建环境
 ./scripts/qmake/arm.sh check
-# 2. 配置ARM构建环境
 ./scripts/qmake/arm.sh configure
-# 3. 执行ARM构建
 ./scripts/qmake/arm.sh build
 
 # 测试进程构建流程
-# 1. 检查测试进程构建环境
 ./scripts/qmake/test_build.sh check
-# 2. 配置测试进程构建环境
 ./scripts/qmake/test_build.sh configure
-# 3. 构建测试进程
 ./scripts/qmake/test_build.sh build
-
-# 构建ARM测试进程
-# 1. 配置ARM测试进程构建环境
-BUILD_TYPE=arm ./scripts/qmake/test_build.sh configure
-# 2. 构建ARM测试进程
-BUILD_TYPE=arm ./scripts/qmake/test_build.sh build
 ```
 
 ### 6.3 构建输出目录
@@ -197,26 +235,25 @@ BUILD_TYPE=arm ./scripts/qmake/test_build.sh build
 
 ### 7.1 环境变量配置
 
-以下环境变量对构建过程有重要影响：
+以下环境变量对构建过程有重要影响，可在执行构建脚本前设置：
 
 | 环境变量 | 说明 | 默认值 |
 |---------|------|-------|
-| BUILD_TYPE | 构建类型（local或arm） | 由脚本自动检测或默认local |
 | SDK_PATH | ARM工具链路径 | /opt/aarch64-nuvoton-linux-gnu_sdk-buildroot |
 | CROSS_COMPILE | ARM编译器前缀 | aarch64-linux-gnu- |
-| PROJECT_ROOT | 项目根目录 | 脚本所在目录的父目录 |
 
 通过合理配置这些环境变量，可以在不同开发环境中灵活调整构建参数。
 
-### 7.2 CMake配置（测试进程）
+### 7.2 CMake配置
 
-测试进程使用CMake构建系统，配置文件位于`simu_test/CMakeLists.txt`，主要配置项包括：
-- C++标准设置
-- 构建选项（是否为ARM平台构建）
-- 交叉编译工具链配置
-- 输出目录设置
-- 源文件列表
-- 链接库设置（pthread）
+项目使用CMake构建系统，配置文件位于`src/CMakeLists.txt`和`simu_test/CMakeLists.txt`，主要特点包括：
+
+1. **平台无关性**：CMake配置文件已优化为平台无关的形式，不包含任何针对特定平台的差异性绑定内容
+2. **统一输出目录**：所有构建产物统一输出到项目根目录的`bin/`目录
+3. **命名约定**：根据构建类型自动设置可执行文件名称
+4. **链接库设置**：根据模块类型链接必要的库
+
+平台相关的差异现在由外部构建脚本处理，CMake文件只负责定义基本的构建规则。
 
 ## 8. 测试与验证
 
@@ -224,7 +261,14 @@ BUILD_TYPE=arm ./scripts/qmake/test_build.sh build
 
 根据项目规则要求，功能编码和验证完成后，应执行以下步骤进行自验证：
 
-1. 运行构建脚本，确保所有模块编译通过
+1. **构建测试和GUI版本**
+   ```bash
+   # 构建所有版本（包括测试和GUI）
+   ./scripts/build.sh --all
+   # 或仅构建Linux测试和GUI版本
+   ./scripts/build.sh --linux-gui --linux-test
+   ```
+
 2. 启动测试进程：`./bin/LinuxControlTest`（本地Linux版本）或 `./bin/ArmControlTest`（ARM版本）
 3. 启动GUI进程：`./bin/LinuxChargerGUI`（本地Linux版本）或 `./bin/ArmChargerGUI`（ARM版本）
 4. 观察界面是否能正确显示测试进程发送的状态变化
@@ -243,44 +287,54 @@ file bin/LinuxControlTest
 file bin/ArmControlTest
 ```
 
+### 8.3 测试进程异常重启验证
+
+根据项目要求，测试进程需支持通过发送SIGHUP信号进行异常重启验证，验证步骤如下：
+
+1. 启动测试进程和GUI进程，确保两者正常通信
+2. 向测试进程发送SIGHUP信号：`kill -SIGHUP <测试进程PID>` 或使用 `pkill -SIGHUP LinuxControlTest`（针对Linux版本）
+3. 观察测试进程是否重新初始化，并重新连接GUI进程
+4. 确认GUI进程是否正常接收并更新来自重新初始化后的测试进程的状态信息
+
+注意：
+- 在进行此验证时，需确保测试进程已正确实现信号处理逻辑
+- 请注意测试进程可能会存在没有退出的场景，再次测试前务必先kill掉测试进程
+- 信号处理应确保测试进程能够重新初始化其状态并重新建立与GUI进程的通信
+
 ## 9. 常见问题与解决方案
 
-### 9.1 ARM交叉编译器未找到
+### 9.1 编译器未找到
 
-**问题描述**：执行ARM构建时，提示找不到aarch64-linux-gnu-g++编译器。
+如果在构建过程中遇到编译器未找到的错误，可以通过以下方式解决：
 
-**解决方案**：
-1. 安装ARM交叉编译工具链：`sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu`
-2. 或在运行脚本前设置环境变量，例如：
-   ```bash
-export SDK_PATH=/path/to/your/arm-toolchain
-export CROSS_COMPILE=aarch64-linux-gnu-
-```
+1. 确保已安装正确版本的编译器
+2. 检查`SDK_PATH`和`CROSS_COMPILE`环境变量是否设置正确
+3. 对于本地构建，确保已安装GCC 9或更高版本
+4. 对于ARM构建，确保已安装aarch64交叉编译器
 
 ### 9.2 Qt版本不兼容
 
-**问题描述**：构建或运行时出现Qt版本不兼容错误。
+如果遇到Qt版本不兼容的问题，可以尝试以下解决方案：
 
-**解决方案**：确保使用兼容版本的Qt，并且开发板上的Qt运行时库版本与编译环境中的版本一致。
+1. 安装Qt 5.12.8或更高版本
+2. 确保已安装Qt的开发包
 
-### 9.3 CMake配置失败
+### 9.3 构建失败
 
-**问题描述**：测试进程构建时出现CMake配置失败。
+如果构建失败，可以尝试以下解决方案：
 
-**解决方案**：
-1. 确保已安装CMake：`sudo apt-get install cmake`
-2. 检查simu_test/CMakeLists.txt文件是否存在
-3. 清理构建目录：`./scripts/qmake/test_build.sh clean`
-4. 重新配置：`./scripts/qmake/test_build.sh configure`
+1. 清理构建目录：`./scripts/build.sh --clean`
+2. 重新执行构建：`./scripts/build.sh --all`或指定具体构建选项
+3. 查看详细的错误日志以定位问题
 
-### 9.4 构建成功但可执行文件未生成到bin目录
+### 9.4 测试进程和GUI进程无法通信
 
-**问题描述**：构建过程无错误，但bin目录中没有生成可执行文件。
+如果测试进程和GUI进程无法通信，可以尝试以下解决方案：
 
-**解决方案**：
-1. 检查CMakeLists.txt中的输出目录配置
-2. 确保bin目录有写权限：`mkdir -p bin && chmod 755 bin`
-3. 尝试使用绝对路径重新构建
+1. 确保两个进程都已正确启动
+2. 检查UNIX域套接字文件是否存在
+3. 检查权限设置是否正确
+4. 查看进程的日志输出以定位问题
 
 ## 10. 注意事项与最佳实践
 
@@ -290,8 +344,8 @@ export CROSS_COMPILE=aarch64-linux-gnu-
    - 对于ARM构建，确保工具链路径正确配置
 
 2. **构建过程**
-   - 优先使用`build_all.sh`一键构建
-   - 遇到问题时，使用分步构建进行调试
+   - 优先使用`build.sh`统一构建入口脚本
+   - 遇到问题时，使用`--help`选项查看详细用法
    - 构建完成后，检查`bin/`目录确保所有可执行文件正确生成
 
 3. **代码管理**
@@ -303,46 +357,55 @@ export CROSS_COMPILE=aarch64-linux-gnu-
    - 遇到构建错误时，检查错误信息并定位问题
    - 优先排查当前工作区的修改
    - 根据错误类型，检查工具链配置、依赖安装或代码语法问题
+   - 使用`./scripts/build.sh --clean`清理构建环境后重试构建
 
 ## 11. 附录：构建脚本命令参考
 
-### 11.1 本地构建脚本 (local.sh)
+### 11.1 统一构建入口脚本（build.sh）
 
 ```bash
-# 命令格式
-./scripts/qmake/local.sh [check|configure|build|clean|help]
+# 查看帮助信息
+./scripts/build.sh --help
 
-# 示例
-./scripts/qmake/local.sh check  # 检查本地构建环境
-./scripts/qmake/local.sh configure  # 配置本地构建
-./scripts/qmake/local.sh build  # 执行本地构建
+# 清理所有构建目录
+./scripts/build.sh --clean
+
+# 构建所有版本
+./scripts/build.sh --all
+
+# 构建Linux GUI版本
+./scripts/build.sh --linux-gui
+
+# 构建ARM GUI版本
+./scripts/build.sh --arm-gui
+
+# 构建Linux测试版本
+./scripts/build.sh --linux-test
+
+# 构建ARM测试版本
+./scripts/build.sh --arm-test
+
+# 组合使用多个选项
+./scripts/build.sh --linux-gui --linux-test
 ```
 
-### 11.2 ARM构建脚本 (arm.sh)
+### 11.2 旧版构建脚本（不推荐）
+
+以下是旧版构建脚本的命令参考，仅用于参考，不推荐直接使用：
 
 ```bash
-# 命令格式
-./scripts/qmake/arm.sh [check|configure|build|clean|help]
+# 本地构建脚本
+./scripts/qmake/local.sh check|configure|build|clean
 
-# 示例
-./scripts/qmake/arm.sh check  # 检查ARM构建环境
-./scripts/qmake/arm.sh configure  # 配置ARM构建
-./scripts/qmake/arm.sh build  # 执行ARM构建
-```
+# ARM构建脚本
+./scripts/qmake/arm.sh check|configure|build|clean
 
-### 11.3 测试进程构建脚本 (test_build.sh)
+# 测试进程构建脚本
+./scripts/qmake/test_build.sh check|configure|build|clean
 
-```bash
-# 命令格式
-./scripts/qmake/test_build.sh [check|configure|build|clean|all]
+# 一键构建所有版本
+./scripts/qmake/build_all.sh
 
-# 示例
-./scripts/qmake/test_build.sh check  # 检查测试进程构建环境
-./scripts/qmake/test_build.sh configure  # 配置测试进程构建
-./scripts/qmake/test_build.sh build  # 构建测试进程
-./scripts/qmake/test_build.sh all  # 执行完整测试进程构建流程
-
-# ARM测试进程构建示例
-BUILD_TYPE=arm ./scripts/qmake/test_build.sh configure
-BUILD_TYPE=arm ./scripts/qmake/test_build.sh build
+# 清理所有构建目录
+./scripts/qmake/clean_all.sh
 ```
