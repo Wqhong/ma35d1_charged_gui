@@ -6,6 +6,8 @@
 #include <cstring>
 #include <thread>
 #include <chrono>
+#include <fcntl.h>  // 添加fcntl相关头文件
+#include <sys/select.h>  // 添加select相关头文件
 #include "charger_control_base.h"
 
 // 全局实例指针，用于信号处理
@@ -24,6 +26,11 @@ void signalHandler(int signal) {
         std::cout << "接收到信号：" << signal << "，正在退出程序..." << std::endl;
         if (g_chargerControl) {
             g_chargerControl->stop();
+            // 强制终止进程，确保能够及时退出
+            exit(0);
+        } else {
+            // 如果控制对象不存在，直接退出
+            exit(0);
         }
     }
 }
@@ -89,7 +96,29 @@ public:
             
             // 接受连接
             std::cout << "Waiting for GUI connection..." << std::endl;
-            m_clientFd = accept(m_serverFd, nullptr, nullptr);
+            
+            // 设置套接字为非阻塞模式，避免accept()阻塞导致无法退出
+            int flags = fcntl(m_serverFd, F_GETFL, 0);
+            fcntl(m_serverFd, F_SETFL, flags | O_NONBLOCK);
+            
+            // 使用select监听套接字，设置超时时间，使程序能够响应退出信号
+            fd_set read_fds;
+            FD_ZERO(&read_fds);
+            FD_SET(m_serverFd, &read_fds);
+            
+            struct timeval timeout;
+            timeout.tv_sec = 1; // 1秒超时
+            timeout.tv_usec = 0;
+            
+            int select_result = select(m_serverFd + 1, &read_fds, NULL, NULL, &timeout);
+            
+            if (select_result > 0 && FD_ISSET(m_serverFd, &read_fds)) {
+                m_clientFd = accept(m_serverFd, nullptr, nullptr);
+            }
+            
+            // 恢复阻塞模式
+            fcntl(m_serverFd, F_SETFL, flags);
+            
             if (m_clientFd == -1) {
                 // 检查是否是因为运行状态变化导致的错误
                 if (!m_isRunning) {
@@ -135,14 +164,67 @@ protected:
         // 不输出额外的业务逻辑日志，保持黑盒行为与LinuxControlTest一致
     }
 
-    // 重写模拟充电过程方法 - 保持与LinuxControlTest一致
+    // 重写模拟充电过程方法 - 实现可中断的休眠机制
     void simulateCharging() override {
-        // 直接调用基类方法，不添加额外的日志输出
-        ChargerControlBase::simulateCharging();
+        StatusMessage status;
+        status.gunId = 1;
+        status.current = 0.0f;
+        status.voltage = 0.0f;
+        status.chargingTime = 0;
+
+        // 1. 待机状态
+        if (!m_isRunning) return;
+        status.state = AppState::Standby;  // 待机状态
+        status.batteryLevel = 20.0f;
+        sendStatus(status);
+        std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%" << std::endl;
+        
+        // 可中断的休眠 - 分多次小休眠检查运行状态
+        if (!sleepInterrupted(5)) return;
+
+        // 2. 启动中状态
+        if (!m_isRunning) return;
+        status.state = AppState::Starting;  // 启动中状态
+        sendStatus(status);
+        std::cout << "发送启动中状态数据" << std::endl;
+        
+        // 可中断的休眠
+        if (!sleepInterrupted(3)) return;
+
+        // 3. 充电中状态 - 逐步增加电量
+        if (!m_isRunning) return;
+        status.state = AppState::Charging;  // 充电中状态
+        status.current = 15.8f;
+        status.voltage = 388.0f;
+
+        for (float level = 21.0f; level <= 100.0f && m_isRunning; level += 1.0f) {
+            status.batteryLevel = level;
+            status.chargingTime += 10;
+            sendStatus(status);
+            std::cout << "发送充电中状态数据：电量=" << status.batteryLevel << "%，电流=" << status.current << "A，电压=" << status.voltage << "V，充电时间=" << status.chargingTime << "分钟" << std::endl;
+            
+            // 可中断的休眠
+            if (!sleepInterrupted(1)) break;
+        }
+
+        // 4. 充电完成状态
+        if (!m_isRunning) return;
+        status.state = AppState::Charged;  // 充电完成状态
+        sendStatus(status);
+        std::cout << "发送充电完成状态数据：电量=" << status.batteryLevel << "%" << std::endl;
+        
+        // 可中断的休眠
+        if (!sleepInterrupted(5)) return;
     }
 
 private:
-    // 保持空的私有部分，与LinuxControlTest保持一致的黑盒行为
+    // 实现可中断的休眠机制
+    bool sleepInterrupted(int seconds) {
+        for (int i = 0; i < seconds && m_isRunning; ++i) {
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+        }
+        return m_isRunning; // 如果m_isRunning为false，说明被中断了
+    }
 };
 
 // 主函数

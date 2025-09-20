@@ -106,6 +106,14 @@ void ChargerBusiness::onConnected()
         qInfo() << "连接成功，从当前状态" << static_cast<int>(m_businessInterface->getCurrentState()) << "切换到待机状态";
         BusinessData standbyData;
         standbyData.message = "待机状态，等待充电请求";
+        
+        // 为了确保UI能显示内容，使用BusinessData的正确成员设置模拟数据
+        standbyData.voltage = 0.0;
+        standbyData.current = 0.0;
+        standbyData.power = 0.0;
+        standbyData.soc = 0.0;
+        standbyData.gunId = 1;
+        
         m_businessInterface->triggerStateChange(AppState::Standby, standbyData);
     }
 }
