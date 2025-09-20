@@ -687,9 +687,9 @@ ARM架构的编译结果位于`bin/arm/`目录下，可将生成的可执行文�
 ## 6. 功能验证
 
 ### 6.1 验证步骤
-项目提供了两个测试脚本：
-- `test_reset.sh` - 专门用于测试独立复位功能
-- `full_test.sh` - 包含完整的功能验证，涵盖所有测试用例
+项目提供了统一的验证脚本系统，位于`test_case`目录下：
+- `test_verify.sh` - 主验证脚本，支持多种验证模式
+- `reset_verify.sh` - 专门用于测试独立复位功能的脚本
 
 完整验证步骤如下：
 1. 启动GUI程序（./bin/LinuxChargerGUI）
@@ -698,19 +698,34 @@ ARM架构的编译结果位于`bin/arm/`目录下，可将生成的可执行文�
    - 测试进程异常退出：关闭测试进程，检查GUI程序是否能自动切换到维护界面
    - 测试进程异常重启：关闭测试进程，测试进程再次重启，检查GUI程序是否能正确连接到测试进程并刷新界面显示
 4. 独立复位测试：
-   - 先启动测试进程，再启动界面进程，关闭测试进程后，测试进程再重新启动，关闭界面进程，再运行界面进程，最后同时关闭两个进程。
+   - 启动GUI进程和测试进程
+   - 向测试进程发送SIGHUP信号触发独立复位
+   - 验证测试进程是否能正确处理信号并保持运行
+   - 验证GUI进程是否能继续与测试进程通信
 
-### 6.1.1 使用full_test.sh脚本
+### 6.1.1 使用test_verify.sh脚本
+test_verify.sh脚本支持三种验证模式：
+- `build` - 仅测试构建配置
+- `reset` - 仅测试独立复位功能
+- `all` - 测试构建配置和独立复位功能（默认）
+
 运行完整的功能验证测试：
 ```bash
-chmod +x full_test.sh
-./full_test.sh
+chmod +x test_case/test_verify.sh
+test_case/test_verify.sh all
 ```
 
-### 6.1.2 使用test_reset.sh脚本
+### 6.1.2 使用test_verify.sh测试独立复位
 运行独立复位功能测试：
 ```bash
-./test_reset.sh
+test_case/test_verify.sh reset
+```
+
+### 6.1.3 直接使用reset_verify.sh脚本
+也可以直接运行独立复位验证脚本：
+```bash
+chmod +x test_case/reset_verify.sh
+test_case/reset_verify.sh
 ```
 
 ### 6.2 预期结果
