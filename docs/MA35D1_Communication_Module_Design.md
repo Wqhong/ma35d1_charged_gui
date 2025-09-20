@@ -16,7 +16,7 @@
                              ↓
                       [轻量共享内存区] (仅存关键数据)
                              ↑
-  [硬件看门狗]狗]─── 心跳信号─┘
+  [硬件看门狗]─── 心跳信号─┘
 ```
 
 ## 3. 核心组件实现
@@ -717,9 +717,11 @@ struct shm_pool {
 };
 
 // 共享内存管理器类
-class SharedMemoryManager {
+class SharedMemoryManager : public QObject {
+    Q_OBJECT
+    
 public:
-    SharedMemoryManager();
+    SharedMemoryManager(QObject *parent = nullptr);
     ~SharedMemoryManager();
     
     bool initialize(size_t size = sizeof(shm_pool));
@@ -729,16 +731,42 @@ public:
     bool writeData(const void* data, size_t size);
     
     // 从共享内存读取数据
-    bool readData(void* buffer, size_t size);
+    size_t readData(void* buffer, size_t size);
     
     // 检查是否有新数据
-    bool hasNewData(uint64_t lastTimestamp);
+    bool hasNewData(uint32_t lastTimestamp) const;
+    
+    // 获取当前时间戳
+    uint32_t getCurrentTimestamp() const;
     
 private:
     int m_shmFd;              // 共享内存文件描述符
     void* m_shmAddr;          // 共享内存映射地址
     shm_pool* m_shmPool;      // 共享内存池指针
     size_t m_shmSize;         // 共享内存大小
+    uint32_t m_lastReadTimestamp; // 上次读取的时间戳
+    
+    // 检查数据是否有效
+    bool isValidData(const shm_pool *pool) const;
+    
+    // 计算数据校验和
+    uint16_t calculateChecksum(const void *data, size_t size) const;
+    
+public slots:
+    
+    
+signals:
+    // 数据更新信号
+    void dataUpdated();
+};
+
+// 共享内存结构
+struct shm_pool {
+    uint8_t  index;           // 当前使用的块索引
+    uint8_t  reserved[3];     // 预留字节
+    uint32_t timestamp;       // 时间戳
+    uint16_t checksum;        // 数据校验和
+    uint8_t  data[SHM_BLOCK_SIZE * SHM_BLOCK_COUNT]; // 数据区域
 };
 ```
 
@@ -1248,7 +1276,7 @@ bool MA35Watchdog::feed() {
 }
 
 /**
- * @brief 检查进程是否存在
+ * @brief 检查进程是否存在（静态方法实现）
  */
 bool MA35Watchdog::checkProcessExists(const QString &processName) {
     // 使用pgrep命令检查进程是否存在
