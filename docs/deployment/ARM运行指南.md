@@ -24,18 +24,25 @@
 - 测试进程：`bin/ArmControlTest`
 
 ### 方法2：自己编译ARM版本
+# 安装ARM交叉编译依赖
+由新塘官方提供的工具链，进行安装 aarch64-nuvoton-linux-gnu_sdk-buildroot_installer，安装之后的路径是 /opt/aarch64-nuvoton-linux-gnu_sdk-buildroot/bin
 
 ```bash
-# 安装ARM交叉编译依赖
-sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+# 推荐使用CMake构建ARM版本
+项目现在推荐使用CMake构建系统来编译ARM版本，命令如下：
 
-# 一键编译所有版本（包括ARM版本）
-./scripts/qmake/build_all.sh
-# 或者单独编译ARM版本
-./scripts/qmake/arm.sh configure
-./scripts/qmake/arm.sh build
+```bash
+# 一键构建ARM GUI版本
+./scripts/build.sh --arm-gui
 
-# 注意：测试进程由build_all.sh或arm.sh自动构建，无需手动执行
+# 或者使用CMake子目录下的构建脚本
+./scripts/cmake/build_all.sh --arm-gui
+```
+
+# 注意事项
+- 测试进程由构建脚本自动构建，无需手动执行
+- CMake构建系统会自动将图标和资源文件打包到可执行文件中
+- 如需自定义交叉编译工具链路径，可通过SDK_PATH环境变量设置
 ```
 
 编译完成后：
