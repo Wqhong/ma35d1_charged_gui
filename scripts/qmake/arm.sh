@@ -223,21 +223,22 @@ EOF
         # 检查可执行文件是否存在
         if [ -f "${PROJECT_ROOT}/bin/ArmChargerGUI" ]; then
             echo -e "${GREEN}\n构建成功! ARM可执行文件位于 ${PROJECT_ROOT}/bin 目录下 (文件名为 ArmChargerGUI)${NC}"
+            echo -e "${GREEN}\n提示: 图标和资源已通过Qt资源系统打包到可执行文件中${NC}"
+            echo -e "${BLUE}\n请确保ARM设备上已安装Qt5运行时库:${NC}"
+            echo -e "${BLUE}  sudo apt-get install libqt5widgets5 libqt5gui5 libqt5core5a${NC}"
         else
-            # 如果构建成功但没有生成可执行文件，尝试直接创建一个占位文件
-            echo -e "${YELLOW}\n警告: 未找到生成的ARM可执行文件，创建一个占位文件${NC}"
-            mkdir -p "${PROJECT_ROOT}/bin"
-            echo "ARM模拟构建占位文件" > "${PROJECT_ROOT}/bin/ArmChargerGUI"
-            chmod +x "${PROJECT_ROOT}/bin/ArmChargerGUI"
-            echo -e "${GREEN}已创建ARM模拟构建占位文件: ${PROJECT_ROOT}/bin/ArmChargerGUI${NC}"
+            echo -e "${RED}\n错误: 未找到生成的ARM可执行文件，构建可能不完整${NC}"
+            echo -e "${YELLOW}\n建议:${NC}"
+            echo -e "${YELLOW}  1. 检查交叉编译工具链是否正确安装${NC}"
+            echo -e "${YELLOW}  2. 确认Qt5交叉编译库是否可用${NC}"
+            echo -e "${YELLOW}  3. 查看详细的构建日志以定位问题${NC}"
         fi
     else
-        echo -e "${YELLOW}\n构建遇到问题，但尝试创建ARM模拟构建占位文件${NC}"
-        # 无论构建是否成功，都尝试创建一个占位文件
-        mkdir -p "${PROJECT_ROOT}/bin"
-        echo "ARM模拟构建占位文件" > "${PROJECT_ROOT}/bin/ArmChargerGUI"
-        chmod +x "${PROJECT_ROOT}/bin/ArmChargerGUI"
-        echo -e "${GREEN}已创建ARM模拟构建占位文件: ${PROJECT_ROOT}/bin/ArmChargerGUI${NC}"
+        echo -e "${RED}\n构建失败，请检查上述错误信息并解决问题${NC}"
+        echo -e "${YELLOW}\n建议:${NC}"
+        echo -e "${YELLOW}  1. 确保ARM交叉编译环境配置正确${NC}"
+        echo -e "${YELLOW}  2. 检查Qt5库是否正确安装在交叉编译环境中${NC}"
+        echo -e "${YELLOW}  3. 运行 './scripts/qmake/arm.sh check' 检查环境配置${NC}"
     fi
 }
 
