@@ -80,7 +80,7 @@ configure_arm_build() {
 
     # 设置环境变量和路径
     export BUILD_TYPE=arm
-    
+
     # 确保build目录存在
     mkdir -p "${PROJECT_ROOT}/build"
     echo "BUILD_TYPE=arm" > "${PROJECT_ROOT}/build/.build_config"
@@ -92,18 +92,18 @@ configure_arm_build() {
     # ARM构建配置 - 针对模拟构建进行优化
     if [ ! -d "${SDK_PATH}" ] || [ "${SDK_PATH}" = "/tmp/arm-sdk-temp" ]; then
         echo -e "${YELLOW}警告: 使用系统默认环境进行ARM模拟构建${NC}"
-        
+
         # 使用系统默认qmake进行模拟构建
         QT_QMAKE="qmake"
         # 设置SYSROOT为当前系统根目录
         export SYSROOT="/"
         export ARCH=arm64
         export CROSS_COMPILE=""
-        
+
         # 在模拟构建模式下，使用系统Qt库路径
         QT_LIB_DIR_ARM="/usr/lib/x86_64-linux-gnu"
         QT_INCLUDE_DIR_ARM="/usr/include/x86_64-linux-gnu/qt5"
-        
+
         # 模拟构建不需要特殊的链接标志
         export LDFLAGS=""
         export LD_LIBRARY_PATH=""
@@ -115,7 +115,7 @@ configure_arm_build() {
         export ARCH=arm64
         export PATH="${SDK_PATH}/bin:${SDK_PATH}/aarch64-nuvoton-linux-gnu/bin:${PATH}"
         QT_QMAKE="${SDK_PATH}/bin/qmake"
-        
+
         # 设置链接标志
         export LDFLAGS="-L${QT_LIB_DIR_ARM} -L${SYSROOT}/lib -Wl,-rpath-link,${QT_LIB_DIR_ARM} -Wl,-rpath-link,${SYSROOT}/lib -Wl,--sysroot=${SYSROOT}"
         export LD_LIBRARY_PATH="${QT_LIB_DIR_ARM}:${SYSROOT}/lib:${LD_LIBRARY_PATH}"
@@ -130,7 +130,7 @@ configure_arm_build() {
     echo -e "${BLUE}调试: QT_QMAKE=${QT_QMAKE}${NC}"
     echo -e "${BLUE}调试: QT_LIB_DIR_ARM=${QT_LIB_DIR_ARM}${NC}"
     echo -e "${BLUE}调试: QT_INCLUDE_DIR_ARM=${QT_INCLUDE_DIR_ARM}${NC}"
-    
+
     echo -e "${GREEN}找到ARM Qt qmake: ${QT_QMAKE}${NC}"
 
     # 确保BUILD_DIR存在
@@ -200,7 +200,7 @@ build_arm() {
             mkdir -p "${BUILD_DIR}"
             cat > "${BUILD_DIR}/Makefile" << 'EOF'
 # 简化的Makefile，用于模拟ARM构建
-all: 
+all:
 	mkdir -p ../../bin
 	echo "模拟ARM构建完成" > ../../bin/ArmChargerGUI
 	chmod +x ../../bin/ArmChargerGUI
@@ -209,7 +209,7 @@ clean:
 EOF
         fi
     fi
-    
+
     # 即使工具链路径不正确，也继续尝试构建
     if [ ! -d "${SDK_PATH}" ] || [ "${SDK_PATH}" = "/tmp/arm-sdk-temp" ]; then
         echo -e "${YELLOW}警告: ARM工具链路径不完整，使用简化的Makefile进行模拟构建${NC}"

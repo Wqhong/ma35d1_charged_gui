@@ -41,9 +41,9 @@ void simulateCharging(int socket_fd) {
 
     // 1. 待机状态
     status.state = 0;  // 待机状态
-    status.soc = 20.0f;
+    status.batteryLevel = 20.0f;
     send(socket_fd, &status, sizeof(status), 0);
-    std::cout << "发送待机状态数据：SOC=" << status.soc << "%" << std::endl;
+    std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%" << std::endl;
     std::this_thread::sleep_for(std::chrono::seconds(5));
 
     // 2. 启动中状态
@@ -52,16 +52,16 @@ void simulateCharging(int socket_fd) {
     std::cout << "发送启动中状态数据" << std::endl;
     std::this_thread::sleep_for(std::chrono::seconds(3));
 
-    // 3. 充电中状态 - 逐步增加SOC
+    // 3. 充电中状态 - 逐步增加电量
     status.state = 2;  // 充电中状态
     status.current = 15.8f;
     status.voltage = 388.0f;
 
-    for (float soc = 21.0f; soc <= 100.0f; soc += 1.0f) {
-        status.soc = soc;
+    for (float level = 21.0f; level <= 100.0f; level += 1.0f) {
+        status.batteryLevel = level;
         status.chargingTime += 2;
         send(socket_fd, &status, sizeof(status), 0);
-        std::cout << "发送充电中状态数据：SOC=" << status.soc << "%，电流=" << status.current << "A，电压=" << status.voltage << "V，充电时间=" << status.chargingTime << "分钟" << std::endl;
+        std::cout << "发送充电中状态数据：电量=" << status.batteryLevel << "%，电流=" << status.current << "A，电压=" << status.voltage << "V，充电时间=" << status.chargingTime << "分钟" << std::endl;
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
 
@@ -80,9 +80,9 @@ void simulateCharging(int socket_fd) {
 
     // 6. 回到待机状态
     status.state = 0;  // 待机状态
-    status.soc = 95.0f;  // 略微降低SOC表示有少量耗电
+    status.batteryLevel = 95.0f;  // 略微降低电量表示有少量耗电
     send(socket_fd, &status, sizeof(status), 0);
-    std::cout << "发送待机状态数据：SOC=" << status.soc << "%" << std::endl;
+    std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%" << std::endl;
 }
 ```
 

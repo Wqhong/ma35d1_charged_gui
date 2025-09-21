@@ -1,5 +1,7 @@
 #include "ipcclient.h"
 #include <QDebug>
+#include <QFile>
+#include <QTextStream>
 #include <cstring>
 #include <errno.h>
 #include <sys/stat.h>
@@ -47,6 +49,39 @@ bool IPCClient::connectToServer()
         m_socketNotifier = nullptr;
     }
 
+    qDebug() << "IPCClient: 开始连接到服务器，套接字路径: " << SOCKET_PATH;
+
+    // 检查服务器套接字文件是否存在
+    struct stat socketStat;
+    if (stat(SOCKET_PATH, &socketStat) != 0) {
+        qWarning() << "IPCClient: 服务器套接字文件不存在: " << strerror(errno);
+        // 创建一个状态文件，记录连接前的状态
+        QFile statusFile("/tmp/ipcclient_status.txt");
+        if (statusFile.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            QTextStream out(&statusFile);
+            out << "连接前状态:\n";
+            out << "Socket Path: " << SOCKET_PATH << "\n";
+            out << "Socket Exists: No\n";
+            out << "Error: " << strerror(errno) << "\n";
+            statusFile.close();
+            qDebug() << "IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt";
+        }
+    } else {
+        qDebug() << "IPCClient: 服务器套接字文件存在，inode: " << socketStat.st_ino;
+        // 创建一个状态文件，记录连接前的状态
+        QFile statusFile("/tmp/ipcclient_status.txt");
+        if (statusFile.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            QTextStream out(&statusFile);
+            out << "连接前状态:\n";
+            out << "Socket Path: " << SOCKET_PATH << "\n";
+            out << "Socket Exists: Yes\n";
+            out << "Socket Inode: " << socketStat.st_ino << "\n";
+            out << "Socket Permissions: " << (socketStat.st_mode & 0777) << "\n";
+            statusFile.close();
+            qDebug() << "IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt";
+        }
+    }
+
     // 创建UNIX域套接字
     m_socketFd = socket(AF_UNIX, SOCK_STREAM, 0);
     if (m_socketFd < 0) {
@@ -62,20 +97,36 @@ bool IPCClient::connectToServer()
     memset(&serverAddr, 0, sizeof(serverAddr));
     serverAddr.sun_family = AF_UNIX;
     strncpy(serverAddr.sun_path, SOCKET_PATH, sizeof(serverAddr.sun_path) - 1);
+    qDebug() << "IPCClient: 套接字地址设置完成，路径: " << serverAddr.sun_path;
 
     // 设置套接字选项：允许重用地址，这在重连时很重要
     int reuseAddr = 1;
     if (setsockopt(m_socketFd, SOL_SOCKET, SO_REUSEADDR, &reuseAddr, sizeof(reuseAddr)) < 0) {
         qWarning() << "IPCClient: 设置套接字选项失败: " << strerror(errno);
         // 继续执行，不因为这个错误而失败
+    } else {
+        qDebug() << "IPCClient: 成功设置套接字重用选项";
     }
 
+    // 检查当前用户权限
+    uid_t currentUid = getuid();
+    gid_t currentGid = getgid();
+    qDebug() << "IPCClient: 当前用户ID: " << currentUid << ", 组ID: " << currentGid;
+
     // 连接到服务器 - 使用::connect明确调用POSIX函数而不是Qt的connect
+    qDebug() << "IPCClient: 开始尝试连接到服务器...";
     if (::connect(m_socketFd, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) < 0) {
         // 连接失败时，记录错误信息
         QString errorMsg = QString("连接服务器失败: %1").arg(strerror(errno));
         emit errorOccurred(errorMsg);
         qWarning() << "IPCClient:" << errorMsg;
+        
+        // 再次检查套接字文件是否存在
+        if (stat(SOCKET_PATH, &socketStat) != 0) {
+            qCritical() << "IPCClient: 连接失败，套接字文件不存在: " << strerror(errno);
+        } else {
+            qCritical() << "IPCClient: 连接失败，但套接字文件存在，inode: " << socketStat.st_ino;
+        }
 
         // 清理资源
         close(m_socketFd);

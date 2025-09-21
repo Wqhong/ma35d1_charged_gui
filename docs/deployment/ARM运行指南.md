@@ -53,11 +53,12 @@
 
 ## 三、在ARM设备上运行程序
 
-### 步骤1：将可执行文件传输到ARM设备
+### 步骤1：将可执行文件和依赖库传输到ARM设备
 
 使用scp、USB或其他方式将以下文件传输到您的ARM设备上：
 - GUI程序：`bin/ArmChargerGUI`
 - 测试进程：`bin/ArmControlTest`
+- 依赖库目录：`bin/dlib/` (包含所有Qt和系统依赖库)
 
 ### 步骤2：在ARM设备上运行程序
 
@@ -67,6 +68,9 @@
 ```bash
 # 添加执行权限
 chmod +x ArmChargerGUI
+
+# 设置依赖库路径（确保程序能找到Qt等依赖库）
+export LD_LIBRARY_PATH=./dlib:${LD_LIBRARY_PATH}
 
 # 直接运行程序（需要图形界面）
 ./ArmChargerGUI
@@ -81,6 +85,9 @@ chmod +x ArmChargerGUI
 ```bash
 # 添加执行权限
 chmod +x ArmControlTest
+
+# 设置依赖库路径（确保测试进程能找到所需依赖库）
+export LD_LIBRARY_PATH=./dlib:${LD_LIBRARY_PATH}
 
 # 启动测试进程（模拟业务逻辑）
 ./ArmControlTest

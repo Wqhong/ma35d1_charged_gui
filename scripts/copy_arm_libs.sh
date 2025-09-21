@@ -42,6 +42,7 @@ find_qt_lib_path() {
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 BIN_DIR="${PROJECT_ROOT}/bin"
+DLIB_DIR="${BIN_DIR}/dlib"
 
 # 设置ARM工具链和库路径
 # 这些路径应该根据实际的ARM开发环境进行调整
@@ -63,6 +64,12 @@ system_libs=("libstdc++" "libgcc_s" "libc" "libm" "libpthread")
 if [ ! -d "${BIN_DIR}" ]; then
     echo_info "创建bin目录: ${BIN_DIR}"
     mkdir -p "${BIN_DIR}"
+fi
+
+# 检查dlib目录是否存在，不存在则创建
+if [ ! -d "${DLIB_DIR}" ]; then
+    echo_info "创建dlib目录: ${DLIB_DIR}"
+    mkdir -p "${DLIB_DIR}"
 fi
 
 # 检查ARM工具链路径是否存在
@@ -96,20 +103,20 @@ if [ ! -d "${SYSTEM_LIB_DIR}" ]; then
 fi
 
 # 拷贝Qt库
-echo_info "开始拷贝Qt库到${BIN_DIR}..."
-for lib in "${qt_libs[@]}"; do
+echo_info "开始拷贝Qt库到${DLIB_DIR}..."
+for lib in "${tqt_libs[@]}"; do
     # 查找实际的库文件
     lib_path="$(find_qt_lib_path "${lib}")"
     if [ -n "${lib_path}" ]; then
-        # 拷贝库文件到bin目录
-        echo_info "拷贝: ${lib_path} -> ${BIN_DIR}/"
-        cp "${lib_path}" "${BIN_DIR}/"
+        # 拷贝库文件到dlib目录
+        echo_info "拷贝: ${lib_path} -> ${DLIB_DIR}/"
+        cp "${lib_path}" "${DLIB_DIR}/"
         
         # 创建符号链接（如果库文件有版本号后缀）
         lib_name="$(basename "${lib_path}")"
         if [[ "${lib_name}" != "${lib}.so" ]]; then
             echo_info "创建符号链接: ${lib}.so -> ${lib_name}"
-            cd "${BIN_DIR}" && ln -sf "${lib_name}" "${lib}.so" && cd -
+            cd "${DLIB_DIR}" && ln -sf "${lib_name}" "${lib}.so" && cd -
         fi
     else
         echo_warn "未找到库: ${lib}"
@@ -122,15 +129,15 @@ for lib in "${system_libs[@]}"; do
     # 查找实际的库文件（可能有版本号后缀）
     lib_path="$(find "${SYSTEM_LIB_DIR}" -name "${lib}*.so*" -type f | head -n 1)"
     if [ -n "${lib_path}" ]; then
-        # 拷贝库文件到bin目录
-        echo_info "拷贝: ${lib_path} -> ${BIN_DIR}/"
-        cp "${lib_path}" "${BIN_DIR}/"
+        # 拷贝库文件到dlib目录
+        echo_info "拷贝: ${lib_path} -> ${DLIB_DIR}/"
+        cp "${lib_path}" "${DLIB_DIR}/"
         
         # 创建符号链接（如果库文件有版本号后缀）
         lib_name="$(basename "${lib_path}")"
         if [[ "${lib_name}" != "${lib}.so" ]]; then
             echo_info "创建符号链接: ${lib}.so -> ${lib_name}"
-            cd "${BIN_DIR}" && ln -sf "${lib_name}" "${lib}.so" && cd -
+            cd "${DLIB_DIR}" && ln -sf "${lib_name}" "${lib}.so" && cd -
         fi
     else
         echo_warn "未找到库: ${lib}"
@@ -140,10 +147,10 @@ done
 # 拷贝完成
 echo_info ""
 echo_info "${GREEN}依赖库拷贝完成！${NC}"
-echo_info "所有ARM GUI依赖库已拷贝到${BIN_DIR}目录"
+echo_info "所有ARM GUI依赖库已拷贝到${DLIB_DIR}目录"
 echo_info ""
 echo_info "提示：如果应用程序仍然无法运行，可能需要以下步骤："
 echo_info "1. 确保SDK_PATH指向正确的ARM工具链路径"
 echo_info "2. 检查应用程序是否有其他未包含的依赖库"
 echo_info "3. 在目标ARM设备上，您可能需要设置LD_LIBRARY_PATH环境变量："
-echo_info "   export LD_LIBRARY_PATH=/path/to/bin:${LD_LIBRARY_PATH}"
+echo_info "   export LD_LIBRARY_PATH=/path/to/bin/dlib:${LD_LIBRARY_PATH}"

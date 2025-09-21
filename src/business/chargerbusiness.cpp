@@ -219,14 +219,39 @@ void ChargerBusiness::onDisconnected()
     qInfo() << "=======================================";
 }
 
-void ChargerBusiness::onStatusReceived(const StatusMessage &status)
-{
+void ChargerBusiness::onStatusReceived(const StatusMessage &status) {
+    // 添加详细的调试信息，确认收到的状态数据
+    qDebug() << "ChargerBusiness: 收到状态数据 - ";
+    qDebug() << " 充电枪ID: " << status.gunId;
+    qDebug() << " 状态: " << static_cast<int>(status.state) << " (" << stateToString(status.state) << ")";
+    qDebug() << " 电量: " << status.batteryLevel << "%";
+    qDebug() << " 电流: " << status.current << "A";
+    qDebug() << " 电压: " << status.voltage << "V";
+    qDebug() << " 充电时间: " << status.chargingTime << "分钟";
+
     // 现在status.state已经是AppState类型，不需要转换
     AppState appState = status.state;
     BusinessData businessData = convertToBusinessData(status);
-    
+
+    // 打印将要触发的状态变化
+    qDebug() << "ChargerBusiness: 触发状态变化 - 新状态: " << 
+                static_cast<int>(appState) << " (" << stateToString(appState) << ")";
+
     // 触发状态变化
     m_businessInterface->triggerStateChange(appState, businessData);
+    qDebug() << "ChargerBusiness: 状态变化已触发";
+}
+
+// 添加一个辅助函数，将AppState转换为字符串以便调试
+QString ChargerBusiness::stateToString(AppState state) {
+    switch (state) {
+    case AppState::Standby:     return "Standby";
+    case AppState::Starting:    return "Starting";
+    case AppState::Charging:    return "Charging";
+    case AppState::Charged:     return "Charged";
+    case AppState::Maintenance: return "Maintenance";
+    default:                    return "Unknown";
+    }
 }
 
 void ChargerBusiness::onErrorOccurred(const QString &errorMsg)

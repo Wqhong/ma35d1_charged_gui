@@ -53,6 +53,9 @@ public slots:
 private:
     // 将StatusMessage转换为BusinessData
     BusinessData convertToBusinessData(const StatusMessage &status);
+    
+    // 将AppState转换为字符串以便调试
+    QString stateToString(AppState state);
 
 private:
     // 业务接口

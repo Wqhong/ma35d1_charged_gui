@@ -26,6 +26,7 @@ echo_error() {
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 BIN_DIR="${PROJECT_ROOT}/bin"
+DLIB_DIR="${BIN_DIR}/dlib"
 
 # 设置ARM工具链和库路径
 SDK_PATH="${SDK_PATH:-/opt/aarch64-nuvoton-linux-gnu_sdk-buildroot}"
@@ -38,9 +39,9 @@ QT_LIB_PATH="${SYSROOT}/usr/lib"
 SYSTEM_LIB_PATH="${SYSROOT}/lib"
 
 # 定义需要拷贝的Qt5库
-QT_LIBS=("libQt5Widgets.so.5.12.8" "libQt5Gui.so.5.12.8" "libQt5Core.so.5.12.8" 
-         "libQt5Network.so.5.12.8" "libQt5DBus.so.5.12.8" "libQt5Xml.so.5.12.8" 
-         "libQt5PrintSupport.so.5.12.8" "libQt5Sql.so.5.12.8" "libQt5Concurrent.so.5.12.8" 
+QT_LIBS=("libQt5Widgets.so.5.12.8" "libQt5Gui.so.5.12.8" "libQt5Core.so.5.12.8"
+         "libQt5Network.so.5.12.8" "libQt5DBus.so.5.12.8" "libQt5Xml.so.5.12.8"
+         "libQt5PrintSupport.so.5.12.8" "libQt5Sql.so.5.12.8" "libQt5Concurrent.so.5.12.8"
          "libQt5OpenGL.so.5.12.8")
 
 # 定义需要拷贝的系统库
@@ -50,6 +51,12 @@ SYSTEM_LIBS=("libgcc_s.so" "libc-2.32.so" "libm-2.32.so" "libpthread-2.32.so" "l
 if [ ! -d "${BIN_DIR}" ]; then
     echo_info "创建bin目录: ${BIN_DIR}"
     mkdir -p "${BIN_DIR}"
+fi
+
+# 检查dlib目录是否存在，不存在则创建
+if [ ! -d "${DLIB_DIR}" ]; then
+    echo_info "创建dlib目录: ${DLIB_DIR}"
+    mkdir -p "${DLIB_DIR}"
 fi
 
 # 检查ARM工具链路径是否存在
@@ -73,26 +80,26 @@ if [ ! -d "${SYSTEM_LIB_PATH}" ]; then
 fi
 
 # 拷贝Qt库
-echo_info "开始拷贝Qt库到${BIN_DIR}..."
+echo_info "开始拷贝Qt库到${DLIB_DIR}..."
 for lib in "${QT_LIBS[@]}"; do
     lib_path="${QT_LIB_PATH}/${lib}"
     if [ -f "${lib_path}" ]; then
-        # 拷贝库文件到bin目录
-        echo_info "拷贝: ${lib_path} -> ${BIN_DIR}/"
-        cp "${lib_path}" "${BIN_DIR}/"
-        
+        # 拷贝库文件到dlib目录
+        echo_info "拷贝: ${lib_path} -> ${DLIB_DIR}/"
+        cp "${lib_path}" "${DLIB_DIR}/"
+
         # 直接拷贝实际文件作为基础名称
         base_name="$(echo "${lib}" | sed 's/\.so\.[0-9\.]*$/.so/')"
-        if [ -f "${BIN_DIR}/${lib}" ]; then
+        if [ -f "${DLIB_DIR}/${lib}" ]; then
             echo_info "拷贝: ${lib} -> ${base_name}（实际文件拷贝）"
-            cp "${BIN_DIR}/${lib}" "${BIN_DIR}/${base_name}"
+            cp "${DLIB_DIR}/${lib}" "${DLIB_DIR}/${base_name}"
         fi
-        
+
         # 直接拷贝实际文件作为主要版本号
         major_version="$(echo "${lib}" | sed 's/\.so\.\([0-9]\)\.[0-9\.]*$/.so.\1/')"
-        if [ -f "${BIN_DIR}/${lib}" ] && [ "${major_version}" != "${base_name}" ]; then
+        if [ -f "${DLIB_DIR}/${lib}" ] && [ "${major_version}" != "${base_name}" ]; then
             echo_info "拷贝: ${lib} -> ${major_version}（实际文件拷贝）"
-            cp "${BIN_DIR}/${lib}" "${BIN_DIR}/${major_version}"
+            cp "${DLIB_DIR}/${lib}" "${DLIB_DIR}/${major_version}"
         fi
     else
         echo_warn "未找到库: ${lib}"
@@ -107,18 +114,18 @@ for lib in "${SYSTEM_LIBS[@]}"; do
     if [ -z "${lib_path}" ]; then
         lib_path="$(find "${SYSROOT}" -name "${lib}" -type f | head -n 1)"
     fi
-    
+
     if [ -n "${lib_path}" ]; then
-        # 拷贝库文件到bin目录
-        echo_info "拷贝: ${lib_path} -> ${BIN_DIR}/"
-        cp "${lib_path}" "${BIN_DIR}/"
-        
+        # 拷贝库文件到dlib目录
+        echo_info "拷贝: ${lib_path} -> ${DLIB_DIR}/"
+        cp "${lib_path}" "${DLIB_DIR}/"
+
         # 直接拷贝实际文件作为基础名称（如果库文件有版本号后缀）
         lib_name="$(basename "${lib_path}")"
         base_name="$(echo "${lib_name}" | sed 's/\.so\.[0-9\.-]*$/.so/')"
-        if [ -f "${BIN_DIR}/${lib_name}" ]; then
+        if [ -f "${DLIB_DIR}/${lib_name}" ]; then
             echo_info "拷贝: ${lib_name} -> ${base_name}（实际文件拷贝）"
-            cp "${BIN_DIR}/${lib_name}" "${BIN_DIR}/${base_name}"
+            cp "${DLIB_DIR}/${lib_name}" "${DLIB_DIR}/${base_name}"
         fi
     else
         echo_warn "未找到库: ${lib}"
@@ -129,12 +136,12 @@ done
 if [ -n "$(ls -A "${BIN_DIR}"/*.so* 2>/dev/null)" ]; then
     echo_info ""
     echo_info "${GREEN}依赖库拷贝完成！${NC}"
-    echo_info "已成功拷贝以下库到${BIN_DIR}目录："
-    ls -l "${BIN_DIR}"/*.so* 2>/dev/null | awk '{print "- " $9}' | head -n 10
+    echo_info "已成功拷贝以下库到${DLIB_DIR}目录："
+    ls -l "${DLIB_DIR}"/*.so* 2>/dev/null | awk '{print "- " $9}' | head -n 10
     echo_info "...（显示前10个文件）"
     echo_info ""
     echo_info "提示：在目标ARM设备上，您可能需要设置LD_LIBRARY_PATH环境变量："
-    echo_info "   export LD_LIBRARY_PATH=/path/to/bin:${LD_LIBRARY_PATH}"
+    echo_info "   export LD_LIBRARY_PATH=/path/to/bin/dlib:${LD_LIBRARY_PATH}"
 else
     echo_error "没有成功拷贝任何库文件，请检查路径配置和权限"
     exit 1
