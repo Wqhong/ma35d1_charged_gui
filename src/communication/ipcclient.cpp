@@ -11,11 +11,16 @@ IPCClient::IPCClient(QObject *parent)
     , m_socketFd(-1)
     , m_socketNotifier(nullptr)
     , m_isConnected(false)
+    , m_heartbeatSequence(0)
+    , m_heartbeatTimeoutMs(15000) // 默认15秒超时
 {
     // 创建连接健康检查定时器
     m_healthCheckTimer = new QTimer(this);
     m_healthCheckTimer->setInterval(5000); // 每5秒检查一次
     connect(m_healthCheckTimer, &QTimer::timeout, this, &IPCClient::checkConnectionHealth);
+
+    // 初始化上次心跳接收时间
+    m_lastHeartbeatReceived.start();
 }
 
 IPCClient::~IPCClient()
@@ -71,7 +76,7 @@ bool IPCClient::connectToServer()
         QString errorMsg = QString("连接服务器失败: %1").arg(strerror(errno));
         emit errorOccurred(errorMsg);
         qWarning() << "IPCClient:" << errorMsg;
-        
+
         // 清理资源
         close(m_socketFd);
         m_socketFd = -1;
@@ -86,8 +91,15 @@ bool IPCClient::connectToServer()
     qInfo() << "IPCClient: 成功连接到服务器";
     emit connected();
 
+    // 重置心跳相关参数
+    m_heartbeatSequence = 0;
+    m_lastHeartbeatReceived.restart();
+
     // 启动连接健康检查
     m_healthCheckTimer->start();
+
+    // 立即发送第一个心跳包
+    sendHeartbeat();
 
     return true;
 }
@@ -123,26 +135,42 @@ void IPCClient::disconnectFromServer()
 
 bool IPCClient::sendMessage(const char *message, size_t length)
 {
-    QMutexLocker locker(&m_mutex);
+    // 封装为COMMAND类型的消息并发送
+    return sendMessageWithHeader(MessageType::COMMAND, message, length);
+}
 
-    if (!m_isConnected || m_socketFd < 0) {
-        return false;
+bool IPCClient::sendHeartbeat()
+{
+    HeartbeatPacket heartbeat;
+    heartbeat.timestamp = QDateTime::currentMSecsSinceEpoch();
+    heartbeat.sequenceId = m_heartbeatSequence++;
+
+    bool result = sendMessageWithHeader(MessageType::HEARTBEAT, reinterpret_cast<const char*>(&heartbeat), sizeof(heartbeat));
+
+    if (result) {
+        qDebug() << "IPCClient: 发送心跳包成功，序列号: " << heartbeat.sequenceId;
+    } else {
+        qWarning() << "IPCClient: 发送心跳包失败";
     }
 
-    // 发送消息
-    ssize_t sentBytes = send(m_socketFd, message, length, 0);
-    if (sentBytes < 0) {
-        emit errorOccurred(QString("发送消息失败: %1").arg(strerror(errno)));
-        disconnectFromServer();
-        return false;
-    }
-
-    return sentBytes == static_cast<ssize_t>(length);
+    return result;
 }
 
 bool IPCClient::isConnected() const
 {
     return m_isConnected;
+}
+
+void IPCClient::setHeartbeatTimeout(int timeoutMs)
+{
+    QMutexLocker locker(&m_mutex);
+    m_heartbeatTimeoutMs = timeoutMs;
+    qInfo() << "IPCClient: 设置心跳超时时间为" << timeoutMs << "毫秒";
+}
+
+qint64 IPCClient::lastHeartbeatReceived() const
+{
+    return m_lastHeartbeatReceived.elapsed();
 }
 
 void IPCClient::onSocketReadyRead()
@@ -153,18 +181,18 @@ void IPCClient::onSocketReadyRead()
         return;
     }
 
-    // 读取状态消息 - 使用简单的StatusMessage结构体进行二进制传输
-    StatusMessage status;
-    ssize_t bytesRead = read(m_socketFd, &status, sizeof(status));
+    // 首先读取消息头
+    MessageHeader header;
+    ssize_t headerBytesRead = read(m_socketFd, &header, sizeof(MessageHeader));
 
-    if (bytesRead < 0) {
+    if (headerBytesRead < 0) {
         // 读取错误，可能是连接断开
-        QString errorMsg = QString("读取消息失败: %1").arg(strerror(errno));
+        QString errorMsg = QString("读取消息头失败: %1").arg(strerror(errno));
         qWarning() << "IPCClient: " << errorMsg;
         emit errorOccurred(errorMsg);
         disconnectFromServer();
         return;
-    } else if (bytesRead == 0) {
+    } else if (headerBytesRead == 0) {
         // 连接正常关闭（EOF）
         qInfo() << "IPCClient: 检测到服务器连接关闭";
         emit errorOccurred("服务器连接已关闭");
@@ -172,30 +200,73 @@ void IPCClient::onSocketReadyRead()
         return;
     }
 
-    // 确保读取了完整的消息
-    if (bytesRead == sizeof(status)) {
-        // 发送状态信息信号
-        emit statusReceived(status);
-        
-        qDebug() << "IPCClient: 收到状态数据 - 充电枪ID: " << status.gunId
-                 << ", 电量: " << status.batteryLevel
-                 << ", 电流: " << status.current
-                 << ", 电压: " << status.voltage;
+    // 确保读取了完整的消息头
+    if (headerBytesRead == sizeof(MessageHeader)) {
+        // 读取消息体
+        QByteArray payload;
+        payload.resize(header.payloadSize);
+
+        ssize_t payloadBytesRead = read(m_socketFd, payload.data(), header.payloadSize);
+
+        if (payloadBytesRead < 0) {
+            QString errorMsg = QString("读取消息体失败: %1").arg(strerror(errno));
+            qWarning() << "IPCClient: " << errorMsg;
+            emit errorOccurred(errorMsg);
+            disconnectFromServer();
+            return;
+        }
+
+        // 根据消息类型处理不同的消息
+        switch (header.type) {
+        case MessageType::STATUS:
+            if (payloadBytesRead == sizeof(StatusMessage)) {
+                StatusMessage status;
+                memcpy(&status, payload.data(), sizeof(StatusMessage));
+                emit statusReceived(status);
+
+                qDebug() << "IPCClient: 收到状态数据 - 充电枪ID: " << status.gunId
+                         << ", 电量: " << status.batteryLevel
+                         << ", 电流: " << status.current
+                         << ", 电压: " << status.voltage;
+            } else {
+                qWarning() << "IPCClient: 收到不完整的状态消息，字节数: " << payloadBytesRead;
+            }
+            break;
+
+        case MessageType::HEARTBEAT:
+            if (payloadBytesRead == sizeof(HeartbeatPacket)) {
+                HeartbeatPacket heartbeat;
+                memcpy(&heartbeat, payload.data(), sizeof(HeartbeatPacket));
+                processHeartbeat(heartbeat);
+            } else {
+                qWarning() << "IPCClient: 收到不完整的心跳消息，字节数: " << payloadBytesRead;
+            }
+            break;
+
+        case MessageType::COMMAND:
+            // 处理命令消息
+            qDebug() << "IPCClient: 收到命令消息，长度: " << payloadBytesRead;
+            // 这里可以添加命令处理逻辑
+            break;
+
+        default:
+            qWarning() << "IPCClient: 收到未知类型的消息: " << static_cast<int>(header.type);
+            break;
+        }
     } else {
-        // 收到不完整的消息，可能是连接出现问题
-        qWarning() << "IPCClient: 收到不完整的消息，字节数: " << bytesRead;
-        // 不立即断开连接，但记录警告
+        // 收到不完整的消息头
+        qWarning() << "IPCClient: 收到不完整的消息头，字节数: " << headerBytesRead;
     }
 }
 
 void IPCClient::checkConnectionHealth()
 {
     QMutexLocker locker(&m_mutex);
-    
+
     if (!m_isConnected) {
         return;
     }
-    
+
     // 检查套接字文件是否存在
     struct stat socketStat;
     if (stat(SOCKET_PATH, &socketStat) != 0) {
@@ -205,7 +276,63 @@ void IPCClient::checkConnectionHealth()
         disconnectFromServer();
         return;
     }
-    
-    // 尝试发送心跳包或检查套接字状态
-    // 这里可以添加更多的健康检查逻辑
+
+    // 检查心跳是否超时
+    qint64 elapsed = m_lastHeartbeatReceived.elapsed();
+    if (elapsed > m_heartbeatTimeoutMs) {
+        qWarning() << "IPCClient: 心跳超时，上次收到心跳已超过" << elapsed << "毫秒";
+        emit heartbeatTimeout();
+        emit errorOccurred(QString("心跳超时，上次收到心跳已超过%1毫秒").arg(elapsed));
+        disconnectFromServer();
+        return;
+    }
+
+    // 定期发送心跳包
+    static int sendCounter = 0;
+    if (++sendCounter >= 3) { // 每3次检查发送一次心跳包（约15秒）
+        sendCounter = 0;
+        sendHeartbeat();
+    }
+}
+
+void IPCClient::processHeartbeat(const HeartbeatPacket &packet)
+{
+    // 更新上次收到心跳的时间
+    m_lastHeartbeatReceived.restart();
+
+    qDebug() << "IPCClient: 收到心跳包，序列号: " << packet.sequenceId
+             << ", 时间戳: " << packet.timestamp;
+}
+
+bool IPCClient::sendMessageWithHeader(MessageType type, const char *payload, size_t payloadSize)
+{
+    QMutexLocker locker(&m_mutex);
+
+    if (!m_isConnected || m_socketFd < 0) {
+        return false;
+    }
+
+    // 构建消息头
+    MessageHeader header;
+    header.type = type;
+    header.payloadSize = payloadSize;
+
+    // 先发送消息头
+    ssize_t headerSent = send(m_socketFd, &header, sizeof(MessageHeader), 0);
+    if (headerSent < 0) {
+        emit errorOccurred(QString("发送消息头失败: %1").arg(strerror(errno)));
+        disconnectFromServer();
+        return false;
+    }
+
+    // 再发送消息体
+    ssize_t payloadSent = send(m_socketFd, payload, payloadSize, 0);
+    if (payloadSent < 0) {
+        emit errorOccurred(QString("发送消息体失败: %1").arg(strerror(errno)));
+        disconnectFromServer();
+        return false;
+    }
+
+    return headerSent == static_cast<ssize_t>(sizeof(MessageHeader)) &&
+           payloadSent == static_cast<ssize_t>(payloadSize);
 }

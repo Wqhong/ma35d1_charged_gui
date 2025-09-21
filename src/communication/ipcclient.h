@@ -11,10 +11,31 @@
 #include <sys/un.h>
 #include <unistd.h>
 #include <QString>
+#include <QTime>
+#include <QElapsedTimer>
 #include "../../api/appstates.h"
 
 // 定义UNIX域套接字路径
 #define SOCKET_PATH "/tmp/charger_status_socket"
+
+// 消息类型枚举
+enum class MessageType {
+    HEARTBEAT = 0,
+    STATUS = 1,
+    COMMAND = 2
+};
+
+// 定义消息头结构体
+typedef struct {
+    MessageType type;       // 消息类型
+    size_t payloadSize;     // 有效载荷大小
+} MessageHeader;
+
+// 定义心跳包结构体
+typedef struct {
+    qint64 timestamp;       // 时间戳
+    int sequenceId;         // 序列号
+} HeartbeatPacket;
 
 // 定义状态消息结构体
 typedef struct {
@@ -29,7 +50,7 @@ typedef struct {
 /**
  * @brief IPC客户端类
  *
- * 负责与测试进程进行通信，接收充电桩状态信息
+ * 负责与测试进程进行通信，接收充电桩状态信息，提供心跳机制确保连接可靠性
  */
 class IPCClient : public QObject
 {
@@ -46,9 +67,18 @@ public:
 
     // 发送消息给服务器
     bool sendMessage(const char *message, size_t length);
-    
+
+    // 发送心跳包
+    bool sendHeartbeat();
+
     // 检查连接状态
     bool isConnected() const;
+
+    // 设置心跳超时时间(毫秒)
+    void setHeartbeatTimeout(int timeoutMs);
+
+    // 获取上次收到心跳的时间
+    qint64 lastHeartbeatReceived() const;
 
 
 signals:
@@ -62,12 +92,18 @@ signals:
     // 错误信号
     void errorOccurred(const QString &errorMsg);
 
+    // 心跳超时信号
+    void heartbeatTimeout();
+
 private slots:
     // 处理套接字数据
     void onSocketReadyRead();
-    
+
     // 检查连接健康状态
     void checkConnectionHealth();
+
+    // 处理接收到的心跳包
+    void processHeartbeat(const HeartbeatPacket &packet);
 
 private:
     // 套接字文件描述符
@@ -81,9 +117,17 @@ private:
 
     // 连接状态
     std::atomic<bool> m_isConnected;
-    
+
     // 连接健康检查定时器
     QTimer *m_healthCheckTimer;
+
+    // 心跳相关
+    int m_heartbeatSequence;      // 心跳序列号
+    QElapsedTimer m_lastHeartbeatReceived; // 上次收到心跳的时间
+    int m_heartbeatTimeoutMs;     // 心跳超时时间(毫秒)
+
+    // 发送带消息头的完整消息
+    bool sendMessageWithHeader(MessageType type, const char *payload, size_t payloadSize);
 };
 
 #endif // IPCCLIENT_H
