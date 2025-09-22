@@ -72,6 +72,8 @@ private:
     
     // 重连尝试次数计数
     int m_reconnectAttempts;
+    
+
 };
 
 #endif // CHARGERBUSINESS_H

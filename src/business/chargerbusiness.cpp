@@ -55,7 +55,7 @@ void ChargerBusiness::start()
     if (!m_isRunning) {
         m_isRunning = true;
         
-        // 初始状态为维护状态 - 但不立即触发，让ApplicationController先设置UI初始化标志
+        // 初始状态为维护状态
         // 状态触发会在onConnected中完成
 
         
@@ -117,7 +117,7 @@ void ChargerBusiness::onConnected()
         
         m_businessInterface->triggerStateChange(AppState::Standby, standbyData);
     } else {
-        qWarning() << "业务接口无效或UI未初始化，无法切换到待机状态";
+        qWarning() << "业务接口无效，无法切换到待机状态";
     }
 }
 
@@ -373,13 +373,13 @@ void ChargerBusiness::resetIPCConnection()
     qInfo() << "重置IPC连接开始";
     
     // 先切换到维护状态
-    if (m_businessInterface && m_uiInitialized && m_businessInterface->getCurrentState() != AppState::Maintenance) {
+    if (m_businessInterface && m_businessInterface->getCurrentState() != AppState::Maintenance) {
         qInfo() << "切换到维护状态以进行连接重置";
         BusinessData maintenanceData;
         maintenanceData.message = "系统正在重置连接，请稍候...";
         m_businessInterface->triggerStateChange(AppState::Maintenance, maintenanceData);
     } else {
-        qWarning() << "业务接口无效或UI未初始化，无法切换到维护状态";
+        qWarning() << "业务接口无效，无法切换到维护状态";
     }
     
     // 停止重连定时器
