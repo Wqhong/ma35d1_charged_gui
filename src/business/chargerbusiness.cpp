@@ -11,6 +11,7 @@ ChargerBusiness::ChargerBusiness(BusinessInterface *businessInterface, QObject *
     , m_isRunning(false)
     , m_reconnectTimer(nullptr)
 {
+    m_reconnectAttempts = 0;
     // 创建IPC客户端
     m_ipcClient = new IPCClient(this);
     
@@ -54,9 +55,9 @@ void ChargerBusiness::start()
     if (!m_isRunning) {
         m_isRunning = true;
         
-        // 初始状态为维护状态
-        BusinessData maintenanceData;
-        m_businessInterface->triggerStateChange(AppState::Maintenance, maintenanceData);
+        // 初始状态为维护状态 - 但不立即触发，让ApplicationController先设置UI初始化标志
+        // 状态触发会在onConnected中完成
+
         
         // 尝试连接到测试进程
         if (!m_ipcClient->connectToServer()) {
@@ -115,6 +116,8 @@ void ChargerBusiness::onConnected()
         standbyData.gunId = 1;
         
         m_businessInterface->triggerStateChange(AppState::Standby, standbyData);
+    } else {
+        qWarning() << "业务接口无效或UI未初始化，无法切换到待机状态";
     }
 }
 
@@ -129,7 +132,7 @@ void ChargerBusiness::onDisconnected()
     BusinessData maintenanceData;
     maintenanceData.message = "连接已断开，系统进入维护状态";
     
-    // 确保触发状态变化信号时UI组件有效
+    // 确保触发状态变化信号
     if (m_businessInterface) {
         m_businessInterface->triggerStateChange(AppState::Maintenance, maintenanceData);
         qInfo() << "已触发状态变化到维护状态";
@@ -264,7 +267,7 @@ void ChargerBusiness::onErrorOccurred(const QString &errorMsg)
         errorMsg.contains("套接字文件不存在")) {
         
         // 检查当前是否已经是维护状态，如果不是则切换
-        if (m_businessInterface->getCurrentState() != AppState::Maintenance) {
+        if (m_businessInterface && m_businessInterface->getCurrentState() != AppState::Maintenance) {
             qInfo() << "连接错误";
             qInfo() << "切换到维护状态";
             
@@ -332,7 +335,7 @@ void ChargerBusiness::attemptReconnect()
     }
     
     // 动态调整重连间隔
-    if (m_reconnectAttempts > 5 && m_reconnectTimer && m_reconnectTimer->interval() != 2000) {
+    if (m_reconnectTimer && m_reconnectAttempts > 5 && m_reconnectTimer->interval() != 2000) {
         m_reconnectTimer->setInterval(2000);
         qInfo() << "调整重连间隔为2秒";
     }
@@ -370,22 +373,28 @@ void ChargerBusiness::resetIPCConnection()
     qInfo() << "重置IPC连接开始";
     
     // 先切换到维护状态
-    if (m_businessInterface->getCurrentState() != AppState::Maintenance) {
+    if (m_businessInterface && m_uiInitialized && m_businessInterface->getCurrentState() != AppState::Maintenance) {
         qInfo() << "切换到维护状态以进行连接重置";
         BusinessData maintenanceData;
         maintenanceData.message = "系统正在重置连接，请稍候...";
         m_businessInterface->triggerStateChange(AppState::Maintenance, maintenanceData);
+    } else {
+        qWarning() << "业务接口无效或UI未初始化，无法切换到维护状态";
     }
     
     // 停止重连定时器
-    m_reconnectTimer->stop();
+    if (m_reconnectTimer) {
+        m_reconnectTimer->stop();
+    }
     
     // 断开当前连接
     m_ipcClient->disconnectFromServer();
     
     // 重置重连参数
     m_reconnectAttempts = 0;
-    m_reconnectTimer->setInterval(2000);
+    if (m_reconnectTimer) {
+        m_reconnectTimer->setInterval(2000);
+    }
     
     // 等待一小段时间，确保连接完全断开
     QThread::sleep(1);
@@ -404,7 +413,9 @@ void ChargerBusiness::resetIPCConnection()
     if (!connected) {
         // 如果第一次连接失败，启动重连定时器
         qWarning() << "首次重连失败，启动重连定时器";
-        m_reconnectTimer->start();
+        if (m_reconnectTimer) {
+            m_reconnectTimer->start();
+        }
     }
     
     qInfo() << "IPC连接重置完成";
