@@ -205,32 +205,32 @@ void UIStateManager::switchToState(AppState state, const BusinessData &data)
     }
     
     // 强制刷新界面，无论状态是否变化
-                if (mainContent) {
-                    qDebug() << "UIStateManager: Forcing UI refresh";
-                    // 强制打开更新
-                    mainContent->setUpdatesEnabled(true);
-                    mainContent->update();
-                    mainContent->repaint(); // 强制立即重绘
-                    
-                    // 调用processEvents确保UI事件被处理
-                    QCoreApplication::processEvents();
-                    
-                    // 确保当前窗口部件也被刷新
-                    if (mainContent->layout() && qobject_cast<QStackedLayout*>(mainContent->layout())) {
-                        QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
-                        QWidget *currentWidget = stackedLayout->currentWidget();
-                        if (currentWidget) {
-                            qDebug() << "UIStateManager: Force refresh for widget" << currentWidget->metaObject()->className();
-                            // 强制打开更新
-                            currentWidget->setUpdatesEnabled(true);
-                            currentWidget->update();
-                            currentWidget->repaint();
-                            
-                            // 调用processEvents确保UI事件被处理
-                            QCoreApplication::processEvents();
-                        }
-                    }
-                }
+    if (mainContent) {
+        qDebug() << "UIStateManager: Forcing UI refresh";
+        // 强制打开更新
+        mainContent->setUpdatesEnabled(true);
+        mainContent->update();
+        mainContent->repaint(); // 强制立即重绘
+        
+        // 调用processEvents确保UI事件被处理
+        QCoreApplication::processEvents();
+        
+        // 确保当前窗口部件也被刷新
+        if (mainContent->layout() && qobject_cast<QStackedLayout*>(mainContent->layout())) {
+            QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
+            QWidget *currentWidget = stackedLayout->currentWidget();
+            if (currentWidget) {
+                qDebug() << "UIStateManager: Force refresh for widget" << currentWidget->metaObject()->className();
+                // 强制打开更新
+                currentWidget->setUpdatesEnabled(true);
+                currentWidget->update();
+                currentWidget->repaint();
+                
+                // 调用processEvents确保UI事件被处理
+                QCoreApplication::processEvents();
+            }
+        }
+    }
     
     // 强制更新UI数据，无论状态是否变化
     qDebug() << "UIStateManager: Force updating UI data";

@@ -23,8 +23,8 @@ UI初始化状态已更新为： true
 UI初始化完成，立即触发当前状态： 1
 UIStateManager: State changed to 1
 UIStateManager: Switching to state 1
-UIStateManager: Current thread ID: 0x723f9c5ef780
-UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(225,221 800x722)
+UIStateManager: Current thread ID: 0x7d9ca03fd780
+UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(130,188 800x722)
 UIStateManager: MainWindow updatesEnabled: true isMinimized: false isMaximized: false
 UIStateManager: MainWindow windowFlags: QFlags<Qt::WindowType>(Window|WindowTitleHint|WindowSystemMenuHint|WindowMinMaxButtonsHint|WindowCloseButtonHint|WindowFullscreenButtonHint)
 UIStateManager: Found mainContent widget
@@ -59,8 +59,8 @@ UIStateManager: Charger gun status indicators updated
 UIStateManager: UI data update completed
 UIStateManager: State switching completed for state 1
 UIStateManager: Switching to state 1
-UIStateManager: Current thread ID: 0x723f9c5ef780
-UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(225,221 800x722)
+UIStateManager: Current thread ID: 0x7d9ca03fd780
+UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(130,188 800x722)
 UIStateManager: MainWindow updatesEnabled: true isMinimized: false isMaximized: false
 UIStateManager: MainWindow windowFlags: QFlags<Qt::WindowType>(Window|WindowTitleHint|WindowSystemMenuHint|WindowMinMaxButtonsHint|WindowCloseButtonHint|WindowFullscreenButtonHint)
 UIStateManager: Found mainContent widget
@@ -98,8 +98,8 @@ UIStateManager: State switching completed for state 1
 设置初始状态为维护状态
 UIStateManager: State changed to 0
 UIStateManager: Switching to state 0
-UIStateManager: Current thread ID: 0x723f9c5ef780
-UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(225,221 800x722)
+UIStateManager: Current thread ID: 0x7d9ca03fd780
+UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(130,188 800x722)
 UIStateManager: MainWindow updatesEnabled: true isMinimized: false isMaximized: false
 UIStateManager: MainWindow windowFlags: QFlags<Qt::WindowType>(Window|WindowTitleHint|WindowSystemMenuHint|WindowMinMaxButtonsHint|WindowCloseButtonHint|WindowFullscreenButtonHint)
 UIStateManager: State change detected - old: 1 new: 0
@@ -136,8 +136,8 @@ UIStateManager: Charger gun status indicators updated
 UIStateManager: UI data update completed
 UIStateManager: State switching completed for state 0
 UIStateManager: Switching to state 0
-UIStateManager: Current thread ID: 0x723f9c5ef780
-UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(225,221 800x722)
+UIStateManager: Current thread ID: 0x7d9ca03fd780
+UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(130,188 800x722)
 UIStateManager: MainWindow updatesEnabled: true isMinimized: false isMaximized: false
 UIStateManager: MainWindow windowFlags: QFlags<Qt::WindowType>(Window|WindowTitleHint|WindowSystemMenuHint|WindowMinMaxButtonsHint|WindowCloseButtonHint|WindowFullscreenButtonHint)
 UIStateManager: Found mainContent widget
@@ -171,7 +171,7 @@ UIStateManager: UI data update completed
 UIStateManager: State switching completed for state 0
 已触发初始状态变化到维护状态
 IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
-IPCClient: 服务器套接字文件存在，inode:  225940
+IPCClient: 服务器套接字文件存在，inode:  225959
 IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
 IPCClient: 成功创建套接字，文件描述符:  9
 IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
@@ -185,8 +185,8 @@ IPCClient: 成功连接到服务器
 连接成功，从当前状态 0 切换到待机状态
 UIStateManager: State changed to 1
 UIStateManager: Switching to state 1
-UIStateManager: Current thread ID: 0x723f9c5ef780
-UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(225,221 800x722)
+UIStateManager: Current thread ID: 0x7d9ca03fd780
+UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(130,188 800x722)
 UIStateManager: MainWindow updatesEnabled: true isMinimized: false isMaximized: false
 UIStateManager: MainWindow windowFlags: QFlags<Qt::WindowType>(Window|WindowTitleHint|WindowSystemMenuHint|WindowMinMaxButtonsHint|WindowCloseButtonHint|WindowFullscreenButtonHint)
 UIStateManager: State change detected - old: 0 new: 1
@@ -225,8 +225,8 @@ UIStateManager: Charger gun status indicators updated
 UIStateManager: UI data update completed
 UIStateManager: State switching completed for state 1
 UIStateManager: Switching to state 1
-UIStateManager: Current thread ID: 0x723f9c5ef780
-UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(225,221 800x722)
+UIStateManager: Current thread ID: 0x7d9ca03fd780
+UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(130,188 800x722)
 UIStateManager: MainWindow updatesEnabled: true isMinimized: false isMaximized: false
 UIStateManager: MainWindow windowFlags: QFlags<Qt::WindowType>(Window|WindowTitleHint|WindowSystemMenuHint|WindowMinMaxButtonsHint|WindowCloseButtonHint|WindowFullscreenButtonHint)
 UIStateManager: Found mainContent widget
