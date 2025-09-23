@@ -1,0 +1,813 @@
+ApplicationController::initialize() 开始初始化应用程序
+ApplicationController::setupFontAndEncoding() 设置字体和编码
+无法加载指定的中文字体，使用系统默认字体
+ApplicationController::setupFontAndEncoding() 字体和编码设置完成
+首次访问二维码图片缓存，尝试加载图片
+成功通过资源路径加载二维码图片
+ChargingStatusWidget: Failed to load battery icon, using text fallback
+"充电完成图标 loaded successfully with absolute path!"
+Successfully loaded Chinese font: "文泉驛微米黑" from ":/fonts/wqy-microhei.ttf"
+主窗口创建完成
+业务接口创建完成
+UI状态管理器创建完成
+UIStateManager: UI refresh timer started, interval: 5000 ms (1 time per 5 seconds)
+UI状态管理器初始化完成
+重连定时器信号槽连接完成，使用attemptReconnect()方法
+充电业务逻辑创建完成
+充电管理器已设置到主窗口
+ApplicationController::initialize() 初始化完成
+ApplicationController::start() 开始启动应用程序
+主窗口已显示
+设置UI初始化标志为true
+UI初始化状态已更新为： true
+UI初始化完成，立即触发当前状态： 1
+UIStateManager: State changed to 1
+UIStateManager: Switching to state 1
+UIStateManager: Current thread ID: 0x7a70d3157780
+UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: false geometry: QRect(0,0 800x722)
+UIStateManager: MainWindow updatesEnabled: true isMinimized: false isMaximized: false
+UIStateManager: MainWindow windowFlags: QFlags<Qt::WindowType>(Window|WindowTitleHint|WindowSystemMenuHint|WindowMinMaxButtonsHint|WindowCloseButtonHint|WindowFullscreenButtonHint)
+UIStateManager: Found mainContent widget
+UIStateManager: mainContent geometry - x: 120 y: 40 width: 680 height: 682
+UIStateManager: mainContent visible: true enabled: true updatesEnabled: true autoFillBackground: false hasHeightForWidth: false
+UIStateManager: Found stackedLayout with 5 widgets
+UIStateManager: Widget at index 0 is StandbyStatusWidget visible: true updatesEnabled: true
+UIStateManager: Widget at index 1 is StartingStatusWidget visible: false updatesEnabled: true
+UIStateManager: Widget at index 2 is ChargingStatusWidget visible: false updatesEnabled: true
+UIStateManager: Widget at index 3 is ChargedStatusWidget visible: false updatesEnabled: true
+UIStateManager: Widget at index 4 is MaintenanceWidget visible: false updatesEnabled: true
+UIStateManager: State to index mapping - Standby:0, Starting:1, Charging:2, Charged:3, Maintenance:4
+UIStateManager: Calculated index 0 for state 1
+UIStateManager: Current widget is StandbyStatusWidget
+UIStateManager: Current widget geometry - x: 0 y: 0 width: 680 height: 682
+UIStateManager: Current widget visible: true enabled: true updatesEnabled: true autoFillBackground: false sizePolicy: QSizePolicy::Preferred / QSizePolicy::Preferred
+UIStateManager: Switched to UI index 0 for state 1
+UIStateManager: Forcing UI refresh
+UIStateManager: Force refresh for widget StandbyStatusWidget
+UIStateManager: Force updating UI data
+UIStateManager: Updating UI data, current state: 1
+UIStateManager: m_mainWindow is valid
+UIStateManager: Current widget before data update - StandbyStatusWidget visible: true updatesEnabled: true
+UIStateManager: Updating Standby UI
+UIStateManager: standbyWidget is valid - visible: true updatesEnabled: true
+UIStateManager: Determined gun connection status from data - GunId: 1 Connected: true
+UIStateManager: About to call updateGunStatus with parameter true
+UIStateManager: Force refreshing Standby widget after update
+UIStateManager: Standby UI updated successfully - Gun connected: true
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: State switching completed for state 1
+UIStateManager: Switching to state 1
+UIStateManager: Current thread ID: 0x7a70d3157780
+UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(862,155 800x722)
+UIStateManager: MainWindow updatesEnabled: true isMinimized: false isMaximized: false
+UIStateManager: MainWindow windowFlags: QFlags<Qt::WindowType>(Window|WindowTitleHint|WindowSystemMenuHint|WindowMinMaxButtonsHint|WindowCloseButtonHint|WindowFullscreenButtonHint)
+UIStateManager: Found mainContent widget
+UIStateManager: mainContent geometry - x: 120 y: 40 width: 680 height: 682
+UIStateManager: mainContent visible: true enabled: true updatesEnabled: true autoFillBackground: false hasHeightForWidth: false
+UIStateManager: Found stackedLayout with 5 widgets
+UIStateManager: Widget at index 0 is StandbyStatusWidget visible: true updatesEnabled: true
+UIStateManager: Widget at index 1 is StartingStatusWidget visible: false updatesEnabled: true
+UIStateManager: Widget at index 2 is ChargingStatusWidget visible: false updatesEnabled: true
+UIStateManager: Widget at index 3 is ChargedStatusWidget visible: false updatesEnabled: true
+UIStateManager: Widget at index 4 is MaintenanceWidget visible: false updatesEnabled: true
+UIStateManager: State to index mapping - Standby:0, Starting:1, Charging:2, Charged:3, Maintenance:4
+UIStateManager: Calculated index 0 for state 1
+UIStateManager: Current widget is StandbyStatusWidget
+UIStateManager: Current widget geometry - x: 0 y: 0 width: 680 height: 682
+UIStateManager: Current widget visible: true enabled: true updatesEnabled: true autoFillBackground: false sizePolicy: QSizePolicy::Preferred / QSizePolicy::Preferred
+UIStateManager: Switched to UI index 0 for state 1
+UIStateManager: Forcing UI refresh
+UIStateManager: Force refresh for widget StandbyStatusWidget
+UIStateManager: Force updating UI data
+UIStateManager: Updating UI data, current state: 1
+UIStateManager: m_mainWindow is valid
+UIStateManager: Current widget before data update - StandbyStatusWidget visible: true updatesEnabled: true
+UIStateManager: Updating Standby UI
+UIStateManager: standbyWidget is valid - visible: true updatesEnabled: true
+UIStateManager: Determined gun connection status from data - GunId: 1 Connected: true
+UIStateManager: About to call updateGunStatus with parameter true
+UIStateManager: Force refreshing Standby widget after update
+UIStateManager: Standby UI updated successfully - Gun connected: true
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: State switching completed for state 1
+准备启动充电业务
+设置初始状态为维护状态
+UIStateManager: State changed to 0
+UIStateManager: Switching to state 0
+UIStateManager: Current thread ID: 0x7a70d3157780
+UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(862,155 800x722)
+UIStateManager: MainWindow updatesEnabled: true isMinimized: false isMaximized: false
+UIStateManager: MainWindow windowFlags: QFlags<Qt::WindowType>(Window|WindowTitleHint|WindowSystemMenuHint|WindowMinMaxButtonsHint|WindowCloseButtonHint|WindowFullscreenButtonHint)
+UIStateManager: State change detected - old: 1 new: 0
+UIStateManager: Found mainContent widget
+UIStateManager: mainContent geometry - x: 120 y: 40 width: 680 height: 682
+UIStateManager: mainContent visible: true enabled: true updatesEnabled: true autoFillBackground: false hasHeightForWidth: false
+UIStateManager: Found stackedLayout with 5 widgets
+UIStateManager: Widget at index 0 is StandbyStatusWidget visible: true updatesEnabled: true
+UIStateManager: Widget at index 1 is StartingStatusWidget visible: false updatesEnabled: true
+UIStateManager: Widget at index 2 is ChargingStatusWidget visible: false updatesEnabled: true
+UIStateManager: Widget at index 3 is ChargedStatusWidget visible: false updatesEnabled: true
+UIStateManager: Widget at index 4 is MaintenanceWidget visible: false updatesEnabled: true
+UIStateManager: State to index mapping - Standby:0, Starting:1, Charging:2, Charged:3, Maintenance:4
+UIStateManager: Calculated index 4 for state 0
+UIStateManager: Setting stackedLayout current index to 4
+UIStateManager: Before state change - current widget: StandbyStatusWidget current index: 0
+UIStateManager: After state change - current widget: MaintenanceWidget current index: 4
+UIStateManager: Current widget is MaintenanceWidget
+UIStateManager: Current widget geometry - x: 0 y: 0 width: 680 height: 682
+UIStateManager: Current widget visible: true enabled: true updatesEnabled: true autoFillBackground: false sizePolicy: QSizePolicy::Preferred / QSizePolicy::Preferred
+UIStateManager: Switched to UI index 4 for state 0
+UIStateManager: Forcing UI refresh
+UIStateManager: Force refresh for widget MaintenanceWidget
+UIStateManager: Force updating UI data
+UIStateManager: Updating UI data, current state: 0
+UIStateManager: m_mainWindow is valid
+UIStateManager: Current widget before data update - MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating Maintenance UI
+UIStateManager: maintenanceWidget is valid
+MaintenanceWidget: Updating maintenance progress
+UIStateManager: Maintenance UI updated successfully
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: State switching completed for state 0
+UIStateManager: Switching to state 0
+UIStateManager: Current thread ID: 0x7a70d3157780
+UIStateManager: MainWindow info - visible: true windowState: QFlags<Qt::WindowState>(WindowNoState) isActiveWindow: true geometry: QRect(862,155 800x722)
+UIStateManager: MainWindow updatesEnabled: true isMinimized: false isMaximized: false
+UIStateManager: MainWindow windowFlags: QFlags<Qt::WindowType>(Window|WindowTitleHint|WindowSystemMenuHint|WindowMinMaxButtonsHint|WindowCloseButtonHint|WindowFullscreenButtonHint)
+UIStateManager: Found mainContent widget
+UIStateManager: mainContent geometry - x: 120 y: 40 width: 680 height: 682
+UIStateManager: mainContent visible: true enabled: true updatesEnabled: true autoFillBackground: false hasHeightForWidth: true
+UIStateManager: Found stackedLayout with 5 widgets
+UIStateManager: Widget at index 0 is StandbyStatusWidget visible: false updatesEnabled: true
+UIStateManager: Widget at index 1 is StartingStatusWidget visible: false updatesEnabled: true
+UIStateManager: Widget at index 2 is ChargingStatusWidget visible: false updatesEnabled: true
+UIStateManager: Widget at index 3 is ChargedStatusWidget visible: false updatesEnabled: true
+UIStateManager: Widget at index 4 is MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: State to index mapping - Standby:0, Starting:1, Charging:2, Charged:3, Maintenance:4
+UIStateManager: Calculated index 4 for state 0
+UIStateManager: Current widget is MaintenanceWidget
+UIStateManager: Current widget geometry - x: 0 y: 0 width: 680 height: 682
+UIStateManager: Current widget visible: true enabled: true updatesEnabled: true autoFillBackground: false sizePolicy: QSizePolicy::Preferred / QSizePolicy::Preferred
+UIStateManager: Switched to UI index 4 for state 0
+UIStateManager: Forcing UI refresh
+UIStateManager: Force refresh for widget MaintenanceWidget
+UIStateManager: Force updating UI data
+UIStateManager: Updating UI data, current state: 0
+UIStateManager: m_mainWindow is valid
+UIStateManager: Current widget before data update - MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating Maintenance UI
+UIStateManager: maintenanceWidget is valid
+MaintenanceWidget: Updating maintenance progress
+UIStateManager: Maintenance UI updated successfully
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: State switching completed for state 0
+已触发初始状态变化到维护状态
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+启动自动重连机制
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接测试进程失败，将持续尝试重连
+充电业务已启动
+ApplicationController::start() 应用程序启动完成
+准备进入事件循环
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 1 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "3000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+UIStateManager: Triggering periodic UI refresh (every 5 seconds)
+UIStateManager: MainWindow status during refresh - visible: true updatesEnabled: true
+UIStateManager: mainContent status during refresh - visible: true updatesEnabled: true
+UIStateManager: Current widget during refresh is MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating UI data, current state: 0
+UIStateManager: m_mainWindow is valid
+UIStateManager: Current widget before data update - MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating Maintenance UI
+UIStateManager: maintenanceWidget is valid
+MaintenanceWidget: Updating maintenance progress
+UIStateManager: Maintenance UI updated successfully
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: Periodic UI refresh completed
+UIStateManager: Extra refresh during periodic update for widget MaintenanceWidget
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 2 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "3000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 3 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "3000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+UIStateManager: Triggering periodic UI refresh (every 5 seconds)
+UIStateManager: MainWindow status during refresh - visible: true updatesEnabled: true
+UIStateManager: mainContent status during refresh - visible: true updatesEnabled: true
+UIStateManager: Current widget during refresh is MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating UI data, current state: 0
+UIStateManager: m_mainWindow is valid
+UIStateManager: Current widget before data update - MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating Maintenance UI
+UIStateManager: maintenanceWidget is valid
+MaintenanceWidget: Updating maintenance progress
+UIStateManager: Maintenance UI updated successfully
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: Periodic UI refresh completed
+UIStateManager: Extra refresh during periodic update for widget MaintenanceWidget
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 4 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "3000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 5 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "3000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+UIStateManager: Triggering periodic UI refresh (every 5 seconds)
+UIStateManager: MainWindow status during refresh - visible: true updatesEnabled: true
+UIStateManager: mainContent status during refresh - visible: true updatesEnabled: true
+UIStateManager: Current widget during refresh is MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating UI data, current state: 0
+UIStateManager: m_mainWindow is valid
+UIStateManager: Current widget before data update - MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating Maintenance UI
+UIStateManager: maintenanceWidget is valid
+MaintenanceWidget: Updating maintenance progress
+UIStateManager: Maintenance UI updated successfully
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: Periodic UI refresh completed
+UIStateManager: Extra refresh during periodic update for widget MaintenanceWidget
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 6 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+调整重连间隔为2秒
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 7 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+UIStateManager: Triggering periodic UI refresh (every 5 seconds)
+UIStateManager: MainWindow status during refresh - visible: true updatesEnabled: true
+UIStateManager: mainContent status during refresh - visible: true updatesEnabled: true
+UIStateManager: Current widget during refresh is MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating UI data, current state: 0
+UIStateManager: m_mainWindow is valid
+UIStateManager: Current widget before data update - MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating Maintenance UI
+UIStateManager: maintenanceWidget is valid
+MaintenanceWidget: Updating maintenance progress
+UIStateManager: Maintenance UI updated successfully
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: Periodic UI refresh completed
+UIStateManager: Extra refresh during periodic update for widget MaintenanceWidget
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 8 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 9 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+UIStateManager: Triggering periodic UI refresh (every 5 seconds)
+UIStateManager: MainWindow status during refresh - visible: true updatesEnabled: true
+UIStateManager: mainContent status during refresh - visible: true updatesEnabled: true
+UIStateManager: Current widget during refresh is MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating UI data, current state: 0
+UIStateManager: m_mainWindow is valid
+UIStateManager: Current widget before data update - MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating Maintenance UI
+UIStateManager: maintenanceWidget is valid
+MaintenanceWidget: Updating maintenance progress
+UIStateManager: Maintenance UI updated successfully
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: Periodic UI refresh completed
+UIStateManager: Extra refresh during periodic update for widget MaintenanceWidget
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 10 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 11 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 12 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+UIStateManager: Triggering periodic UI refresh (every 5 seconds)
+UIStateManager: MainWindow status during refresh - visible: true updatesEnabled: true
+UIStateManager: mainContent status during refresh - visible: true updatesEnabled: true
+UIStateManager: Current widget during refresh is MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating UI data, current state: 0
+UIStateManager: m_mainWindow is valid
+UIStateManager: Current widget before data update - MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating Maintenance UI
+UIStateManager: maintenanceWidget is valid
+MaintenanceWidget: Updating maintenance progress
+UIStateManager: Maintenance UI updated successfully
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: Periodic UI refresh completed
+UIStateManager: Extra refresh during periodic update for widget MaintenanceWidget
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 13 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 14 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+UIStateManager: Triggering periodic UI refresh (every 5 seconds)
+UIStateManager: MainWindow status during refresh - visible: true updatesEnabled: true
+UIStateManager: mainContent status during refresh - visible: true updatesEnabled: true
+UIStateManager: Current widget during refresh is MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating UI data, current state: 0
+UIStateManager: m_mainWindow is valid
+UIStateManager: Current widget before data update - MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating Maintenance UI
+UIStateManager: maintenanceWidget is valid
+MaintenanceWidget: Updating maintenance progress
+UIStateManager: Maintenance UI updated successfully
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: Periodic UI refresh completed
+UIStateManager: Extra refresh during periodic update for widget MaintenanceWidget
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 15 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 16 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 17 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+UIStateManager: Triggering periodic UI refresh (every 5 seconds)
+UIStateManager: MainWindow status during refresh - visible: true updatesEnabled: true
+UIStateManager: mainContent status during refresh - visible: true updatesEnabled: true
+UIStateManager: Current widget during refresh is MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating UI data, current state: 0
+UIStateManager: m_mainWindow is valid
+UIStateManager: Current widget before data update - MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating Maintenance UI
+UIStateManager: maintenanceWidget is valid
+MaintenanceWidget: Updating maintenance progress
+UIStateManager: Maintenance UI updated successfully
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: Periodic UI refresh completed
+UIStateManager: Extra refresh during periodic update for widget MaintenanceWidget
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 18 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 19 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================
+UIStateManager: Triggering periodic UI refresh (every 5 seconds)
+UIStateManager: MainWindow status during refresh - visible: true updatesEnabled: true
+UIStateManager: mainContent status during refresh - visible: true updatesEnabled: true
+UIStateManager: Current widget during refresh is MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating UI data, current state: 0
+UIStateManager: m_mainWindow is valid
+UIStateManager: Current widget before data update - MaintenanceWidget visible: true updatesEnabled: true
+UIStateManager: Updating Maintenance UI
+UIStateManager: maintenanceWidget is valid
+MaintenanceWidget: Updating maintenance progress
+UIStateManager: Maintenance UI updated successfully
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: Periodic UI refresh completed
+UIStateManager: Extra refresh during periodic update for widget MaintenanceWidget
+=======================================
+attemptReconnect()方法被调用
+=======================================
+"尝试重新连接测试进程... (第 20 次尝试)"
+套接字文件不存在，服务器可能尚未启动
+执行connectToServer()
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件不存在:  No such file or directory
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPC错误:  "连接服务器失败: No such file or directory"
+IPCClient: "连接服务器失败: No such file or directory"
+IPCClient: 连接失败，套接字文件不存在:  No such file or directory
+连接结果:  失败
+重连失败
+当前运行状态: m_isRunning= true
+IPC客户端状态: isConnected= false
+将在 "2000" ms后再次尝试
+attemptReconnect()方法执行完成
+=======================================

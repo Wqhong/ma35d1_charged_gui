@@ -55,9 +55,15 @@ void ChargerBusiness::start()
     if (!m_isRunning) {
         m_isRunning = true;
         
-        // 初始状态为维护状态
-        // 状态触发会在onConnected中完成
-
+        // 明确设置初始状态为维护状态，确保UI不会黑屏
+        qInfo() << "设置初始状态为维护状态";
+        BusinessData maintenanceData;
+        maintenanceData.message = "系统初始化中，等待连接";
+        
+        if (m_businessInterface) {
+            m_businessInterface->triggerStateChange(AppState::Maintenance, maintenanceData);
+            qInfo() << "已触发初始状态变化到维护状态";
+        }
         
         // 尝试连接到测试进程
         if (!m_ipcClient->connectToServer()) {
@@ -125,6 +131,7 @@ void ChargerBusiness::onDisconnected()
 {
     qInfo() << "=======================================";
     qInfo() << "onDisconnected()方法被调用";
+    qInfo() << "=======================================";
     qInfo() << "=======================================";
     
     // 连接断开时，先切换到维护状态
@@ -222,27 +229,10 @@ void ChargerBusiness::onDisconnected()
     qInfo() << "=======================================";
 }
 
-void ChargerBusiness::onStatusReceived(const StatusMessage &status) {
-    // 添加详细的调试信息，确认收到的状态数据
-    qDebug() << "ChargerBusiness: 收到状态数据 - ";
-    qDebug() << " 充电枪ID: " << status.gunId;
-    qDebug() << " 状态: " << static_cast<int>(status.state) << " (" << stateToString(status.state) << ")";
-    qDebug() << " 电量: " << status.batteryLevel << "%";
-    qDebug() << " 电流: " << status.current << "A";
-    qDebug() << " 电压: " << status.voltage << "V";
-    qDebug() << " 充电时间: " << status.chargingTime << "分钟";
-
-    // 现在status.state已经是AppState类型，不需要转换
-    AppState appState = status.state;
-    BusinessData businessData = convertToBusinessData(status);
-
-    // 打印将要触发的状态变化
-    qDebug() << "ChargerBusiness: 触发状态变化 - 新状态: " << 
-                static_cast<int>(appState) << " (" << stateToString(appState) << ")";
-
-    // 触发状态变化
-    m_businessInterface->triggerStateChange(appState, businessData);
-    qDebug() << "ChargerBusiness: 状态变化已触发";
+void ChargerBusiness::onStatusReceived(const StatusMessage &status) {    // 添加详细调试信息，确认状态消息被正确接收    qDebug() << "ChargerBusiness: 接收到状态更新消息 - 充电枪ID: " << status.gunId             << ", 状态: " << stateToString(status.state)             << ", 电量: " << status.batteryLevel << "%"             << ", 电流: " << status.current << "A"             << ", 电压: " << status.voltage << "V"             << ", 充电时间: " << status.chargingTime << "分钟";    
+    // 使用convertToBusinessData方法将StatusMessage转换为BusinessData    BusinessData businessData = convertToBusinessData(status);    
+    // 发送状态变化信号 - 修复：使用businessInterface调用triggerStateChange    qDebug() << "ChargerBusiness: 即将通过businessInterface触发triggerStateChange，当前状态: " << static_cast<int>(status.state);    if (m_businessInterface) {        m_businessInterface->triggerStateChange(status.state, businessData);        qDebug() << "ChargerBusiness: 通过businessInterface触发triggerStateChange成功，状态: " << static_cast<int>(status.state);    } else {        qWarning() << "ChargerBusiness: m_businessInterface为空，无法触发状态变化！";    }    
+    // 发送业务数据更新信号 - 直接使用BusinessInterface的信号    if (m_businessInterface) {        emit m_businessInterface->businessDataUpdated(businessData);    }    
 }
 
 // 添加一个辅助函数，将AppState转换为字符串以便调试

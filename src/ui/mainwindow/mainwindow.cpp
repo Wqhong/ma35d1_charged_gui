@@ -9,6 +9,8 @@
 #include <QStyleFactory>
 #include <QKeyEvent>
 #include <QDebug>
+#include <signal.h>
+#include <unistd.h>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -94,13 +96,45 @@ void MainWindow::updateTime()
 // 处理窗口关闭事件
 void MainWindow::closeEvent(QCloseEvent *event)
 {
+    qInfo() << "MainWindow::closeEvent() 窗口关闭事件触发";
+    
     // 停止定时器
     if (m_timeTimer && m_timeTimer->isActive()) {
         m_timeTimer->stop();
+        qInfo() << "定时器已停止";
     }
-
-    // 接受关闭事件
+    
+    // 释放充电管理器资源
+    if (m_chargeManager) {
+        qInfo() << "关闭时停止充电业务逻辑";
+        m_chargeManager->stop();
+    }
+    
+    // 确保事件被接受
     event->accept();
+    
+    // 强制终止进程，防止进程残留
+    qInfo() << "窗口关闭事件处理完成，准备终止进程";
+    
+    // 首先尝试优雅退出
+    QCoreApplication::exit(0);
+    
+    // 添加一个单触发定时器，确保即使优雅退出失败也能强制终止
+    QTimer::singleShot(100, this, []() {
+        qWarning() << "强制终止进程，防止进程残留";
+        
+        // 使用更强制的方法终止进程
+        #ifdef Q_OS_UNIX
+        ::kill(getpid(), SIGTERM);
+        // 如果SIGTERM没有立即生效，使用SIGKILL
+        QTimer::singleShot(100, nullptr, []() {
+            ::kill(getpid(), SIGKILL);
+        });
+        #else
+        // Windows平台使用不同的终止方法
+        ExitProcess(0);
+        #endif
+    });
 }
 
 void MainWindow::resetIPCConnection()

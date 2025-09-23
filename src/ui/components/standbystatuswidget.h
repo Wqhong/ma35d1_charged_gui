@@ -4,9 +4,7 @@
 #include "basewidget.h"
 #include <QWidget>
 
-namespace Ui {
-class StandbyStatusWidget;
-}
+// 不需要Ui命名空间，因为我们手动创建UI
 
 class StandbyStatusWidget : public BaseWidget
 {
@@ -20,7 +18,6 @@ public:
     void updateGunStatus(bool isConnected);
 
 private:
-    Ui::StandbyStatusWidget *ui;
     QLabel *m_gunIconLabel;
     QLabel *m_statusMessageLabel;
 

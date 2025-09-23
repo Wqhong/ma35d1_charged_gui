@@ -1,0 +1,69 @@
+QPixmap::scaled: Pixmap is a null pixmap
+首次访问二维码图片缓存，尝试加载图片
+成功通过资源路径加载二维码图片
+QPixmap::scaled: Pixmap is a null pixmap
+"充电完成图标 loaded successfully with absolute path!"
+Successfully loaded Chinese font: "文泉驛微米黑" from ":/fonts/wqy-microhei.ttf"
+UIStateManager: UI refresh timer started, interval: 5000 ms (1 time per 5 seconds)
+重连定时器信号槽连接完成，使用attemptReconnect()方法
+UIStateManager: State changed to 0
+UIStateManager: Switching to state 0
+UIStateManager: Updating UI data, current state: 0
+UIStateManager: m_mainWindow is valid
+UIStateManager: Updating Maintenance UI
+UIStateManager: maintenanceWidget is valid
+MaintenanceWidget: Updating maintenance progress
+UIStateManager: Maintenance UI updated successfully
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: Updated UI data for state 0
+UIStateManager: Switching to state 0
+UIStateManager: Updating UI data, current state: 0
+UIStateManager: m_mainWindow is valid
+UIStateManager: Updating Maintenance UI
+UIStateManager: maintenanceWidget is valid
+MaintenanceWidget: Updating maintenance progress
+UIStateManager: Maintenance UI updated successfully
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: Updated UI data for state 0
+IPCClient: 开始连接到服务器，套接字路径:  /tmp/charger_status_socket
+IPCClient: 服务器套接字文件存在，inode:  225867
+IPCClient: 状态文件已创建在 /tmp/ipcclient_status.txt
+IPCClient: 成功创建套接字，文件描述符:  9
+IPCClient: 套接字地址设置完成，路径:  /tmp/charger_status_socket
+IPCClient: 成功设置套接字重用选项
+IPCClient: 当前用户ID:  1000 , 组ID:  1000
+IPCClient: 开始尝试连接到服务器...
+IPCClient: 成功连接到服务器
+已连接到测试进程
+停止重连定时器
+重置重连参数: 尝试次数=0, 间隔=2000ms
+连接成功，从当前状态 0 切换到待机状态
+UIStateManager: State changed to 1
+UIStateManager: Switching to state 1
+UIStateManager: Updating UI data, current state: 1
+UIStateManager: m_mainWindow is valid
+UIStateManager: Updating Standby UI
+UIStateManager: standbyWidget is valid
+UIStateManager: Determined gun connection status from data - GunId: 1 Connected: true
+QPixmap::scaled: Pixmap is a null pixmap
+UIStateManager: Standby UI updated successfully - Gun connected: true
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: Updated UI data for state 1
+UIStateManager: Switching to state 1
+UIStateManager: Updating UI data, current state: 1
+UIStateManager: m_mainWindow is valid
+UIStateManager: Updating Standby UI
+UIStateManager: standbyWidget is valid
+UIStateManager: Determined gun connection status from data - GunId: 1 Connected: true
+QPixmap::scaled: Pixmap is a null pixmap
+UIStateManager: Standby UI updated successfully - Gun connected: true
+UIStateManager: Updating charger gun status indicators
+UIStateManager: Charger gun status indicators updated
+UIStateManager: UI data update completed
+UIStateManager: Updated UI data for state 1

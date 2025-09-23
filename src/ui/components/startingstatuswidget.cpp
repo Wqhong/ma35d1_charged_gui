@@ -271,8 +271,12 @@ void StartingStatusWidget::updateQrCode(const QString &qrCodeData)
         qDebug() << "更新二维码图片，使用静态缓存方法";
         
         if (m_qrCodeLabel) {
-            if (!getQrCodePixmapCache().isNull()) {
-                m_qrCodeLabel->setPixmap(getQrCodePixmapCache().scaled(m_qrCodeLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+            // 先获取静态缓存的引用
+            QPixmap& qrCodePixmapCache = getQrCodePixmapCache();
+            if (!qrCodePixmapCache.isNull()) {
+                // 安全地缩放并设置图片
+                QPixmap scaledPixmap = qrCodePixmapCache.scaled(m_qrCodeLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
+                m_qrCodeLabel->setPixmap(scaledPixmap);
                 m_qrCodeLabel->setStyleSheet(""); // 重置样式
                 qDebug() << "成功使用静态缓存更新二维码图片";
             } else {

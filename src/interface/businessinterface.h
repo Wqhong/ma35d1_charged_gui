@@ -60,6 +60,9 @@ public:
 
     // 获取当前业务数据
     const BusinessData& getCurrentBusinessData() const;
+    
+    // 设置UI是否已初始化
+    void setUiInitialized(bool initialized);
 
 signals:
     // 状态变化信号（供UI层连接）
@@ -76,6 +79,9 @@ private:
     BusinessData m_currentData;
     std::map<AppState, StateChangeHandler> m_stateHandlers;
     std::map<QString, BusinessOperationHandler> m_operationHandlers;
+    
+    // UI组件是否已初始化标志
+    bool m_uiInitialized;
 };
 
 #endif // BUSINESSINTERFACE_H

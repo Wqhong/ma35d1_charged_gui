@@ -3,6 +3,8 @@
 #include <QTimer>
 #include <QStackedLayout>
 #include <QWidget>
+#include <QCoreApplication>
+#include <QThread>
 #include "../ui/mainwindow/mainwindow.h" // 包含我们自定义的MainWindow类（使用正确的相对路径）
 #include "../ui/components/standbystatuswidget.h"
 #include "../ui/components/startingstatuswidget.h"
@@ -67,8 +69,10 @@ void UIStateManager::initialize()
 void UIStateManager::onStateChanged(AppState state, const BusinessData &data)
 {
     qDebug() << "UIStateManager: State changed to" << static_cast<int>(state);
-    m_currentState = state;
-
+    
+    // 先记录旧状态，然后调用switchToState，让switchToState决定是否更新m_currentState
+    AppState oldState = m_currentState;
+    
     // 切换到对应的UI状态
     switchToState(state, data);
 }
@@ -82,78 +86,219 @@ void UIStateManager::onBusinessDataUpdated(const BusinessData &data)
 void UIStateManager::switchToState(AppState state, const BusinessData &data)
 {
     qDebug() << "UIStateManager: Switching to state" << static_cast<int>(state);
+    qDebug() << "UIStateManager: Current thread ID:" << QThread::currentThreadId();
 
-    // 只有当状态真正改变时才执行UI切换操作
-    if (m_currentState != state) {
+    // 添加主窗口详细状态信息
+    if (m_mainWindow) {
+        qDebug() << "UIStateManager: MainWindow info - visible:" << m_mainWindow->isVisible() 
+                 << "windowState:" << m_mainWindow->windowState()
+                 << "isActiveWindow:" << m_mainWindow->isActiveWindow()
+                 << "geometry:" << m_mainWindow->geometry();
+        qDebug() << "UIStateManager: MainWindow updatesEnabled:" << m_mainWindow->updatesEnabled()
+                 << "isMinimized:" << m_mainWindow->isMinimized()
+                 << "isMaximized:" << m_mainWindow->isMaximized();
+        qDebug() << "UIStateManager: MainWindow windowFlags:" << m_mainWindow->windowFlags();
+    } else {
+        qWarning() << "UIStateManager: m_mainWindow is nullptr in switchToState";
+        return;
+    }
+
+    // 检查是否状态发生变化
+    bool stateChanged = (m_currentState != state);
+    
+    if (stateChanged) {
+        qDebug() << "UIStateManager: State change detected - old:" << static_cast<int>(m_currentState) << "new:" << static_cast<int>(state);
         // 更新当前状态
         m_currentState = state;
-        
-        // 直接更新UI数据
-        updateUIData(data);
-
-        // 实际切换界面显示
-        QWidget *mainContent = m_mainWindow->findChild<QWidget*>("m_mainContent");
-        if (mainContent) {
-            qDebug() << "UIStateManager: Found mainContent widget";
-            QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
-            if (stackedLayout) {
-                qDebug() << "UIStateManager: Found stackedLayout with" << stackedLayout->count() << "widgets";
-                // 状态到UI索引的映射，确保与mainwindow.cpp中stackedLayout的添加顺序一致
-                int index = -1;
-                switch (state) {
-                case AppState::Maintenance:  index = 4; break;  // 维护状态对应索引4
-                case AppState::Standby:      index = 0; break;  // 待机状态对应索引0
-                case AppState::Starting:     index = 1; break;  // 启动状态对应索引1
-                case AppState::Charging:     index = 2; break;  // 充电中状态对应索引2
-                case AppState::Charged:      index = 3; break;  // 充电完成状态对应索引3
-                default: break;
-                }
-
-                qDebug() << "UIStateManager: Calculated index" << index << "for state" << static_cast<int>(state);
-                if (index >= 0 && index < stackedLayout->count()) {
-                    if (stackedLayout->currentIndex() != index) {
-                        qDebug() << "UIStateManager: Setting stackedLayout current index to" << index;
-                        stackedLayout->setCurrentIndex(index);
-                        
-                        // 强制刷新界面
-                        mainContent->update();
-                    }
-                    
-                    // 获取当前显示的窗口部件并打印其类型名称
-                    QWidget *currentWidget = stackedLayout->currentWidget();
-                    if (currentWidget) {
-                        qDebug() << "UIStateManager: Current widget is" << currentWidget->metaObject()->className();
-                    } else {
-                        qDebug() << "UIStateManager: Current widget is null";
-                    }
-                    
-                    qDebug() << "UIStateManager: Switched to UI index" << index << "for state" << static_cast<int>(state);
-                } else {
-                    qWarning() << "UIStateManager: Invalid index" << index << ", stackedLayout count is" << stackedLayout->count();
-                }
-            } else {
-                qWarning() << "UIStateManager: stackedLayout is null, mainContent layout type:" << mainContent->layout()->metaObject()->className();
-            }
-        } else {
-            qWarning() << "UIStateManager: mainContent is null";
-        }
-    } else {
-        // 状态没有变化，只更新UI数据
-        updateUIData(data);
     }
     
-    qDebug() << "UIStateManager: Updated UI data for state" << static_cast<int>(state);
+    // 获取主内容区域
+    QWidget *mainContent = m_mainWindow->findChild<QWidget*>("m_mainContent");
+    if (mainContent) {
+        qDebug() << "UIStateManager: Found mainContent widget";
+        
+        // 添加更详细的渲染调试信息
+        qDebug() << "UIStateManager: mainContent geometry - x:" << mainContent->x() << "y:" << mainContent->y() 
+                 << "width:" << mainContent->width() << "height:" << mainContent->height();
+        qDebug() << "UIStateManager: mainContent visible:" << mainContent->isVisible() 
+                 << "enabled:" << mainContent->isEnabled() 
+                 << "updatesEnabled:" << mainContent->updatesEnabled()
+                 << "autoFillBackground:" << mainContent->autoFillBackground()
+                 << "hasHeightForWidth:" << mainContent->hasHeightForWidth();
+        
+        QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
+        if (stackedLayout) {
+            qDebug() << "UIStateManager: Found stackedLayout with" << stackedLayout->count() << "widgets";
+            
+            // 打印所有堆叠部件的信息
+            for (int i = 0; i < stackedLayout->count(); i++) {
+                QWidget *widget = stackedLayout->widget(i);
+                if (widget) {
+                    qDebug() << "UIStateManager: Widget at index" << i << "is" << widget->metaObject()->className()
+                             << "visible:" << widget->isVisible()
+                             << "updatesEnabled:" << widget->updatesEnabled();
+                } else {
+                    qDebug() << "UIStateManager: Widget at index" << i << "is null";
+                }
+            }
+            
+            // 状态到UI索引的映射，根据实际StackedLayout中的widget索引调整
+            int index = -1;
+            switch (state) {
+            case AppState::Maintenance:  index = 4; break;  // 维护状态对应索引4
+            case AppState::Standby:      index = 0; break;  // 待机状态对应索引0
+            case AppState::Starting:     index = 1; break;  // 启动状态对应索引1
+            case AppState::Charging:     index = 2; break;  // 充电中状态对应索引2
+            case AppState::Charged:      index = 3; break;  // 充电完成状态对应索引3
+            default: break;
+            }
+            
+            // 特别添加调试信息，确保状态映射正确
+            qDebug() << "UIStateManager: State to index mapping - Maintenance:4, Standby:0, Starting:1, Charging:2, Charged:3";
+
+            qDebug() << "UIStateManager: Calculated index" << index << "for state" << static_cast<int>(state);
+            if (index >= 0 && index < stackedLayout->count()) {
+                // 无论状态是否变化，都确保当前显示的是正确的索引
+                if (stackedLayout->currentIndex() != index) {
+                    qDebug() << "UIStateManager: Setting stackedLayout current index to" << index;
+                    
+                    // 记录切换前后的状态
+                    qDebug() << "UIStateManager: Before state change - current widget:" 
+                             << (stackedLayout->currentWidget() ? stackedLayout->currentWidget()->metaObject()->className() : "null")
+                             << "current index:" << stackedLayout->currentIndex();
+                    
+                    stackedLayout->setCurrentIndex(index);
+                    
+                    // 记录切换后的状态
+                    qDebug() << "UIStateManager: After state change - current widget:" 
+                             << (stackedLayout->currentWidget() ? stackedLayout->currentWidget()->metaObject()->className() : "null")
+                             << "current index:" << stackedLayout->currentIndex();
+                }
+                
+                // 获取当前显示的窗口部件并打印其类型名称
+                QWidget *currentWidget = stackedLayout->currentWidget();
+                if (currentWidget) {
+                    qDebug() << "UIStateManager: Current widget is" << currentWidget->metaObject()->className();
+                    
+                    // 添加当前部件的详细信息
+                    qDebug() << "UIStateManager: Current widget geometry - x:" << currentWidget->x() << "y:" << currentWidget->y() 
+                             << "width:" << currentWidget->width() << "height:" << currentWidget->height();
+                    qDebug() << "UIStateManager: Current widget visible:" << currentWidget->isVisible() 
+                             << "enabled:" << currentWidget->isEnabled() 
+                             << "updatesEnabled:" << currentWidget->updatesEnabled()
+                             << "autoFillBackground:" << currentWidget->autoFillBackground()
+                             << "sizePolicy:" << currentWidget->sizePolicy().horizontalPolicy() 
+                             << "/" << currentWidget->sizePolicy().verticalPolicy();
+                } else {
+                    qWarning() << "UIStateManager: Current widget is null after state switch";
+                }
+                
+                qDebug() << "UIStateManager: Switched to UI index" << index << "for state" << static_cast<int>(state);
+            } else {
+                qWarning() << "UIStateManager: Invalid index" << index << ", stackedLayout count is" << stackedLayout->count();
+            }
+        } else {
+            qWarning() << "UIStateManager: stackedLayout is null, mainContent layout type:" << mainContent->layout()->metaObject()->className();
+        }
+    } else {
+        qWarning() << "UIStateManager: mainContent is null";
+    }
+    
+    // 强制刷新界面，无论状态是否变化
+                if (mainContent) {
+                    qDebug() << "UIStateManager: Forcing UI refresh";
+                    // 强制打开更新
+                    mainContent->setUpdatesEnabled(true);
+                    mainContent->update();
+                    mainContent->repaint(); // 强制立即重绘
+                    
+                    // 调用processEvents确保UI事件被处理
+                    QCoreApplication::processEvents();
+                    
+                    // 确保当前窗口部件也被刷新
+                    if (mainContent->layout() && qobject_cast<QStackedLayout*>(mainContent->layout())) {
+                        QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
+                        QWidget *currentWidget = stackedLayout->currentWidget();
+                        if (currentWidget) {
+                            qDebug() << "UIStateManager: Force refresh for widget" << currentWidget->metaObject()->className();
+                            // 强制打开更新
+                            currentWidget->setUpdatesEnabled(true);
+                            currentWidget->update();
+                            currentWidget->repaint();
+                            
+                            // 调用processEvents确保UI事件被处理
+                            QCoreApplication::processEvents();
+                        }
+                    }
+                }
+    
+    // 强制更新UI数据，无论状态是否变化
+    qDebug() << "UIStateManager: Force updating UI data";
+    updateUIData(data);
+    
+    qDebug() << "UIStateManager: State switching completed for state" << static_cast<int>(state);
 }
 
 // 定期刷新UI数据的函数
 void UIStateManager::refreshUI()
 {
+    qDebug() << "UIStateManager: Triggering periodic UI refresh (every 5 seconds)";
+    
+    // 检查主窗口状态
+    if (!m_mainWindow) {
+        qWarning() << "UIStateManager: m_mainWindow is nullptr in refreshUI";
+        return;
+    }
+    
+    qDebug() << "UIStateManager: MainWindow status during refresh - visible:" << m_mainWindow->isVisible()
+             << "updatesEnabled:" << m_mainWindow->updatesEnabled();
+    
+    // 获取mainContent部件状态
+    QWidget *mainContent = m_mainWindow->findChild<QWidget*>("m_mainContent");
+    if (mainContent) {
+        qDebug() << "UIStateManager: mainContent status during refresh - visible:" << mainContent->isVisible()
+                 << "updatesEnabled:" << mainContent->updatesEnabled();
+        
+        // 检查stackedLayout状态
+        QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
+        if (stackedLayout) {
+            QWidget *currentWidget = stackedLayout->currentWidget();
+            if (currentWidget) {
+                qDebug() << "UIStateManager: Current widget during refresh is" << currentWidget->metaObject()->className()
+                         << "visible:" << currentWidget->isVisible()
+                         << "updatesEnabled:" << currentWidget->updatesEnabled();
+            } else {
+                qWarning() << "UIStateManager: Current widget is null during refresh";
+            }
+        } else {
+            qWarning() << "UIStateManager: stackedLayout is null during refresh";
+        }
+    }
+    
     // 通过businessInterface获取最新的业务数据
     if (m_businessInterface) {
         BusinessData latestData = m_businessInterface->getCurrentBusinessData();
         // 更新UI数据显示，但不切换状态
         updateUIData(latestData);
     }
+    
+    qDebug() << "UIStateManager: Periodic UI refresh completed";
+        
+        // 添加额外的检查和刷新
+        if (m_mainWindow) {
+            QWidget *mainContent = m_mainWindow->findChild<QWidget*>("m_mainContent");
+            if (mainContent && mainContent->layout() && qobject_cast<QStackedLayout*>(mainContent->layout())) {
+                QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
+                QWidget *currentWidget = stackedLayout->currentWidget();
+                if (currentWidget) {
+                    qDebug() << "UIStateManager: Extra refresh during periodic update for widget" << currentWidget->metaObject()->className();
+                    currentWidget->setUpdatesEnabled(true);
+                    currentWidget->update();
+                    currentWidget->repaint();
+                    QCoreApplication::processEvents();
+                }
+            }
+        }
 }
 
 void UIStateManager::updateUIData(const BusinessData &data)
@@ -168,6 +313,20 @@ void UIStateManager::updateUIData(const BusinessData &data)
 
     qDebug() << "UIStateManager: m_mainWindow is valid";
 
+    // 检查当前显示的窗口部件状态
+    QWidget *mainContent = m_mainWindow->findChild<QWidget*>("m_mainContent");
+    if (mainContent) {
+        QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
+        if (stackedLayout) {
+            QWidget *currentWidget = stackedLayout->currentWidget();
+            if (currentWidget) {
+                qDebug() << "UIStateManager: Current widget before data update -" << currentWidget->metaObject()->className()
+                         << "visible:" << currentWidget->isVisible()
+                         << "updatesEnabled:" << currentWidget->updatesEnabled();
+            }
+        }
+    }
+
     // 根据当前状态更新对应的UI组件
     switch (m_currentState) {
     case AppState::Standby:
@@ -176,11 +335,21 @@ void UIStateManager::updateUIData(const BusinessData &data)
             qDebug() << "UIStateManager: Updating Standby UI";
             StandbyStatusWidget* standbyWidget = m_mainWindow->getStandbyWidget();
             if (standbyWidget) {
-                qDebug() << "UIStateManager: standbyWidget is valid";
+                qDebug() << "UIStateManager: standbyWidget is valid -" << "visible:" << standbyWidget->isVisible()
+                         << "updatesEnabled:" << standbyWidget->updatesEnabled();
                 // 更新充电枪状态，通过gunId判断是否连接（gunId为0表示未连接，非0表示已连接）
                 bool isConnected = (data.gunId > 0);
                 qDebug() << "UIStateManager: Determined gun connection status from data - GunId:" << data.gunId << "Connected:" << isConnected;
+                
+                // 在更新状态前添加更多调试信息
+                qDebug() << "UIStateManager: About to call updateGunStatus with parameter" << isConnected;
                 standbyWidget->updateGunStatus(isConnected);
+                
+                // 强制刷新
+                qDebug() << "UIStateManager: Force refreshing Standby widget after update";
+                standbyWidget->update();
+                standbyWidget->repaint();
+                
                 qDebug() << "UIStateManager: Standby UI updated successfully - Gun connected:" << isConnected;
             } else {
                 qWarning() << "UIStateManager: standbyWidget is nullptr";

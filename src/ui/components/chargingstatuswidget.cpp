@@ -8,6 +8,7 @@
 #include <QPixmap>
 #include <QGridLayout>
 #include <QFrame>
+#include <QDebug>
 
 // 资源文件中应该包含这些图标
 const QString BATTERY_ICON = ":/resources/images/car_charging.svg";
@@ -75,8 +76,18 @@ void ChargingStatusWidget::createChargingProgressArea(QVBoxLayout *mainLayout)
     // 电池图标
     m_batteryIconLabel = new QLabel(this);
     m_batteryIconLabel->setFixedSize(100, 100);
+    
+    // 添加防御性检查，确保图片加载成功
     QPixmap batteryPixmap(BATTERY_ICON);
-    m_batteryIconLabel->setPixmap(batteryPixmap.scaled(m_batteryIconLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    if (!batteryPixmap.isNull()) {
+        m_batteryIconLabel->setPixmap(batteryPixmap.scaled(m_batteryIconLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    } else {
+        // 如果图片加载失败，使用文本替代
+        m_batteryIconLabel->setText("⚡");
+        m_batteryIconLabel->setStyleSheet("font-size: 72px;");
+        m_batteryIconLabel->setAlignment(Qt::AlignCenter);
+        qWarning() << "ChargingStatusWidget: Failed to load battery icon, using text fallback";
+    }
     progressLayout->addWidget(m_batteryIconLabel);
 
     // 充电进度条和SOC显示
@@ -236,7 +247,14 @@ void ChargingStatusWidget::onLanguageChanged()
     if (m_remainingTimeLabel) {
         QString text = m_remainingTimeLabel->text();
         // 解析时间文本，提取分钟数
-    int minutes = text.split(QRegularExpression("\\D+"))[0].toInt();
+        // 使用更安全的方法解析分钟数
+        QStringList parts = text.split(QRegularExpression("\\D+"));
+        // 过滤空字符串
+        parts.removeAll("");
+        int minutes = 0;
+        if (!parts.isEmpty()) {
+            minutes = parts.first().toInt();
+        }
         m_remainingTimeLabel->setText(tr("%1分钟").arg(minutes));
     }
 }

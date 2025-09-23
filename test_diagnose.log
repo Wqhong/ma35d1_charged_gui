@@ -1,0 +1,155 @@
+Charger Control Test Process Started
+[DEBUG] Starting socket initialization with path: /tmp/charger_status_socket
+[DEBUG] Directory /tmp access check passed
+[DEBUG] Socket created successfully, file descriptor: 3
+[DEBUG] Socket set to non-blocking mode
+[DEBUG] Socket address set: family=AF_UNIX, path=/tmp/charger_status_socket
+[DEBUG] Removed existing socket file
+[DEBUG] Socket bound successfully
+[DEBUG] Socket listening for connections
+[SUCCESS] Charger control initialized successfully, listening on socket: /tmp/charger_status_socket
+[DEBUG] Socket file exists after initialization
+[DEBUG] Status file created at /tmp/charger_control_status.txt
+[INFO] Charger Control Process Started
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[ERROR] Failed to accept connection: Resource temporarily unavailable (errno: 11)
+[INFO] Waiting for GUI connection on socket: /tmp/charger_status_socket
+[SUCCESS] GUI connected successfully, client file descriptor: 4
+发送待机状态数据：电量=20%，充电枪未连接
+发送启动中状态数据：充电枪已连接
+发送充电中状态数据：电量=21%，电流=15.8A，电压=388V，充电时间=10分钟
+发送充电中状态数据：电量=31%，电流=15.8A，电压=388V，充电时间=20分钟
+发送充电中状态数据：电量=41%，电流=15.8A，电压=388V，充电时间=30分钟
+发送充电中状态数据：电量=51%，电流=15.8A，电压=388V，充电时间=40分钟
+发送充电中状态数据：电量=61%，电流=15.8A，电压=388V，充电时间=50分钟
+发送充电中状态数据：电量=71%，电流=15.8A，电压=388V，充电时间=60分钟
+发送充电中状态数据：电量=81%，电流=15.8A，电压=388V，充电时间=70分钟
+发送充电中状态数据：电量=91%，电流=15.8A，电压=388V，充电时间=80分钟
+发送充电完成状态数据：电量=91%
+[INFO] 完成一个充电周期，准备开始下一个周期...
+发送待机状态数据：电量=20%，充电枪未连接
+发送启动中状态数据：充电枪已连接
+发送充电中状态数据：电量=21%，电流=15.8A，电压=388V，充电时间=10分钟
+发送充电中状态数据：电量=31%，电流=15.8A，电压=388V，充电时间=20分钟
+发送充电中状态数据：电量=41%，电流=15.8A，电压=388V，充电时间=30分钟
+发送充电中状态数据：电量=51%，电流=15.8A，电压=388V，充电时间=40分钟
+发送充电中状态数据：电量=61%，电流=15.8A，电压=388V，充电时间=50分钟
+发送充电中状态数据：电量=71%，电流=15.8A，电压=388V，充电时间=60分钟
+发送充电中状态数据：电量=81%，电流=15.8A，电压=388V，充电时间=70分钟
+发送充电中状态数据：电量=91%，电流=15.8A，电压=388V，充电时间=80分钟
+发送充电完成状态数据：电量=91%
+[INFO] 完成一个充电周期，准备开始下一个周期...
+发送待机状态数据：电量=20%，充电枪未连接
+发送启动中状态数据：充电枪已连接
+发送充电中状态数据：电量=21%，电流=15.8A，电压=388V，充电时间=10分钟
+发送充电中状态数据：电量=31%，电流=15.8A，电压=388V，充电时间=20分钟
+发送充电中状态数据：电量=41%，电流=15.8A，电压=388V，充电时间=30分钟
+发送充电中状态数据：电量=51%，电流=15.8A，电压=388V，充电时间=40分钟
+发送充电中状态数据：电量=61%，电流=15.8A，电压=388V，充电时间=50分钟
+发送充电中状态数据：电量=71%，电流=15.8A，电压=388V，充电时间=60分钟
+发送充电中状态数据：电量=81%，电流=15.8A，电压=388V，充电时间=70分钟
+发送充电中状态数据：电量=91%，电流=15.8A，电压=388V，充电时间=80分钟
+发送充电完成状态数据：电量=91%
+[INFO] 完成一个充电周期，准备开始下一个周期...
+发送待机状态数据：电量=20%，充电枪未连接
+发送启动中状态数据：充电枪已连接
+发送充电中状态数据：电量=21%，电流=15.8A，电压=388V，充电时间=10分钟
+发送充电中状态数据：电量=31%，电流=15.8A，电压=388V，充电时间=20分钟
+发送充电中状态数据：电量=41%，电流=15.8A，电压=388V，充电时间=30分钟
+发送充电中状态数据：电量=51%，电流=15.8A，电压=388V，充电时间=40分钟
+发送充电中状态数据：电量=61%，电流=15.8A，电压=388V，充电时间=50分钟
+发送充电中状态数据：电量=71%，电流=15.8A，电压=388V，充电时间=60分钟
+发送充电中状态数据：电量=81%，电流=15.8A，电压=388V，充电时间=70分钟
+发送充电中状态数据：电量=91%，电流=15.8A，电压=388V，充电时间=80分钟
+发送充电完成状态数据：电量=91%
+[INFO] 完成一个充电周期，准备开始下一个周期...

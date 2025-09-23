@@ -1,22 +1,21 @@
 #include "standbystatuswidget.h"
-#include "ui_standbystatuswidget.h"
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QLabel>
 #include <QPixmap>
 #include <QIcon>
+#include <QDebug>
 
 // 资源文件中应该包含这些图标
-const QString GUN_UNUSED_ICON = ":/resources/images/gun_unused.svg";
-const QString GUN_CONNECTED_ICON = ":/resources/images/gun_connected.svg";
+const QString GUN_UNUSED_ICON = ":/images/gun_unused.svg";
+const QString GUN_CONNECTED_ICON = ":/images/gun_connected.svg";
 
 StandbyStatusWidget::StandbyStatusWidget(QWidget *parent)
     : BaseWidget(parent),
-      ui(new Ui::StandbyStatusWidget),
       m_gunIconLabel(nullptr),
       m_statusMessageLabel(nullptr)
 {
-    // 不使用ui->setupUi(this)，因为我们要手动创建布局
+    // 手动创建布局
     initUI();
 
     // 初始状态为充电枪未连接
@@ -28,7 +27,7 @@ StandbyStatusWidget::StandbyStatusWidget(QWidget *parent)
 
 StandbyStatusWidget::~StandbyStatusWidget()
 {
-    delete ui;
+    // 不需要删除ui对象，因为我们没有创建它
 }
 
 void StandbyStatusWidget::initUI()
@@ -66,8 +65,21 @@ void StandbyStatusWidget::initUI()
 void StandbyStatusWidget::updateGunStatus(bool isConnected)
 {
     if (m_gunIconLabel) {
-        QPixmap pixmap(isConnected ? GUN_CONNECTED_ICON : GUN_UNUSED_ICON);
-        m_gunIconLabel->setPixmap(pixmap.scaled(m_gunIconLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        // 加载图标并检查是否成功
+        QString iconPath = isConnected ? GUN_CONNECTED_ICON : GUN_UNUSED_ICON;
+        QPixmap pixmap(iconPath);
+        
+        if (pixmap.isNull()) {
+            qWarning() << "Failed to load icon:" << iconPath;
+            // 如果图标加载失败，使用纯文本代替
+            m_gunIconLabel->setText(isConnected ? "🔌" : "⚡");
+            m_gunIconLabel->setAlignment(Qt::AlignCenter);
+            m_gunIconLabel->setStyleSheet("font-size: 72px;");
+        } else {
+            // 清除可能的文本样式
+            m_gunIconLabel->setStyleSheet("");
+            m_gunIconLabel->setPixmap(pixmap.scaled(m_gunIconLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        }
     }
 
     if (m_statusMessageLabel) {
@@ -94,7 +106,12 @@ void StandbyStatusWidget::onLanguageChanged()
         const QPixmap* pixmapPtr = m_gunIconLabel->pixmap();
         if (pixmapPtr) {
             currentPixmap = *pixmapPtr;
-            isConnected = (currentPixmap.cacheKey() == QPixmap(GUN_CONNECTED_ICON).cacheKey());
+            // 安全地检查充电枪状态
+            QPixmap connectedPixmap(GUN_CONNECTED_ICON);
+            if (!connectedPixmap.isNull()) {
+                isConnected = (currentPixmap.cacheKey() == connectedPixmap.cacheKey());
+            }
+            // 如果图标加载失败，就保持原有状态
         }
         m_statusMessageLabel->setText(isConnected ? tr("充电枪已连接，请开始充电") : tr("等待充电枪连接..."));
     }

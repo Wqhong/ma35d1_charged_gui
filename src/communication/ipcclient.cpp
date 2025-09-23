@@ -229,12 +229,38 @@ void IPCClient::onSocketReadyRead()
     QMutexLocker locker(&m_mutex);
 
     if (!m_isConnected || m_socketFd < 0) {
+        qDebug() << "IPCClient: 未连接或套接字无效，跳过数据读取";
         return;
     }
+
+    // 直接写入文件日志，确保信息被记录
+    QFile debugFile("/tmp/ipcclient_debug.log");
+    if (debugFile.open(QIODevice::Append | QIODevice::Text)) {
+        QTextStream out(&debugFile);
+        out << "===== " << QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss.zzz") << " =====\n";
+        out << "IPCClient: 检测到套接字可读，开始读取数据\n";
+        debugFile.close();
+    }
+
+    qDebug() << "IPCClient: 检测到套接字可读，开始读取数据";
 
     // 首先读取消息头
     MessageHeader header;
     ssize_t headerBytesRead = read(m_socketFd, &header, sizeof(MessageHeader));
+
+    // 记录读取消息头的结果到文件日志
+    if (debugFile.open(QIODevice::Append | QIODevice::Text)) {
+        QTextStream out(&debugFile);
+        out << "IPCClient: 读取消息头结果 - 字节数: " << headerBytesRead;
+        if (headerBytesRead >= 0) {
+            out << ", 类型: " << static_cast<int>(header.type) 
+                << ", payloadSize: " << header.payloadSize;
+        } else {
+            out << ", 错误: " << strerror(errno);
+        }
+        out << "\n";
+        debugFile.close();
+    }
 
     if (headerBytesRead < 0) {
         // 读取错误，可能是连接断开
@@ -251,13 +277,30 @@ void IPCClient::onSocketReadyRead()
         return;
     }
 
+    qDebug() << "IPCClient: 读取到消息头，字节数: " << headerBytesRead;
+    qDebug() << "IPCClient: 消息头内容 - type: " << static_cast<int>(header.type) 
+             << ", payloadSize: " << header.payloadSize;
+
     // 确保读取了完整的消息头
     if (headerBytesRead == sizeof(MessageHeader)) {
+        qDebug() << "IPCClient: 消息头完整，准备读取消息体";
         // 读取消息体
         QByteArray payload;
         payload.resize(header.payloadSize);
 
         ssize_t payloadBytesRead = read(m_socketFd, payload.data(), header.payloadSize);
+
+        // 记录读取消息体的结果到文件日志
+        if (debugFile.open(QIODevice::Append | QIODevice::Text)) {
+            QTextStream out(&debugFile);
+            out << "IPCClient: 读取消息体结果 - 请求大小: " << header.payloadSize 
+                << ", 实际读取: " << payloadBytesRead;
+            if (payloadBytesRead < 0) {
+                out << ", 错误: " << strerror(errno);
+            }
+            out << "\n";
+            debugFile.close();
+        }
 
         if (payloadBytesRead < 0) {
             QString errorMsg = QString("读取消息体失败: %1").arg(strerror(errno));
@@ -267,13 +310,35 @@ void IPCClient::onSocketReadyRead()
             return;
         }
 
+        qDebug() << "IPCClient: 读取到消息体，请求大小: " << header.payloadSize 
+                 << ", 实际读取: " << payloadBytesRead;
+
         // 根据消息类型处理不同的消息
         switch (header.type) {
         case MessageType::STATUS:
+            qDebug() << "IPCClient: 处理状态消息";
             if (payloadBytesRead == sizeof(StatusMessage)) {
                 StatusMessage status;
                 memcpy(&status, payload.data(), sizeof(StatusMessage));
+                
+                // 记录状态消息内容到文件日志
+                if (debugFile.open(QIODevice::Append | QIODevice::Text)) {
+                    QTextStream out(&debugFile);
+                    out << "IPCClient: 接收到状态消息 - gunId: " << status.gunId 
+                        << ", state: " << static_cast<int>(status.state) 
+                        << ", batteryLevel: " << status.batteryLevel << "%\n";
+                    debugFile.close();
+                }
+                
+                qDebug() << "IPCClient: 状态消息完整，准备触发statusReceived信号";
+                qDebug() << "IPCClient: 状态消息内容 - gunId: " << status.gunId 
+                         << ", state: " << static_cast<int>(status.state) 
+                         << ", batteryLevel: " << status.batteryLevel;
+                
+                // 添加延时确保信号能够被正确接收
+                QThread::msleep(10);
                 emit statusReceived(status);
+                qDebug() << "IPCClient: statusReceived信号已触发";
 
                 qDebug() << "IPCClient: 收到状态数据 - 充电枪ID: " << status.gunId
                          << ", 电量: " << status.batteryLevel
@@ -281,10 +346,12 @@ void IPCClient::onSocketReadyRead()
                          << ", 电压: " << status.voltage;
             } else {
                 qWarning() << "IPCClient: 收到不完整的状态消息，字节数: " << payloadBytesRead;
+                qWarning() << "IPCClient: 期望字节数: " << sizeof(StatusMessage);
             }
             break;
 
         case MessageType::HEARTBEAT:
+            qDebug() << "IPCClient: 处理心跳消息";
             if (payloadBytesRead == sizeof(HeartbeatPacket)) {
                 HeartbeatPacket heartbeat;
                 memcpy(&heartbeat, payload.data(), sizeof(HeartbeatPacket));
@@ -307,6 +374,7 @@ void IPCClient::onSocketReadyRead()
     } else {
         // 收到不完整的消息头
         qWarning() << "IPCClient: 收到不完整的消息头，字节数: " << headerBytesRead;
+        qWarning() << "IPCClient: 期望字节数: " << sizeof(MessageHeader);
     }
 }
 

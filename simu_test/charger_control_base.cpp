@@ -1,15 +1,27 @@
-#include "charger_control_base.h"
-#include <thread>
-#include <chrono>
-#include <cstring>
-#include <sys/socket.h>
-#include <sys/un.h>
-#include <unistd.h>
-#include <fcntl.h>
-#include <errno.h>
-#include <iostream>
-#include <fstream>
+#include "charger_control_base.h" 
+#include <thread> 
+#include <chrono> 
+#include <cstring> 
+#include <sys/socket.h> 
+#include <sys/un.h> 
+#include <unistd.h> 
+#include <fcntl.h> 
+#include <errno.h> 
+#include <iostream> 
+#include <fstream> 
 
+// 定义消息类型枚举，与GUI端保持一致
+enum class MessageType {
+    HEARTBEAT = 0,
+    STATUS = 1,
+    COMMAND = 2
+};
+
+// 定义消息头结构体，与GUI端保持一致
+typedef struct {
+    MessageType type;       // 消息类型
+    size_t payloadSize;     // 有效载荷大小
+} MessageHeader;
 
 
 ChargerControlBase::ChargerControlBase() :
@@ -228,10 +240,29 @@ bool ChargerControlBase::sendStatus(const StatusMessage& status) {
     // 调用子类的状态变化处理函数
     processStateChange(status);
 
-    // 发送状态消息
-    int ret = send(m_clientFd, &status, sizeof(status), 0);
-    if (ret == -1) {
-        std::cerr << "Failed to send status: " << strerror(errno) << std::endl;
+    // 构建消息头
+    MessageHeader header;
+    header.type = MessageType::STATUS;
+    header.payloadSize = sizeof(StatusMessage);
+
+    // 先发送消息头
+    int headerRet = send(m_clientFd, &header, sizeof(MessageHeader), 0);
+    if (headerRet == -1) {
+        std::cerr << "Failed to send message header: " << strerror(errno) << std::endl;
+        
+        // 连接断开，关闭客户端套接字
+        if (m_clientFd != -1) {
+            close(m_clientFd);
+            m_clientFd = -1;
+            std::cout << "Client connection closed, waiting for new connection..." << std::endl;
+        }
+        return false;
+    }
+
+    // 再发送消息体
+    int payloadRet = send(m_clientFd, &status, sizeof(StatusMessage), 0);
+    if (payloadRet == -1) {
+        std::cerr << "Failed to send status payload: " << strerror(errno) << std::endl;
         
         // 连接断开，关闭客户端套接字
         if (m_clientFd != -1) {
