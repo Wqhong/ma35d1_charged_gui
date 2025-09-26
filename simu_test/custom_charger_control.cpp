@@ -48,19 +48,19 @@ public:
         }
 
         m_isRunning = true;
-        
+
         // 外层循环：控制整体运行状态
         while (m_isRunning) {
             // 检查是否需要重置连接
             if (g_needReset) {
                 std::cout << "检测到重置连接标志，执行重置操作..." << std::endl;
-                
+
                 // 重置标志
                 g_needReset = 0;
-                
+
                 // 保存当前运行状态
                 bool wasRunning = m_isRunning;
-                
+
                 // 重置连接（不设置m_isRunning = false）
                 // 关闭客户端连接
                 if (m_clientFd != -1) {
@@ -68,74 +68,74 @@ public:
                     m_clientFd = -1;
                     std::cout << "客户端连接已关闭" << std::endl;
                 }
-                
+
                 // 关闭并重新创建服务器套接字
                 if (m_serverFd != -1) {
                     close(m_serverFd);
                     m_serverFd = -1;
                     std::cout << "服务器套接字已关闭" << std::endl;
                 }
-                
+
                 // 删除旧的套接字文件
                 if (!m_socketPath.empty()) {
                     unlink(m_socketPath.c_str());
                 }
-                
+
                 // 重新初始化
                 if (!initialize()) {
                     std::cerr << "初始化失败，停止运行" << std::endl;
                     m_isRunning = false;
                     break;
                 }
-                
+
                 std::cout << "连接重置成功" << std::endl;
-                
+
                 // 恢复运行状态
                 m_isRunning = wasRunning;
             }
-            
+
             // 接受连接
             std::cout << "Waiting for GUI connection..." << std::endl;
-            
+
             // 设置套接字为非阻塞模式，避免accept()阻塞导致无法退出
             int flags = fcntl(m_serverFd, F_GETFL, 0);
             fcntl(m_serverFd, F_SETFL, flags | O_NONBLOCK);
-            
+
             // 使用select监听套接字，设置超时时间，使程序能够响应退出信号
             fd_set read_fds;
             FD_ZERO(&read_fds);
             FD_SET(m_serverFd, &read_fds);
-            
+
             struct timeval timeout;
             timeout.tv_sec = 1; // 1秒超时
             timeout.tv_usec = 0;
-            
+
             int select_result = select(m_serverFd + 1, &read_fds, NULL, NULL, &timeout);
-            
+
             if (select_result > 0 && FD_ISSET(m_serverFd, &read_fds)) {
                 m_clientFd = accept(m_serverFd, nullptr, nullptr);
             }
-            
+
             // 恢复阻塞模式
             fcntl(m_serverFd, F_SETFL, flags);
-            
+
             if (m_clientFd == -1) {
                 // 检查是否是因为运行状态变化导致的错误
                 if (!m_isRunning) {
                     std::cout << "Server is shutting down, stopping accept loop" << std::endl;
                     break;
                 }
-                
+
                 // 记录错误但继续尝试
                 std::cerr << "Failed to accept connection: " << strerror(errno) << std::endl;
-                
+
                 // 短暂休眠后重试
                 std::this_thread::sleep_for(std::chrono::seconds(1));
                 continue;
             }
 
             std::cout << "GUI connected successfully" << std::endl;
-            
+
             // 内层循环：处理当前连接下的充电模拟
             while (m_isRunning && m_clientFd != -1 && !g_needReset) {
                 simulateCharging();
@@ -148,7 +148,7 @@ public:
                 std::cout << "完成一个充电周期，准备开始下一个周期..." << std::endl;
                 std::this_thread::sleep_for(std::chrono::seconds(5));
             }
-            
+
             // 如果客户端连接断开，清理资源
             if (m_clientFd != -1) {
                 close(m_clientFd);
@@ -178,7 +178,7 @@ protected:
         status.batteryLevel = 20.0f;
         sendStatus(status);
         std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%" << std::endl;
-        
+
         // 可中断的休眠 - 分多次小休眠检查运行状态
         if (!sleepInterrupted(5)) return;
 
@@ -187,7 +187,7 @@ protected:
         status.state = AppState::Starting;  // 启动中状态
         sendStatus(status);
         std::cout << "发送启动中状态数据" << std::endl;
-        
+
         // 可中断的休眠
         if (!sleepInterrupted(3)) return;
 
@@ -197,12 +197,12 @@ protected:
         status.current = 15.8f;
         status.voltage = 388.0f;
 
-        for (float level = 21.0f; level <= 100.0f && m_isRunning; level += 1.0f) {
+        for (float level = 21.0f; level <= 100.0f && m_isRunning; level += 5.0f) {
             status.batteryLevel = level;
             status.chargingTime += 10;
             sendStatus(status);
             std::cout << "发送充电中状态数据：电量=" << status.batteryLevel << "%，电流=" << status.current << "A，电压=" << status.voltage << "V，充电时间=" << status.chargingTime << "分钟" << std::endl;
-            
+
             // 可中断的休眠
             if (!sleepInterrupted(1)) break;
         }
@@ -212,7 +212,7 @@ protected:
         status.state = AppState::Charged;  // 充电完成状态
         sendStatus(status);
         std::cout << "发送充电完成状态数据：电量=" << status.batteryLevel << "%" << std::endl;
-        
+
         // 可中断的休眠
         if (!sleepInterrupted(5)) return;
     }
