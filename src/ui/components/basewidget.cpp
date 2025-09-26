@@ -2,7 +2,7 @@
 #include "ui_basewidget.h"
 #include <QPixmap>
 #include <QHBoxLayout>
-#include <QDebug>
+#include "logmanager.h"
 
 BaseWidget::BaseWidget(QWidget *parent) :
     QWidget(parent),
@@ -55,18 +55,18 @@ void BaseWidget::loadIcon(QLabel *label, const QString &absolutePath, const QStr
     // 尝试使用绝对路径加载图标
     QPixmap pixmap(absolutePath);
     if (pixmap.isNull()) {
-        qDebug() << QString("Failed to load %1 with absolute path!").arg(debugMsg);
+        LOG_DEBUG("Failed to load %s with absolute path!", debugMsg.toStdString().c_str());
         // 回退到资源路径
         pixmap.load(resourcePath);
         if (pixmap.isNull()) {
-            qDebug() << QString("Failed to load %1 with resource path too!").arg(debugMsg);
+            LOG_DEBUG("Failed to load %s with resource path too!", debugMsg.toStdString().c_str());
             label->setStyleSheet("background-color: #ffcccc; border-radius: 10px;");
         } else {
             label->setPixmap(pixmap);
             label->setScaledContents(true);
         }
     } else {
-        qDebug() << QString("%1 loaded successfully with absolute path!").arg(debugMsg);
+        LOG_DEBUG("%s loaded successfully with absolute path!", debugMsg.toStdString().c_str());
         label->setPixmap(pixmap);
         label->setScaledContents(true);
     }

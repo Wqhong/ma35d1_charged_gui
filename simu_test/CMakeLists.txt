@@ -15,13 +15,17 @@ option(BUILD_FOR_ARM "Build for ARM platform" OFF)
 get_filename_component(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 
-# 设置当前目录为include目录
-include_directories(${CMAKE_CURRENT_SOURCE_DIR})
+# 设置包含目录
+include_directories(
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${ROOT_DIR}/src/log
+)
 
 # 创建测试程序可执行文件 (使用自定义实现)
 set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/custom_charger_control.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/charger_control_base.cpp
+    ${ROOT_DIR}/src/log/logmanager.cpp
 )
 
 if(BUILD_FOR_ARM)

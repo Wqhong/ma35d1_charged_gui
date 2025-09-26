@@ -1,7 +1,7 @@
 #include "ma35_hwmonitor.h"
 #include <QFile>
-#include <QDebug>
 #include <QDateTime>
+#include "log/logmanager.h"
 #include <cmath>
 
 MA35HwMonitor::MA35HwMonitor(QObject *parent)
@@ -29,14 +29,16 @@ bool MA35HwMonitor::initialize()
     // 检查温度传感器文件是否可访问
     QFile tempFile("/sys/class/thermal/thermal_zone0/temp");
     if (!tempFile.exists() || !tempFile.open(QIODevice::ReadOnly)) {
-        qWarning() << "MA35HwMonitor: Failed to access temperature sensor";        
+        LOG_WARNING("MA35HwMonitor: Failed to access temperature sensor");
+        
         // 即使无法访问温度传感器，也继续初始化其他功能
     }
     
     // 检查/proc/stat文件是否可访问（用于获取CPU负载）
     QFile cpuStatFile("/proc/stat");
     if (!cpuStatFile.exists() || !cpuStatFile.open(QIODevice::ReadOnly)) {
-        qWarning() << "MA35HwMonitor: Failed to access /proc/stat";        
+        LOG_WARNING("MA35HwMonitor: Failed to access /proc/stat");
+        
         // 即使无法访问/proc/stat，也继续初始化
     }
     
@@ -47,7 +49,7 @@ void MA35HwMonitor::startMonitoring()
 {
     if (!m_monitorTimer->isActive()) {
         m_monitorTimer->start(m_monitoringInterval);
-        qInfo() << "MA35HwMonitor: Started monitoring with interval" << m_monitoringInterval << "ms";
+        LOG_INFO("MA35HwMonitor: Started monitoring with interval %d ms", m_monitoringInterval);
         
         // 立即执行一次监控，获取初始状态
         onMonitorTimerTimeout();
@@ -58,7 +60,7 @@ void MA35HwMonitor::stopMonitoring()
 {
     if (m_monitorTimer->isActive()) {
         m_monitorTimer->stop();
-        qInfo() << "MA35HwMonitor: Stopped monitoring";
+        LOG_INFO("MA35HwMonitor: Stopped monitoring");
     }
 }
 
@@ -66,7 +68,7 @@ int MA35HwMonitor::readCpuTemperature(const QString &tempPath)
 {
     QFile file(tempPath);
     if (!file.open(QIODevice::ReadOnly)) {
-        qWarning() << "MA35HwMonitor: Failed to open temperature file" << tempPath;
+        LOG_WARNING("MA35HwMonitor: Failed to open temperature file %s", qPrintable(tempPath));
         return -1;
     }
     
@@ -77,7 +79,7 @@ int MA35HwMonitor::readCpuTemperature(const QString &tempPath)
     int temperature = data.toInt(&ok);
     
     if (!ok) {
-        qWarning() << "MA35HwMonitor: Failed to parse temperature data";
+        LOG_WARNING("MA35HwMonitor: Failed to parse temperature data");
         return -1;
     }
     
@@ -162,7 +164,7 @@ int MA35HwMonitor::adjustFrameRate()
     int frameInterval = 1000 / base_fps;
     m_currentFrameInterval = frameInterval;
     
-    qDebug() << "MA35HwMonitor: Adjusted FPS:" << base_fps << "Temp:" << temperature / 1000.0 << "°C" << "Load:" << load;
+    LOG_DEBUG("MA35HwMonitor: Adjusted FPS: %d Temp: %.1f°C Load: %.2f", base_fps, temperature / 1000.0, load);
     
     // 发出帧率调整信号
     emit frameRateAdjusted(base_fps);
@@ -240,7 +242,7 @@ bool MA35HwMonitor::readCpuTimes(long &user, long &nice, long &system, long &idl
 {
     QFile file("/proc/stat");
     if (!file.open(QIODevice::ReadOnly)) {
-        qWarning() << "MA35HwMonitor: Failed to open /proc/stat";
+        LOG_WARNING("MA35HwMonitor: Failed to open /proc/stat");
         return false;
     }
     
@@ -252,7 +254,7 @@ bool MA35HwMonitor::readCpuTimes(long &user, long &nice, long &system, long &idl
     QStringList parts = cpuLine.split(' ', Qt::SkipEmptyParts);
     
     if (parts.size() < 5) {
-        qWarning() << "MA35HwMonitor: Invalid /proc/stat format";
+        LOG_WARNING("MA35HwMonitor: Invalid /proc/stat format");
         return false;
     }
     

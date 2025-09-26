@@ -1,5 +1,5 @@
 #include "ma35_communication_manager.h"
-#include <QDebug>
+#include "../log/logmanager.h"
 #include <QCoreApplication>
 #include <sched.h>
 #include <sys/resource.h>
@@ -53,27 +53,27 @@ bool MA35CommunicationManager::initialize()
     
     // 初始化UDS客户端
     if (!initializeIpcClient()) {
-        qCritical() << "MA35CommunicationManager: Failed to initialize IPC client";
+        LOG_ERROR("MA35CommunicationManager: Failed to initialize IPC client");
         return false;
     }
     
     // 初始化共享内存
     if (!initializeSharedMemory()) {
-        qCritical() << "MA35CommunicationManager: Failed to initialize shared memory";
+        LOG_ERROR("MA35CommunicationManager: Failed to initialize shared memory");
         shutdown();
         return false;
     }
     
     // 初始化硬件监控
     if (!initializeHardwareMonitor()) {
-        qCritical() << "MA35CommunicationManager: Failed to initialize hardware monitor";
+        LOG_ERROR("MA35CommunicationManager: Failed to initialize hardware monitor");
         shutdown();
         return false;
     }
     
     // 初始化硬件看门狗
     if (!initializeWatchdog()) {
-        qWarning() << "MA35CommunicationManager: Failed to initialize watchdog, continuing without it";
+        LOG_WARNING("MA35CommunicationManager: Failed to initialize watchdog, continuing without it");
         // 看门狗初始化失败，继续其他功能
     }
     
@@ -83,7 +83,7 @@ bool MA35CommunicationManager::initialize()
     // 启动性能监控定时器
     m_performanceMonitorTimer->start(m_performanceMonitorInterval);
     
-    qInfo() << "MA35CommunicationManager: Initialized successfully";
+    LOG_INFO("MA35CommunicationManager: Initialized successfully");
     return true;
 }
 
@@ -129,7 +129,7 @@ void MA35CommunicationManager::shutdown()
         m_ipcClient = nullptr;
     }
     
-    qInfo() << "MA35CommunicationManager: Shutdown completed";
+    LOG_INFO("MA35CommunicationManager: Shutdown completed");
 }
 
 bool MA35CommunicationManager::sendCommand(MA35_CommandType command, const uint8_t *data, uint8_t dataLen)
@@ -137,7 +137,7 @@ bool MA35CommunicationManager::sendCommand(MA35_CommandType command, const uint8
     QMutexLocker locker(&m_mutex);
     
     if (!m_ipcClient || !m_ipcClient->isConnected()) {
-        qWarning() << "MA35CommunicationManager: Not connected to server, cannot send command";
+        LOG_WARNING("MA35CommunicationManager: Not connected to server, cannot send command");
         return false;
     }
     
@@ -159,7 +159,7 @@ bool MA35CommunicationManager::sendCommand(MA35_CommandType command, const uint8
     // 发送数据
     bool success = m_ipcClient->sendMessage(buffer);
     if (!success) {
-        qWarning() << "MA35CommunicationManager: Failed to send command";
+        LOG_WARNING("MA35CommunicationManager: Failed to send command");
     }
     
     return success;
@@ -170,14 +170,14 @@ bool MA35CommunicationManager::sendStateData(const void *stateData, size_t dataL
     QMutexLocker locker(&m_mutex);
     
     if (!m_sharedMemoryManager) {
-        qWarning() << "MA35CommunicationManager: Shared memory not initialized";
+        LOG_WARNING("MA35CommunicationManager: Shared memory not initialized");
         return false;
     }
     
     // 通过共享内存发送数据
     bool success = m_sharedMemoryManager->writeData(stateData, dataLen);
     if (!success) {
-        qWarning() << "MA35CommunicationManager: Failed to write to shared memory";
+        LOG_WARNING("MA35CommunicationManager: Failed to write to shared memory");
     }
     
     return success;
@@ -194,7 +194,7 @@ bool MA35CommunicationManager::connectToServer()
     QMutexLocker locker(&m_mutex);
     
     if (!m_ipcClient) {
-        qWarning() << "MA35CommunicationManager: IPC client not initialized";
+        LOG_WARNING("MA35CommunicationManager: IPC client not initialized");
         return false;
     }
     
@@ -235,7 +235,7 @@ bool MA35CommunicationManager::startWatchdog(int timeout)
     QMutexLocker locker(&m_mutex);
     
     if (!m_watchdog) {
-        qWarning() << "MA35CommunicationManager: Watchdog not initialized";
+        LOG_WARNING("MA35CommunicationManager: Watchdog not initialized");
         return false;
     }
     
@@ -307,7 +307,7 @@ void MA35CommunicationManager::onDataReceived(const QByteArray &data)
 {
     // 检查数据长度是否足够
     if (data.size() < sizeof(MA35_Frame)) {
-        qWarning() << "MA35CommunicationManager: Received data too short for MA35_Frame";
+        LOG_WARNING("MA35CommunicationManager: Received data too short for MA35_Frame");
         return;
     }
     
@@ -352,7 +352,7 @@ void MA35CommunicationManager::adjustFrameRate()
     // 更新当前帧率
     m_currentFrameRate = baseFps;
     
-    qDebug() << "MA35CommunicationManager: Adjusted FPS to" << baseFps << ", Temperature:" << temperature / 1000 << "°C, CPU Load:" << cpuLoad;
+    LOG_DEBUG("MA35CommunicationManager: Adjusted FPS to %d, Temperature: %.1f°C, CPU Load: %.2f", baseFps, temperature / 1000.0, cpuLoad);
 }
 
 void MA35CommunicationManager::monitorPerformance()
@@ -397,7 +397,7 @@ bool MA35CommunicationManager::initializeSharedMemory()
     
     // 初始化共享内存
     if (!m_sharedMemoryManager->initialize()) {
-        qCritical() << "MA35CommunicationManager: Failed to initialize shared memory";
+        LOG_ERROR("MA35CommunicationManager: Failed to initialize shared memory");
         delete m_sharedMemoryManager;
         m_sharedMemoryManager = nullptr;
         return false;
@@ -413,7 +413,7 @@ bool MA35CommunicationManager::initializeHardwareMonitor()
     
     // 初始化硬件监控
     if (!m_hwMonitor->initialize()) {
-        qCritical() << "MA35CommunicationManager: Failed to initialize hardware monitor";
+        LOG_ERROR("MA35CommunicationManager: Failed to initialize hardware monitor");
         delete m_hwMonitor;
         m_hwMonitor = nullptr;
         return false;
@@ -446,12 +446,12 @@ void MA35CommunicationManager::configureSystemResources()
     
     // 设置CPU亲和性
     if (sched_setaffinity(0, sizeof(cpu_set_t), &cpuset) != 0) {
-        qWarning() << "MA35CommunicationManager: Failed to set CPU affinity";
+        LOG_WARNING("MA35CommunicationManager: Failed to set CPU affinity");
     }
     
     // 设置进程优先级
     if (setpriority(PRIO_PROCESS, 0, -10) != 0) {
-        qWarning() << "MA35CommunicationManager: Failed to set process priority";
+        LOG_WARNING("MA35CommunicationManager: Failed to set process priority");
     }
     #endif
 }

@@ -44,6 +44,7 @@ set(GUI_SOURCES
     ui/components/chargingstatuswidget.cpp
     ui/components/chargedstatuswidget.cpp
     ui/components/maintenancewidget.cpp
+    log/logmanager.cpp
 )
 
 # 添加头文件
@@ -66,6 +67,7 @@ set(GUI_HEADERS
     data/charginginterface.h
     data/chargedinterface.h
     data/maintenanceinterface.h
+    log/logmanager.h
 )
 
 # 添加UI文件
@@ -97,6 +99,7 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/components
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/mainwindow
     ${CMAKE_CURRENT_SOURCE_DIR}/resources
+    ${CMAKE_CURRENT_SOURCE_DIR}/log
     ${ROOT_DIR}/api
 )
 

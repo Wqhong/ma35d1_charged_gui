@@ -8,7 +8,7 @@
 #include <QApplication>
 #include <QStyleFactory>
 #include <QKeyEvent>
-#include <QDebug>
+#include "../../log/logmanager.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -105,12 +105,12 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 void MainWindow::resetIPCConnection()
 {
-    qInfo() << "MainWindow: 触发IPC连接重置";
+    LOG_INFO("MainWindow: 触发IPC连接重置");
     
     if (m_chargeManager) {
         m_chargeManager->resetIPCConnection();
     } else {
-        qWarning() << "MainWindow: 充电管理器不存在，无法重置IPC连接";
+        LOG_WARNING("MainWindow: 充电管理器不存在，无法重置IPC连接");
     }
 }
 

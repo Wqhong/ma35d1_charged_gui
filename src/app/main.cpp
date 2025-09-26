@@ -1,7 +1,11 @@
 #include <QApplication>
 #include "applicationcontroller.h"
+#include "../log/logmanager.h"
 
 int main(int argc, char *argv[]){
+    // 初始化日志系统
+    LogManager::getInstance()->initialize(LogLevel::DEBUG, "/tmp/charger_gui.log", 1024 * 1024);
+    
     // 创建Qt应用程序实例
     QApplication a(argc, argv);
     
@@ -11,8 +15,16 @@ int main(int argc, char *argv[]){
     // 初始化应用程序
     if (controller.initialize()) {
         // 启动应用程序
-        return controller.start();
+        int result = controller.start();
+        
+        // 关闭日志系统
+        LogManager::getInstance()->shutdown();
+        
+        return result;
     }
+    
+    // 关闭日志系统
+    LogManager::getInstance()->shutdown();
     
     return -1;
 }

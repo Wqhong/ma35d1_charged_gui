@@ -165,6 +165,132 @@ sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 
 ## 4. 代码实现
 
+### 4.6 日志系统
+
+项目集成了一个轻量级、线程安全的日志系统LogManager，用于记录应用程序运行状态、错误信息和调试信息。
+
+#### 4.6.1 日志系统概述
+
+LogManager是一个专为新唐MA35D1芯片Linux开发设计的日志系统，具有以下特性：
+- **轻量级设计**：适合资源受限的嵌入式系统
+- **线程安全**：多线程环境下安全使用
+- **跨环境支持**：同时支持Qt环境和纯C++环境
+- **多级日志**：支持DEBUG、INFO、WARNING、ERROR、FATAL五个日志级别
+- **多输出目标**：支持控制台输出和文件输出
+- **文件滚动**：支持按大小和日期进行日志文件滚动
+- **格式化输出**：支持类似printf的格式化字符串
+- **单例模式**：全局唯一实例，方便在项目各模块中使用
+
+#### 4.6.2 日志系统初始化
+
+日志系统在应用程序启动时通过ApplicationController进行初始化，具体实现在main.cpp中：
+
+```cpp
+#include "../log/logmanager.h"
+
+int main(int argc, char *argv[])
+{
+    // 初始化日志系统
+    LogManager::getInstance()->initialize(LogLevel::DEBUG, "/tmp/charger_gui.log", 1024 * 1024);
+    LOG_INFO("应用程序启动");
+    
+    QApplication a(argc, argv);
+    ApplicationController controller;
+    
+    try {
+        controller.initialize();
+        controller.start();
+        
+        int ret = a.exec();
+        
+        // 程序正常退出前关闭日志系统
+        LogManager::getInstance()->shutdown();
+        return ret;
+    }
+    catch (const std::exception& e) {
+        LOG_ERROR("应用程序异常退出: %s", e.what());
+        // 异常退出前关闭日志系统
+        LogManager::getInstance()->shutdown();
+        return -1;
+    }
+}
+```
+
+#### 4.6.3 记录日志
+
+项目中使用预定义的宏来记录不同级别的日志：
+
+```cpp
+// 调试日志
+LOG_DEBUG("这是一条调试日志，包含整数: %d，浮点数: %.2f", 42, 3.14);
+
+// 信息日志
+LOG_INFO("这是一条信息日志消息");
+
+// 警告日志
+LOG_WARNING("这是一条警告日志消息");
+
+// 错误日志
+LOG_ERROR("这是一条错误日志消息");
+
+// 致命错误日志
+LOG_FATAL("这是一条致命错误日志消息");
+
+// Qt调试日志
+LOG_QDEBUG("这是一条Qt调试日志");
+```
+
+#### 4.6.4 日志文件配置
+
+日志文件默认配置为：
+- 文件路径：`/tmp/charger_gui.log`
+- 最大文件大小：1MB（1024 * 1024字节）
+- 日志级别：DEBUG（记录所有级别的日志）
+
+可以通过修改initialize方法的参数来调整这些配置：
+
+```cpp
+// 修改日志文件路径和最大大小
+LogManager::getInstance()->initialize(LogLevel::INFO, "/var/log/charger_gui.log", 5 * 1024 * 1024);
+```
+
+#### 4.6.5 动态调整日志级别
+
+在运行时可以动态调整日志级别：
+
+```cpp
+// 获取日志管理器实例
+LogManager* logger = LogManager::getInstance();
+
+// 设置日志级别为WARNING（只显示WARNING及以上级别的日志）
+logger->setLogLevel(LogLevel::WARNING);
+
+// 切换到最低日志级别（显示所有日志）
+logger->setLogLevel(LogLevel::DEBUG);
+```
+
+#### 4.6.6 日志格式
+
+日志输出格式包含时间戳、日志级别和日志内容：
+
+```
+[2023-09-27 00:52:30][DEBUG] 这是一条调试日志
+[2023-09-27 00:52:31][INFO] 这是一条信息日志
+[2023-09-27 00:52:32][WARNING] 这是一条警告日志
+[2023-09-27 00:52:33][ERROR] 这是一条错误日志
+[2023-09-27 00:52:34][FATAL] 这是一条致命错误日志
+```
+
+#### 4.6.7 日志系统目录结构
+
+```
+src/log/
+├── logmanager.h     # 日志管理器头文件
+├── logmanager.cpp   # 日志管理器实现
+├── logexample.cpp   # 使用示例
+└── README.md        # 说明文档
+```
+
 ### 4.1 主窗口实现
 ```cpp
 // mainwindow.h

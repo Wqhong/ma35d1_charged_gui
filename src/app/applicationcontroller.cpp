@@ -6,7 +6,7 @@
 #include <QTextCodec>
 #include <QFontDatabase>
 #include <QStyleFactory>
-#include <QDebug>
+#include "../log/logmanager.h"
 
 ApplicationController::ApplicationController(QApplication *app, QObject *parent)
     : QObject(parent)
@@ -63,7 +63,7 @@ bool ApplicationController::initialize()
     // 创建充电桩业务逻辑
     m_chargerBusiness = new ChargerBusiness(m_businessInterface);
     if (!m_chargerBusiness->initialize()) {
-        qCritical() << "充电桩业务逻辑初始化失败";
+        LOG_ERROR("充电桩业务逻辑初始化失败");
         return false;
     }
     
@@ -105,13 +105,13 @@ void ApplicationController::setupFontAndEncoding()
 
 void ApplicationController::resetIPCConnection()
 {
-    qInfo() << "ApplicationController: 开始重置IPC连接";
+    LOG_INFO("ApplicationController: 开始重置IPC连接");
     
     if (m_chargerBusiness) {
         m_chargerBusiness->resetIPCConnection();
     } else {
-        qWarning() << "ApplicationController: 充电业务实例不存在，无法重置IPC连接";
+        LOG_WARNING("ApplicationController: 充电业务实例不存在，无法重置IPC连接");
     }
     
-    qInfo() << "ApplicationController: IPC连接重置操作已发送";
+    LOG_INFO("ApplicationController: IPC连接重置操作已发送");
 }

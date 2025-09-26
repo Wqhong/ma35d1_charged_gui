@@ -1,5 +1,5 @@
 #include "uistatemanager.h"
-#include <QDebug>
+#include "../log/logmanager.h"
 #include <QTimer>
 #include <QStackedLayout>
 #include <QWidget>
@@ -60,13 +60,13 @@ void UIStateManager::initialize()
     int refreshInterval = 1000; // 1000毫秒 = 1次/秒，降低频率以避免闪屏
     m_autoSwitchTimer->start(refreshInterval);
 
-    qDebug() << "UIStateManager: UI refresh timer started, interval: 1000 ms (1 time per second)";
+    LOG_DEBUG("UIStateManager: UI refresh timer started, interval: 1000 ms (1 time per second)");
 }
 
 
 void UIStateManager::onStateChanged(AppState state, const BusinessData &data)
 {
-    qDebug() << "UIStateManager: State changed to" << static_cast<int>(state);
+    LOG_DEBUG("UIStateManager: State changed to %d", static_cast<int>(state));
     m_currentState = state;
 
     // 切换到对应的UI状态
@@ -81,7 +81,7 @@ void UIStateManager::onBusinessDataUpdated(const BusinessData &data)
 
 void UIStateManager::switchToState(AppState state, const BusinessData &data)
 {
-    qDebug() << "UIStateManager: Switching to state" << static_cast<int>(state);
+    LOG_DEBUG("UIStateManager: Switching to state %d", static_cast<int>(state));
 
     // 更新当前状态
     m_currentState = state;
@@ -92,10 +92,10 @@ void UIStateManager::switchToState(AppState state, const BusinessData &data)
     // 实际切换界面显示
     QWidget *mainContent = m_mainWindow->findChild<QWidget*>("m_mainContent");
     if (mainContent) {
-        qDebug() << "UIStateManager: Found mainContent widget";
+        LOG_DEBUG("UIStateManager: Found mainContent widget");
         QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
         if (stackedLayout) {
-            qDebug() << "UIStateManager: Found stackedLayout with" << stackedLayout->count() << "widgets";
+            LOG_DEBUG("UIStateManager: Found stackedLayout with %d widgets", stackedLayout->count());
             // 状态到UI索引的映射，确保与mainwindow.cpp中stackedLayout的添加顺序一致
             int index = -1;
             switch (state) {
@@ -107,9 +107,9 @@ void UIStateManager::switchToState(AppState state, const BusinessData &data)
             default: break;
             }
 
-            qDebug() << "UIStateManager: Calculated index" << index << "for state" << static_cast<int>(state);
+            LOG_DEBUG("UIStateManager: Calculated index %d for state %d", index, static_cast<int>(state));
             if (index >= 0 && index < stackedLayout->count()) {
-                qDebug() << "UIStateManager: Setting stackedLayout current index to" << index;
+                LOG_DEBUG("UIStateManager: Setting stackedLayout current index to %d", index);
                 stackedLayout->setCurrentIndex(index);
                 
                 // 强制刷新界面
@@ -119,23 +119,23 @@ void UIStateManager::switchToState(AppState state, const BusinessData &data)
                 // 获取当前显示的窗口部件并打印其类型名称
                 QWidget *currentWidget = stackedLayout->currentWidget();
                 if (currentWidget) {
-                    qDebug() << "UIStateManager: Current widget is" << currentWidget->metaObject()->className();
+                    LOG_DEBUG("UIStateManager: Current widget is %s", currentWidget->metaObject()->className());
                 } else {
-                    qDebug() << "UIStateManager: Current widget is null";
+                    LOG_DEBUG("UIStateManager: Current widget is null");
                 }
                 
-                qDebug() << "UIStateManager: Switched to UI index" << index << "for state" << static_cast<int>(state);
+                LOG_DEBUG("UIStateManager: Switched to UI index %d for state %d", index, static_cast<int>(state));
             } else {
-                qWarning() << "UIStateManager: Invalid index" << index << ", stackedLayout count is" << stackedLayout->count();
+                LOG_WARNING("UIStateManager: Invalid index %d, stackedLayout count is %d", index, stackedLayout->count());
             }
         } else {
-            qWarning() << "UIStateManager: stackedLayout is null, mainContent layout type:" << mainContent->layout()->metaObject()->className();
+            LOG_WARNING("UIStateManager: stackedLayout is null, mainContent layout type: %s", mainContent->layout()->metaObject()->className());
         }
     } else {
-        qWarning() << "UIStateManager: mainContent is null";
+        LOG_WARNING("UIStateManager: mainContent is null");
     }
 
-    qDebug() << "UIStateManager: Updated UI data for state" << static_cast<int>(state);
+    LOG_DEBUG("UIStateManager: Updated UI data for state %d", static_cast<int>(state));
 }
 
 // 定期刷新UI数据的函数
@@ -151,41 +151,41 @@ void UIStateManager::refreshUI()
 
 void UIStateManager::updateUIData(const BusinessData &data)
 {
-    qDebug() << "UIStateManager: Updating UI data, current state:" << static_cast<int>(m_currentState);
+    LOG_DEBUG("UIStateManager: Updating UI data, current state: %d", static_cast<int>(m_currentState));
 
     // 确保m_mainWindow不为空
     if (!m_mainWindow) {
-        qWarning() << "UIStateManager: m_mainWindow is nullptr, cannot update UI";
+        LOG_WARNING("UIStateManager: m_mainWindow is nullptr, cannot update UI");
         return;
     }
 
-    qDebug() << "UIStateManager: m_mainWindow is valid";
+    LOG_DEBUG("UIStateManager: m_mainWindow is valid");
 
     // 根据当前状态更新对应的UI组件
     switch (m_currentState) {
     case AppState::Standby:
         // 更新待机界面数据
         {
-            qDebug() << "UIStateManager: Updating Standby UI";
+            LOG_DEBUG("UIStateManager: Updating Standby UI");
             StandbyStatusWidget* standbyWidget = m_mainWindow->getStandbyWidget();
             if (standbyWidget) {
-                qDebug() << "UIStateManager: standbyWidget is valid";
+                LOG_DEBUG("UIStateManager: standbyWidget is valid");
                 // 更新充电枪状态
                 bool isConnected = true; // 假设枪已连接
                 standbyWidget->updateGunStatus(isConnected);
-                qDebug() << "UIStateManager: Standby UI updated successfully - Gun connected:" << isConnected;
+                LOG_DEBUG("UIStateManager: Standby UI updated successfully - Gun connected: %d", isConnected);
             } else {
-                qWarning() << "UIStateManager: standbyWidget is nullptr";
+                LOG_WARNING("UIStateManager: standbyWidget is nullptr");
             }
         }
         break;
     case AppState::Starting:
         // 更新启动界面数据
         {
-            qDebug() << "UIStateManager: Updating Starting UI";
+            LOG_DEBUG("UIStateManager: Updating Starting UI");
             StartingStatusWidget* startingWidget = m_mainWindow->getStartingWidget();
             if (startingWidget) {
-                qDebug() << "UIStateManager: startingWidget is valid";
+                LOG_DEBUG("UIStateManager: startingWidget is valid");
                 // 使用数据更新启动进度和二维码
                 // 假设启动进度根据soc值估算
                 int progress = static_cast<int>(data.soc) > 50 ? 70 : 30;
@@ -198,34 +198,35 @@ void UIStateManager::updateUIData(const BusinessData &data)
                                     .arg(static_cast<int>(data.soc));
                 startingWidget->updateQrCode(qrCodeData);
 
-                qDebug() << "UIStateManager: Starting UI updated successfully - Progress:" << progress;
+                LOG_DEBUG("UIStateManager: Starting UI updated successfully - Progress: %d", progress);
             } else {
-                qWarning() << "UIStateManager: startingWidget is nullptr";
+                LOG_WARNING("UIStateManager: startingWidget is nullptr");
             }
         }
         break;
     case AppState::Charging:
         // 更新充电界面数据
         {
-            qDebug() << "UIStateManager: Updating Charging UI";
+            LOG_DEBUG("UIStateManager: Updating Charging UI");
             ChargingStatusWidget* chargingWidget = m_mainWindow->getChargingWidget();
             if (chargingWidget) {
-                qDebug() << "UIStateManager: chargingWidget is valid";
+                LOG_DEBUG("UIStateManager: chargingWidget is valid");
                 // 调用setChargingParams方法更新充电数据
                 chargingWidget->setChargingParams(static_cast<int>(data.soc), data.current, data.voltage, data.chargingTime);
-                qDebug() << "UIStateManager: Charging UI updated successfully with SOC: " << data.soc << ", Current: " << data.current << ", Voltage: " << data.voltage;
+                LOG_DEBUG("UIStateManager: Charging UI updated successfully with SOC: %d, Current: %.2f, Voltage: %.2f", 
+                         static_cast<int>(data.soc), data.current, data.voltage);
             } else {
-                qWarning() << "UIStateManager: chargingWidget is nullptr";
+                LOG_WARNING("UIStateManager: chargingWidget is nullptr");
             }
         }
         break;
     case AppState::Charged:
         // 更新充电完成界面数据
         {
-            qDebug() << "UIStateManager: Updating Charged UI";
+            LOG_DEBUG("UIStateManager: Updating Charged UI");
             ChargedStatusWidget* chargedWidget = m_mainWindow->getChargedWidget();
             if (chargedWidget) {
-                qDebug() << "UIStateManager: chargedWidget is valid";
+                LOG_DEBUG("UIStateManager: chargedWidget is valid");
 
                 // 模拟计算充电量和金额
                 double chargedEnergy = (data.soc - 30.0) * 0.8; // 假设从30%充到当前电量，每1%约0.8kWh
@@ -244,19 +245,19 @@ void UIStateManager::updateUIData(const BusinessData &data)
                 // 更新充电枪状态
                 chargedWidget->updateGunStatus(tr("%1 充电完成").arg(QString::number(data.gunId)));
 
-                qDebug() << "UIStateManager: Charged UI updated successfully";
+                LOG_DEBUG("UIStateManager: Charged UI updated successfully");
             } else {
-                qWarning() << "UIStateManager: chargedWidget is nullptr";
+                LOG_WARNING("UIStateManager: chargedWidget is nullptr");
             }
         }
         break;
     case AppState::Maintenance:
         // 更新维护界面数据
         {
-            qDebug() << "UIStateManager: Updating Maintenance UI";
+            LOG_DEBUG("UIStateManager: Updating Maintenance UI");
             MaintenanceWidget* maintenanceWidget = m_mainWindow->getMaintenanceWidget();
             if (maintenanceWidget) {
-                qDebug() << "UIStateManager: maintenanceWidget is valid";
+                LOG_DEBUG("UIStateManager: maintenanceWidget is valid");
 
                 // 更新维护进度
                 maintenanceWidget->updateMaintenanceProgress();
@@ -274,23 +275,23 @@ void UIStateManager::updateUIData(const BusinessData &data)
                 }
                 maintenanceWidget->updateMaintenanceInfo(maintenanceInfo);
 
-                qDebug() << "UIStateManager: Maintenance UI updated successfully";
+                LOG_DEBUG("UIStateManager: Maintenance UI updated successfully");
             } else {
-                qWarning() << "UIStateManager: maintenanceWidget is nullptr";
+                LOG_WARNING("UIStateManager: maintenanceWidget is nullptr");
             }
         }
         break;
     default:
-        qWarning() << "UIStateManager: Unknown state:" << static_cast<int>(m_currentState);
+        LOG_WARNING("UIStateManager: Unknown state: %d", static_cast<int>(m_currentState));
         break;
     }
 
     // 更新充电枪状态指示
     {
-        qDebug() << "UIStateManager: Updating charger gun status indicators";
+        LOG_DEBUG("UIStateManager: Updating charger gun status indicators");
         // 这里可以更新充电枪A和B的状态显示
-        qDebug() << "UIStateManager: Charger gun status indicators updated";
+        LOG_DEBUG("UIStateManager: Charger gun status indicators updated");
     }
 
-    qDebug() << "UIStateManager: UI data update completed";
+    LOG_DEBUG("UIStateManager: UI data update completed");
 }

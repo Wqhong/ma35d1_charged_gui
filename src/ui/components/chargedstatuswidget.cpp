@@ -4,7 +4,7 @@
 #include <QFont>
 #include <QIcon>
 #include <QApplication>
-#include <QDebug>
+#include "logmanager.h"
 #include <QHBoxLayout>
 #include <QMouseEvent>
 #include <QGridLayout>
@@ -25,7 +25,7 @@ ChargedStatusWidget::ChargedStatusWidget(QWidget *parent) :
 
     // 检查是否已有布局
     if (!m_mainLayout) {
-        qWarning() << "Main layout is null in ChargedStatusWidget";
+        LOG_WARNING("Main layout is null in ChargedStatusWidget");
         return;
     }
 
@@ -51,7 +51,7 @@ ChargedStatusWidget::ChargedStatusWidget(QWidget *parent) :
     if (m_gunIconLabel) {
         loadIcon(m_gunIconLabel, "/home/wqhong/arm-gui-demo/src/resources/images/car_charged.svg", ":/images/car_charged.svg", "充电完成图标");
     } else {
-        qWarning() << "m_gunIconLabel is null in ChargedStatusWidget";
+        LOG_WARNING("m_gunIconLabel is null in ChargedStatusWidget");
     }
 
     // 默认显示充电枪A充电完成状态
@@ -222,7 +222,7 @@ QWidget* ChargedStatusWidget::createChargingReportArea()
 void ChargedStatusWidget::createActionButtonsArea()
 {
     if (!m_mainLayout) {
-        qWarning() << "m_mainLayout is null in ChargedStatusWidget::createActionButtonsArea";
+        LOG_WARNING("m_mainLayout is null in ChargedStatusWidget::createActionButtonsArea");
         return;
     }
 

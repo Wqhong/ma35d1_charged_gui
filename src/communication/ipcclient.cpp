@@ -1,5 +1,5 @@
 #include "ipcclient.h"
-#include <QDebug>
+#include "../log/logmanager.h"
 #include <cstring>
 #include <errno.h>
 #include <sys/stat.h>
@@ -47,10 +47,10 @@ bool IPCClient::connectToServer()
     if (m_socketFd < 0) {
         QString errorMsg = QString("创建套接字失败: %1").arg(strerror(errno));
         emit errorOccurred(errorMsg);
-        qWarning() << "IPCClient:" << errorMsg;
+        LOG_WARNING("IPCClient: %s", qPrintable(errorMsg));
         return false;
     }
-    qInfo() << "IPCClient: 成功创建套接字，文件描述符: " << m_socketFd;
+    LOG_INFO("IPCClient: 成功创建套接字，文件描述符: %d", m_socketFd);
 
     // 设置套接字地址
     struct sockaddr_un serverAddr;
@@ -61,7 +61,7 @@ bool IPCClient::connectToServer()
     // 设置套接字选项：允许重用地址，这在重连时很重要
     int reuseAddr = 1;
     if (setsockopt(m_socketFd, SOL_SOCKET, SO_REUSEADDR, &reuseAddr, sizeof(reuseAddr)) < 0) {
-        qWarning() << "IPCClient: 设置套接字选项失败: " << strerror(errno);
+        LOG_WARNING("IPCClient: 设置套接字选项失败: %s", strerror(errno));
         // 继续执行，不因为这个错误而失败
     }
 
@@ -70,7 +70,7 @@ bool IPCClient::connectToServer()
         // 连接失败时，记录错误信息
         QString errorMsg = QString("连接服务器失败: %1").arg(strerror(errno));
         emit errorOccurred(errorMsg);
-        qWarning() << "IPCClient:" << errorMsg;
+        LOG_WARNING("IPCClient: %s", qPrintable(errorMsg));
         
         // 清理资源
         close(m_socketFd);
@@ -83,7 +83,7 @@ bool IPCClient::connectToServer()
     connect(m_socketNotifier, &QSocketNotifier::activated, this, &IPCClient::onSocketReadyRead);
 
     m_isConnected = true;
-    qInfo() << "IPCClient: 成功连接到服务器";
+    LOG_INFO("IPCClient: 成功连接到服务器");
     emit connected();
 
     // 启动连接健康检查
@@ -111,13 +111,13 @@ void IPCClient::disconnectFromServer()
 
     // 关闭套接字
     if (m_socketFd >= 0) {
-        qInfo() << "IPCClient: 关闭套接字连接";
+        LOG_INFO("IPCClient: 关闭套接字连接");
         close(m_socketFd);
         m_socketFd = -1;
     }
 
     m_isConnected = false;
-    qInfo() << "IPCClient: 已从服务器断开连接";
+    LOG_INFO("IPCClient: 已从服务器断开连接");
     emit disconnected();
 }
 
@@ -160,13 +160,13 @@ void IPCClient::onSocketReadyRead()
     if (bytesRead < 0) {
         // 读取错误，可能是连接断开
         QString errorMsg = QString("读取消息失败: %1").arg(strerror(errno));
-        qWarning() << "IPCClient: " << errorMsg;
+        LOG_WARNING("IPCClient: %s", qPrintable(errorMsg));
         emit errorOccurred(errorMsg);
         disconnectFromServer();
         return;
     } else if (bytesRead == 0) {
         // 连接正常关闭（EOF）
-        qInfo() << "IPCClient: 检测到服务器连接关闭";
+        LOG_INFO("IPCClient: 检测到服务器连接关闭");
         emit errorOccurred("服务器连接已关闭");
         disconnectFromServer();
         return;
@@ -177,13 +177,11 @@ void IPCClient::onSocketReadyRead()
         // 发送状态信息信号
         emit statusReceived(status);
         
-        qDebug() << "IPCClient: 收到状态数据 - 充电枪ID: " << status.gunId
-                 << ", 电量: " << status.batteryLevel
-                 << ", 电流: " << status.current
-                 << ", 电压: " << status.voltage;
+        LOG_DEBUG("IPCClient: 收到状态数据 - 充电枪ID: %d, 电量: %d, 电流: %.2f, 电压: %.2f", 
+                 status.gunId, status.batteryLevel, status.current, status.voltage);
     } else {
         // 收到不完整的消息，可能是连接出现问题
-        qWarning() << "IPCClient: 收到不完整的消息，字节数: " << bytesRead;
+        LOG_WARNING("IPCClient: 收到不完整的消息，字节数: %zd", bytesRead);
         // 不立即断开连接，但记录警告
     }
 }
@@ -200,7 +198,7 @@ void IPCClient::checkConnectionHealth()
     struct stat socketStat;
     if (stat(SOCKET_PATH, &socketStat) != 0) {
         // 套接字文件不存在，说明服务器可能已崩溃或套接字被删除
-        qWarning() << "IPCClient: 检测到套接字文件不存在，可能连接已断开";
+        LOG_WARNING("IPCClient: 检测到套接字文件不存在，可能连接已断开");
         emit errorOccurred("检测到套接字文件不存在，连接已断开");
         disconnectFromServer();
         return;

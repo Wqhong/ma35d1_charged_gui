@@ -5,7 +5,7 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QPushButton>
-#include <QDebug>
+#include "logmanager.h"
 #include <QPixmap>
 #include <QTimer>
 #include <QFont>
@@ -64,14 +64,14 @@ void MaintenanceWidget::initUI()
             font.setFamily(fontFamily);
             font.setPointSize(12);
             setFont(font);
-            qDebug() << "Successfully loaded Chinese font:" << fontFamily << "from" << path;
+            LOG_DEBUG("Successfully loaded Chinese font: %s from %s", fontFamily.toStdString().c_str(), path.toStdString().c_str());
             fontLoaded = true;
             break;
         }
     }
 
     if (!fontLoaded) {
-        qWarning() << "Failed to load Chinese font from specified paths, using system default font";
+        LOG_WARNING("Failed to load Chinese font from specified paths, using system default font");
         // 使用系统默认中文字体
         font.setFamily("WenQuanYi Micro Hei, Heiti TC, SimHei, Microsoft YaHei, NSimSun, Sans Serif");
         font.setPointSize(12);
@@ -141,10 +141,10 @@ void MaintenanceWidget::createMaintenanceInfoArea()
     QPixmap maintenancePixmap(":/images/maintenance.svg");
     if (!maintenancePixmap.isNull()) {
         iconLabel->setPixmap(maintenancePixmap.scaled(iconLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
-        qDebug() << "Successfully loaded maintenance icon from resource file";
+        LOG_DEBUG("Successfully loaded maintenance icon from resource file");
     } else {
         // 使用备选方案显示维护图标，避免资源加载失败
-        qWarning() << "Failed to load maintenance icon from resource file, using fallback text";
+        LOG_WARNING("Failed to load maintenance icon from resource file, using fallback text");
         QString maintenanceIcon = "⚙️ 维护中 ⚙️";
         QFont iconFont = font();
         iconFont.setPointSize(48);
@@ -218,13 +218,13 @@ void MaintenanceWidget::onLanguageChanged()
 void MaintenanceWidget::updateMaintenanceProgress()
 {
     // 更新维护进度的实现
-    qDebug() << "MaintenanceWidget: Updating maintenance progress";
+    LOG_DEBUG("MaintenanceWidget: Updating maintenance progress");
 
     // 简单实现：可以添加进度指示器或其他视觉反馈
     // 例如更新信息标签显示当前维护进度
     if (m_maintenanceInfoLabel) {
         m_maintenanceInfoLabel->setText(tr("设备维护进行中..."));
     } else {
-        qWarning() << "m_maintenanceInfoLabel is null in updateMaintenanceProgress";
+        LOG_WARNING("m_maintenanceInfoLabel is null in updateMaintenanceProgress");
     }
 }
