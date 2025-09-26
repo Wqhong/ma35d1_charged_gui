@@ -5,6 +5,7 @@
     <file>images/gun_connected.svg</file>
     <file>images/car_charging.svg</file>
     <file>images/car_charged.svg</file>
+    <file>images/maintenance.svg</file>
     <file>images/qrcode.jpg</file>
     <file>fonts/wqy-microhei.ttf</file>
   </qresource>

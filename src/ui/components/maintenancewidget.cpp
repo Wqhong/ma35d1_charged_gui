@@ -136,12 +136,21 @@ void MaintenanceWidget::createMaintenanceInfoArea()
 
     // 维护图标
     QLabel *iconLabel = new QLabel(infoWidget);
-    // 使用备选方案显示维护图标，避免资源加载失败
-    QString maintenanceIcon = "⚙️ 维护中 ⚙️";
-    QFont iconFont = font();
-    iconFont.setPointSize(48);
-    iconLabel->setFont(iconFont);
-    iconLabel->setText(maintenanceIcon);
+    iconLabel->setFixedSize(150, 150);
+    // 尝试加载资源文件中的维护图标
+    QPixmap maintenancePixmap(":/images/maintenance.svg");
+    if (!maintenancePixmap.isNull()) {
+        iconLabel->setPixmap(maintenancePixmap.scaled(iconLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        qDebug() << "Successfully loaded maintenance icon from resource file";
+    } else {
+        // 使用备选方案显示维护图标，避免资源加载失败
+        qWarning() << "Failed to load maintenance icon from resource file, using fallback text";
+        QString maintenanceIcon = "⚙️ 维护中 ⚙️";
+        QFont iconFont = font();
+        iconFont.setPointSize(48);
+        iconLabel->setFont(iconFont);
+        iconLabel->setText(maintenanceIcon);
+    }
     iconLabel->setAlignment(Qt::AlignCenter);
     layout->addWidget(iconLabel);
 

@@ -10,7 +10,7 @@
 #include <QFrame>
 
 // 资源文件中应该包含这些图标
-const QString BATTERY_ICON = ":/resources/images/car_charging.svg";
+const QString BATTERY_ICON = ":/images/car_charging.svg";
 
 ChargingStatusWidget::ChargingStatusWidget(QWidget *parent)
     : BaseWidget(parent),

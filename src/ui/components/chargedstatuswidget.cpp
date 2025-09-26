@@ -49,7 +49,7 @@ ChargedStatusWidget::ChargedStatusWidget(QWidget *parent) :
 
     // 加载充电完成图标
     if (m_gunIconLabel) {
-        loadIcon(m_gunIconLabel, "/home/wqhong/arm-gui-demo/src/resources/images/car_charged.svg", "qrc:/resources/images/car_charged.svg", "充电完成图标");
+        loadIcon(m_gunIconLabel, "/home/wqhong/arm-gui-demo/src/resources/images/car_charged.svg", ":/images/car_charged.svg", "充电完成图标");
     } else {
         qWarning() << "m_gunIconLabel is null in ChargedStatusWidget";
     }

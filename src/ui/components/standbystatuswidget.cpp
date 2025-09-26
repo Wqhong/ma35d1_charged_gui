@@ -7,8 +7,8 @@
 #include <QIcon>
 
 // 资源文件中应该包含这些图标
-const QString GUN_UNUSED_ICON = ":/resources/images/gun_unused.svg";
-const QString GUN_CONNECTED_ICON = ":/resources/images/gun_connected.svg";
+const QString GUN_UNUSED_ICON = ":/images/gun_unused.svg";
+const QString GUN_CONNECTED_ICON = ":/images/gun_connected.svg";
 
 StandbyStatusWidget::StandbyStatusWidget(QWidget *parent)
     : BaseWidget(parent),
