@@ -111,6 +111,9 @@ void ChargingStatusWidget::createChargingProgressArea(QVBoxLayout *mainLayout)
     mainLayout->addWidget(progressFrame);
 }
 
+// 充电枪已连接图标路径
+const QString GUN_CONNECTED_ICON = ":/images/gun_connected.svg";
+
 void ChargingStatusWidget::createChargingInfoArea(QVBoxLayout *mainLayout)
 {
     // 创建充电信息区域的容器
@@ -124,6 +127,17 @@ void ChargingStatusWidget::createChargingInfoArea(QVBoxLayout *mainLayout)
     QLabel *infoTitleLabel = new QLabel(tr("充电参数"), this);
     infoTitleLabel->setStyleSheet("font-size: 20px; font-weight: bold;");
     infoLayout->addWidget(infoTitleLabel, 0, Qt::AlignLeft);
+
+    // 创建水平布局来放置充电枪图标和参数网格
+    QHBoxLayout *chargingInfoLayout = new QHBoxLayout();
+    chargingInfoLayout->setSpacing(20);
+
+    // 创建充电枪已连接图标
+    QLabel *gunIconLabel = new QLabel(this);
+    gunIconLabel->setFixedSize(100, 100);
+    QPixmap gunPixmap(GUN_CONNECTED_ICON);
+    gunIconLabel->setPixmap(gunPixmap.scaled(gunIconLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    chargingInfoLayout->addWidget(gunIconLabel, 0, Qt::AlignCenter);
 
     // 创建网格布局来显示充电参数
     QGridLayout *paramsGridLayout = new QGridLayout();
@@ -151,7 +165,8 @@ void ChargingStatusWidget::createChargingInfoArea(QVBoxLayout *mainLayout)
     // 预留更多参数位置
     paramsGridLayout->setRowStretch(2, 1);
 
-    infoLayout->addLayout(paramsGridLayout);
+    chargingInfoLayout->addLayout(paramsGridLayout, 1);
+    infoLayout->addLayout(chargingInfoLayout);
     mainLayout->addWidget(infoFrame);
 }
 
