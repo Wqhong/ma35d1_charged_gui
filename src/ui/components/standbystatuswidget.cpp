@@ -63,7 +63,7 @@ void StandbyStatusWidget::initUI()
     m_statusMessageLabel->setStyleSheet("font-size: 18px;");
     messageLayout->addWidget(m_statusMessageLabel, 0, Qt::AlignCenter);
     mainLayout->addLayout(messageLayout);
-    
+
     // 创建扫码充电按钮区域
     QHBoxLayout *buttonLayout = new QHBoxLayout();
     m_scanCodeButton = new QPushButton(tr("扫码充电"), this);

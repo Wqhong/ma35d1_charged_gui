@@ -41,7 +41,7 @@ public:
 
     // 处理窗口关闭事件
     void closeEvent(QCloseEvent *event) override;
-    
+
     // 重置IPC连接
     void resetIPCConnection();
 
@@ -97,16 +97,19 @@ public:
     ChargingStatusWidget* getChargingWidget() const { return m_chargingWidget; }
     ChargedStatusWidget* getChargedWidget() const { return m_chargedWidget; }
     MaintenanceWidget* getMaintenanceWidget() const { return m_maintenanceWidget; }
-    
+
     // 更新充电枪A状态
     void updateGunAStatus(ChargerDataTypes::GunState state);
-    
+
+    // 更新充电枪B状态
+    void updateGunBStatus(ChargerDataTypes::GunState state);
+
     // 初始化界面组件之间的连接
     void initializeConnections();
-    
+
     // 切换到扫码充电界面
     void switchToScanCodeInterface();
-    
+
     // 切换到待机界面
     void switchToStandbyInterface();
 };

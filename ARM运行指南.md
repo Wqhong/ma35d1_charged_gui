@@ -4,7 +4,7 @@
 
 ## 一、在ARM设备上运行的基本要求
 
-1. ARM架构设备（支持arm64架构）
+1. 支持arm64架构的ARM设备（如新唐MA35D1处理器）
 2. 已安装Qt5运行时库
 3. 有图形显示界面或支持framebuffer
 
@@ -24,12 +24,13 @@
 sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 
 # 一键编译所有版本（包括ARM版本）
-./scripts/qmake/build_all.sh
-# 或者单独编译ARM版本
-./scripts/qmake/arm.sh configure
-./scripts/qmake/arm.sh build
+./scripts/build.sh --all
+# 或者单独编译ARM GUI版本
+./scripts/build.sh --arm-gui
+# 或者单独编译ARM测试进程
+./scripts/build.sh --arm-test
 
-# 注意：测试进程由build_all.sh或arm.sh自动构建，无需手动执行
+# 注意：build.sh脚本实际上调用cmake/build_all.sh来完成构建
 ```
 
 编译完成后：
@@ -80,6 +81,7 @@ chmod +x ArmControlTest
 1. 真实的ARM设备通常有图形显示界面或framebuffer支持
 2. 不需要额外的截图或图像查看步骤
 3. 程序可以直接在设备上显示UI界面
+4. 系统针对MA35D1平台做了性能优化，包括CPU负载监控和帧率自适应调整
 
 ### 完整测试流程
 
@@ -167,8 +169,35 @@ cat test.log
 
 ```bash
 # 以测试模式运行，使用内置的测试数据
-./ArmChargerGUI_ARM --test-mode
+./ArmChargerGUI --test-mode
 ```
+
+## 七、MA35D1平台特定功能
+
+项目在MA35D1平台上实现了以下特定功能：
+
+### 7.1 混合通信架构
+
+系统采用UDS+轻量共享内存的混合通信架构：
+- **UDS通信**：用于发送控制命令和重要通知
+- **共享内存通信**：用于传输实时状态数据，提供高性能数据共享
+
+### 7.2 硬件监控
+
+系统会监控MA35D1平台的硬件状态：
+- CPU温度监控，高温时会自动调整帧率
+- CPU负载监控，高负载时会自动降低帧率
+
+### 7.3 硬件看门狗
+
+系统集成了硬件看门狗功能，用于监控关键进程，确保系统稳定性。
+
+### 7.4 性能优化
+
+系统针对MA35D1平台做了多项性能优化：
+- 帧率自适应调整（根据温度和负载）
+- 资源受限环境下的数据传输优化
+- 系统资源配置（如CPU亲和性设置）
 
 ## 七、总结
 

@@ -24,35 +24,41 @@
 ### 3.1 轻量级协议帧结构 (ma35_frame.h)
 
 ```cpp
+#define MA35_FRAME_H
+
+#include <stdint.h>
+
+// 协议头（精简版）
 #pragma pack(push, 1)
 struct MA35_Frame {
     uint16_t seq;     // 序列号（用于丢包检测）
     uint8_t  type;    // 数据类型
-    uint8_t  cmd;     // 命令类型
     uint8_t  len;     // 数据长度（最大32字节）
     uint8_t  data[32];// 数据负载
 };
 #pragma pack(pop)
 
-// 数据类型枚举
-enum MA35_DataType {
-    MA35_TYPE_TEMPERATURE = 0x01,
-    MA35_TYPE_STATUS = 0x02,
-    MA35_TYPE_COMMAND = 0x03,
-    MA35_TYPE_EVENT = 0x04
+// 数据类型定义
+enum MA35_FrameType {
+    MA35_FRAME_TYPE_TEMPERATURE = 0x01,  // 温度数据
+    MA35_FRAME_TYPE_STATUS = 0x02,       // 充电状态数据
+    MA35_FRAME_TYPE_CONTROL = 0x03,      // 控制命令
+    MA35_FRAME_TYPE_HEARTBEAT = 0x04,    // 心跳包
+    MA35_FRAME_TYPE_ERROR = 0x05,        // 错误信息
+    MA35_FRAME_TYPE_EVENT = 0x06         // 事件通知
 };
 
-// 命令类型枚举
-enum MA35_CommandType {
-    MA35_CMD_START_CHARGING = 0x10,
-    MA35_CMD_STOP_CHARGING = 0x11,
-    MA35_CMD_RESET_SYSTEM = 0x12,
-    MA35_CMD_UPDATE_DISPLAY = 0x13,
-    MA35_CMD_HEARTBEAT = 0x14
+// 控制命令定义
+enum ControlCommand {
+    START_CHARGING = 0x01,    // 开始充电
+    STOP_CHARGING = 0x02,     // 停止充电
+    HEARTBEAT = 0x03,         // 心跳命令
+    UPDATE_DISPLAY = 0x04,    // 更新显示
+    SHUTDOWN = 0x05           // 关机命令
 };
 
 // 默认缓冲区大小
-#define MA35_BUFFER_SIZE 4096
+#define MA35D1_DEFAULT_BUFFER_SIZE 4096
 // 最大数据负载大小
 #define MA35_MAX_DATA_SIZE 32
 // 共享内存块大小
@@ -62,128 +68,150 @@ enum MA35_CommandType {
 // 共享内存名称
 #define SHM_NAME "/ma35d1_charger_shm"
 // 套接字路径
-#define MA35_SOCKET_PATH "/tmp/ma35d1_socket"
+#define MA35D1_SOCKET_PATH "/tmp/ma35d1_charger_socket"
 
-// 发送帧函数
-static inline bool send_frame(int sockfd, const MA35_Frame* frame) {
+// 发送帧的优化函数
+inline bool send_frame(int sockfd, const MA35_Frame* frame) {
+    if (!frame) return false;
+    
     struct iovec iov = { (void*)frame, sizeof(MA35_Frame) };
     struct msghdr msg = {0};
     msg.msg_iov = &iov;
     msg.msg_iovlen = 1;
     
-    ssize_t bytes_sent = sendmsg(sockfd, &msg, MSG_NOSIGNAL);
-    return (bytes_sent == sizeof(MA35_Frame));
+    ssize_t sent = sendmsg(sockfd, &msg, MSG_NOSIGNAL);
+    return (sent == sizeof(MA35_Frame));
 }
 
-// 接收帧函数
-static inline bool receive_frame(int sockfd, MA35_Frame* frame) {
+// 接收帧的优化函数
+inline bool receive_frame(int sockfd, MA35_Frame* frame) {
+    if (!frame) return false;
+    
     struct iovec iov = { frame, sizeof(MA35_Frame) };
     struct msghdr msg = {0};
     msg.msg_iov = &iov;
     msg.msg_iovlen = 1;
     
-    ssize_t bytes_read = recvmsg(sockfd, &msg, MSG_WAITALL);
-    return (bytes_read == sizeof(MA35_Frame));
+    ssize_t received = recvmsg(sockfd, &msg, MSG_WAITALL);
+    return (received == sizeof(MA35_Frame));
 }
+
+#endif // MA35_FRAME_H
 ```
 
 ### 3.2 共享内存管理器 (ma35_shm.h/cpp)
 
 ```cpp
+#ifndef MA35_SHM_H
+#define MA35_SHM_H
+
+#include <stdint.h>
+#include <string>
+
+// 共享内存配置参数
+#define SHM_BLOCK_SIZE  256  // 固定块大小
+#define SHM_BLOCK_COUNT 32   // 最大32块
+#define SHM_NAME        "/ma35d1_charger_shm"  // 共享内存名称
+#define SHM_DEFAULT_SIZE (sizeof(shm_pool))
+
 // 共享内存结构
+#pragma pack(push, 1)
 struct shm_pool {
     uint8_t index;           // 当前块索引
     uint8_t reserved[3];     // 预留字节
-    uint32_t timestamp;      // 时间戳（秒级）
-    uint8_t data[SHM_BLOCK_SIZE]; // 数据区域
-    uint16_t checksum;       // 校验和
+    uint64_t timestamp;      // 时间戳（毫秒级）
+    uint8_t data[SHM_BLOCK_SIZE * SHM_BLOCK_COUNT]; // 数据区域
+    uint8_t checksum;        // 校验和
 };
+#pragma pack(pop)
 
-// 共享内存管理器类
+/**
+ * @brief 共享内存管理器类
+ * 
+ * 负责共享内存的创建、映射、读写和清理，实现轻量级的进程间数据共享
+ * 特别优化用于MA35D1平台的资源受限环境
+ */
 class SharedMemoryManager {
-    Q_OBJECT
-    
 public:
-    /**
-     * @brief 构造函数
-     * @param parent 父对象
-     */
-    explicit SharedMemoryManager(QObject *parent = nullptr);
-    
-    /**
-     * @brief 析构函数
-     */
+    SharedMemoryManager();
     ~SharedMemoryManager();
     
     /**
      * @brief 初始化共享内存
-     * @param size 共享内存大小
+     * @param size 共享内存大小，默认为sizeof(shm_pool)
      * @return 初始化是否成功
      */
-    bool initialize(size_t size = sizeof(shm_pool));
+    bool initialize(size_t size = SHM_DEFAULT_SIZE);
     
     /**
-     * @brief 清理共享内存
+     * @brief 清理共享内存资源
      */
     void cleanup();
     
     /**
      * @brief 写入数据到共享内存
-     * @param data 要写入的数据
-     * @param size 数据大小
+     * @param data 要写入的数据指针
+     * @param size 要写入的数据大小
      * @return 写入是否成功
      */
-    bool writeData(const void *data, size_t size);
+    bool writeData(const void* data, size_t size);
     
     /**
      * @brief 从共享内存读取数据
-     * @param buffer 数据缓冲区
+     * @param buffer 接收数据的缓冲区
      * @param size 缓冲区大小
-     * @return 读取到的数据长度
+     * @return 读取是否成功
      */
-    size_t readData(void *buffer, size_t size);
+    bool readData(void* buffer, size_t size);
     
     /**
      * @brief 检查是否有新数据
      * @param lastTimestamp 上次读取的时间戳
      * @return 是否有新数据
      */
-    bool hasNewData(uint32_t lastTimestamp) const;
+    bool hasNewData(uint64_t lastTimestamp) const;
     
     /**
-     * @brief 获取当前时间戳
+     * @brief 获取当前共享内存的时间戳
      * @return 当前时间戳
      */
-    uint32_t getCurrentTimestamp() const;
+    uint64_t getCurrentTimestamp() const;
+    
+    /**
+     * @brief 检查共享内存是否已初始化
+     * @return 是否已初始化
+     */
+    bool isInitialized() const { return m_isInitialized; }
+    
+    /**
+     * @brief 获取共享内存中的数据校验和
+     * @return 校验和值
+     */
+    uint8_t getChecksum() const;
     
     /**
      * @brief 计算数据校验和
-     * @param data 数据
+     * @param data 数据指针
      * @param size 数据大小
-     * @return 校验和
+     * @return 校验和值
      */
-    uint16_t calculateChecksum(const void *data, size_t size) const;
-    
-signals:
-    /**
-     * @brief 共享内存数据更新信号
-     */
-    void dataUpdated();
+    static uint8_t calculateChecksum(const void* data, size_t size);
     
 private:
     int m_shmFd;              // 共享内存文件描述符
-    void *m_shmAddr;          // 共享内存映射地址
-    shm_pool *m_shmPool;      // 共享内存池指针
+    void* m_shmAddr;          // 共享内存映射地址
+    shm_pool* m_shmPool;      // 共享内存池指针
     size_t m_shmSize;         // 共享内存大小
-    uint32_t m_lastReadTimestamp; // 上次读取的时间戳
+    bool m_isInitialized;     // 是否已初始化
     
     /**
-     * @brief 检查数据是否有效
-     * @param pool 共享内存池
-     * @return 数据是否有效
+     * @brief 获取系统当前时间戳（毫秒）
+     * @return 时间戳
      */
-    bool isValidData(const shm_pool *pool) const;
+    static uint64_t getSystemTimestamp();
 };
+
+#endif // MA35_SHM_H
 ```
 
 ### 3.3 硬件监控器 (ma35_hwmonitor.h/cpp)
@@ -483,7 +511,7 @@ public:
      * @param dataLen 数据长度
      * @return 发送是否成功
      */
-    bool sendCommand(MA35_CommandType command, const uint8_t *data = nullptr, uint8_t dataLen = 0);
+    bool sendCommand(ControlCommand command, const uint8_t *data = nullptr, uint8_t dataLen = 0);
     
     /**
      * @brief 通过共享内存发送状态数据
@@ -1592,6 +1620,7 @@ bool UDSServer::initialize(const std::string& socketPath);
 
 // 发送消息
 bool UDSServer::sendMessage(const MA35_Frame* frame);
+// 注意：当frame.type为MA35_FRAME_TYPE_CONTROL时，命令类型应从frame.data[0]读取为ControlCommand枚举
 
 // 接收消息
 bool UDSServer::receiveMessage(MA35_Frame* frame);
@@ -1690,7 +1719,7 @@ void UIProcess::onConnectionStateChanged(bool connected) {
         qDebug() << "Connected to business process";
         // 连接成功后发送UI就绪命令
         uint8_t readyData = 1;
-        m_commManager->sendCommand(MA35_CMD_UPDATE_DISPLAY, &readyData, sizeof(readyData));
+        m_commManager->sendCommand(ControlCommand::UPDATE_DISPLAY, &readyData, sizeof(readyData));
     } else {
         qDebug() << "Disconnected from business process";
         // 连接断开时的处理
@@ -1703,24 +1732,30 @@ void UIProcess::onConnectionStateChanged(bool connected) {
 
 // 处理接收到的命令
 void UIProcess::onCommandReceived(const MA35_Frame &frame) {
-    // 处理不同类型的命令
-    switch (frame.cmd) {
-        case MA35_CMD_START_CHARGING:
-            // 处理开始充电命令
-            handleStartCharging(frame.data, frame.len);
-            break;
-        case MA35_CMD_STOP_CHARGING:
-            // 处理停止充电命令
-            handleStopCharging(frame.data, frame.len);
-            break;
-        case MA35_CMD_HEARTBEAT:
-            // 处理心跳命令
-            m_lastHeartbeat = QDateTime::currentDateTime();
-            break;
-        // 其他命令处理...
-        default:
-            qDebug() << "Unknown command received: " << frame.cmd;
-            break;
+    // 检查是否为控制命令类型
+    if (frame.type == MA35_FRAME_TYPE_CONTROL) {
+        // 从数据中获取控制命令
+        ControlCommand cmd = static_cast<ControlCommand>(frame.data[0]);
+        
+        // 处理不同类型的命令
+        switch (cmd) {
+            case ControlCommand::START_CHARGING:
+                // 处理开始充电命令
+                handleStartCharging(frame.data + 1, frame.len - 1);
+                break;
+            case ControlCommand::STOP_CHARGING:
+                // 处理停止充电命令
+                handleStopCharging(frame.data + 1, frame.len - 1);
+                break;
+            case ControlCommand::HEARTBEAT:
+                // 处理心跳命令
+                m_lastHeartbeat = QDateTime::currentDateTime();
+                break;
+            // 其他命令处理...
+            default:
+                qDebug() << "Unknown command received: " << static_cast<int>(cmd);
+                break;
+        }
     }
 }
 
@@ -1759,16 +1794,16 @@ void UIProcess::onHardwareStatusUpdated(int temperature, double cpuLoad, int fra
 // 发送用户操作到业务进程
 void UIProcess::sendUserAction(UserAction action, const QVariant &data) {
     // 将用户操作转换为命令
-    MA35_CommandType cmd;
+    ControlCommand cmd;
     QByteArray actionData;
     
     switch (action) {
         case UserAction::START_CHARGING:
-            cmd = MA35_CMD_START_CHARGING;
+            cmd = ControlCommand::START_CHARGING;
             actionData.append(data.toByteArray());
             break;
         case UserAction::STOP_CHARGING:
-            cmd = MA35_CMD_STOP_CHARGING;
+            cmd = ControlCommand::STOP_CHARGING;
             break;
         // 其他用户操作...
         default:
@@ -1832,25 +1867,39 @@ void BusinessProcess::onConnectionStateChanged(bool connected) {
 
 // 处理接收到的命令
 void BusinessProcess::onCommandReceived(const MA35_Frame &frame) {
-    // 处理不同类型的命令
-    switch (frame.cmd) {
-        case MA35_CMD_START_CHARGING:
-            // 处理开始充电命令
-            m_chargingManager->startCharging();
-            break;
-        case MA35_CMD_STOP_CHARGING:
-            // 处理停止充电命令
-            m_chargingManager->stopCharging();
-            break;
-        case MA35_CMD_UPDATE_DISPLAY:
-            // 处理UI就绪命令
-            qDebug() << "UI is ready to receive data";
-            sendFullStatusData();
-            break;
-        // 其他命令处理...
-        default:
-            qDebug() << "Unknown command received: " << frame.cmd;
-            break;
+    // 检查是否为控制命令类型
+    if (frame.type == MA35_FRAME_TYPE_CONTROL) {
+        // 从数据中获取控制命令
+        ControlCommand cmd = static_cast<ControlCommand>(frame.data[0]);
+        
+        // 处理不同类型的命令
+        switch (cmd) {
+            case ControlCommand::START_CHARGING:
+                // 处理开始充电命令
+                m_chargingManager->startCharging();
+                break;
+            case ControlCommand::STOP_CHARGING:
+                // 处理停止充电命令
+                m_chargingManager->stopCharging();
+                break;
+            case ControlCommand::HEARTBEAT:
+                // 处理心跳命令
+                qDebug() << "Heartbeat received";
+                break;
+            case ControlCommand::UPDATE_DISPLAY:
+                // 处理UI就绪命令
+                qDebug() << "UI is ready to receive data";
+                sendFullStatusData();
+                break;
+            case ControlCommand::SHUTDOWN:
+                // 处理关机命令
+                qDebug() << "Shutdown command received";
+                handleShutdown();
+                break;
+            default:
+                qDebug() << "Unknown command received: " << static_cast<int>(cmd);
+                break;
+        }
     }
 }
 
@@ -1884,25 +1933,22 @@ void BusinessProcess::sendFullStatusData() {
     uint8_t totalFrames = (remainingSize + MA35_MAX_DATA_SIZE - 1) / MA35_MAX_DATA_SIZE;
     
     while (remainingSize > 0) {
-        MA35_Frame frame;
-        frame.seq = m_seqCounter++;
-        frame.type = MA35_TYPE_STATUS;
-        frame.cmd = MA35_CMD_UPDATE_DISPLAY;
-        frame.len = qMin(static_cast<uint8_t>(remainingSize), MA35_MAX_DATA_SIZE);
+        uint8_t frameData[MA35_MAX_DATA_SIZE];
+        uint8_t frameLen = qMin(static_cast<uint8_t>(remainingSize), MA35_MAX_DATA_SIZE);
         
         // 复制数据到帧
-        memcpy(frame.data, dataPtr, frame.len);
+        memcpy(frameData, dataPtr, frameLen);
         
         // 设置帧信息（在数据前几个字节）
-        frame.data[0] = currentFrame;
-        frame.data[1] = totalFrames;
+        frameData[0] = currentFrame;
+        frameData[1] = totalFrames;
         
         // 发送帧
-        m_commManager->sendCommand(MA35_CMD_UPDATE_DISPLAY, frame.data, frame.len);
+        m_commManager->sendCommand(ControlCommand::UPDATE_DISPLAY, frameData, frameLen);
         
         // 更新指针和计数器
-        dataPtr += frame.len;
-        remainingSize -= frame.len;
+        dataPtr += frameLen;
+        remainingSize -= frameLen;
         currentFrame++;
         
         // 短暂延迟，避免发送过快
@@ -1913,7 +1959,7 @@ void BusinessProcess::sendFullStatusData() {
 // 发送心跳
 void BusinessProcess::sendHeartbeat() {
     // 发送心跳命令
-    m_commManager->sendCommand(MA35_CMD_HEARTBEAT);
+    m_commManager->sendCommand(ControlCommand::HEARTBEAT);
 }
 
 // 发送事件通知
@@ -1928,7 +1974,7 @@ void BusinessProcess::sendEventNotification(EventType eventType, const QVariant 
     size_t dataSize = qMin(static_cast<size_t>(MA35_MAX_DATA_SIZE), sizeof(EventData));
     memcpy(eventDataBuffer, &event, dataSize);
     
-    m_commManager->sendCommand(MA35_CMD_UPDATE_DISPLAY, eventDataBuffer, static_cast<uint8_t>(dataSize));
+    m_commManager->sendCommand(ControlCommand::UPDATE_DISPLAY, eventDataBuffer, static_cast<uint8_t>(dataSize));
 }
 ```
 
@@ -1984,29 +2030,23 @@ struct EventData {
 };
 #pragma pack(pop)
 
-// 命令类型定义
-enum MA35_CommandType {
-    MA35_CMD_NONE = 0,
-    MA35_CMD_START_CHARGING = 1,     // 开始充电
-    MA35_CMD_STOP_CHARGING = 2,      // 停止充电
-    MA35_CMD_HEARTBEAT = 3,          // 心跳
-    MA35_CMD_UPDATE_DISPLAY = 4,     // 更新显示
-    MA35_CMD_SET_CONFIG = 5,         // 设置配置
-    MA35_CMD_GET_STATUS = 6,         // 获取状态
-    MA35_CMD_ALARM = 7,              // 告警
-    MA35_CMD_RESET = 8,              // 重置
-    MA35_CMD_DEBUG_INFO = 9,         // 调试信息
-    MA35_CMD_MAX                     // 最大命令数
+// 控制命令定义
+enum ControlCommand {
+    COMMAND_START_CHARGE = 0x01,    // 开始充电
+    COMMAND_STOP_CHARGE = 0x02,     // 停止充电
+    COMMAND_RESET = 0x03,           // 重置设备
+    COMMAND_SET_PARAM = 0x04,       // 设置参数
+    COMMAND_QUERY_STATUS = 0x05     // 查询状态
 };
 
 // 数据类型定义
 enum MA35_FrameType {
-    MA35_TYPE_NONE = 0,
-    MA35_TYPE_STATUS = 1,            // 状态数据
-    MA35_TYPE_COMMAND = 2,           // 命令数据
-    MA35_TYPE_EVENT = 3,             // 事件数据
-    MA35_TYPE_DEBUG = 4,             // 调试数据
-    MA35_TYPE_MAX                    // 最大类型数
+    FRAME_TYPE_TEMPERATURE = 0x01,  // 温度数据
+    FRAME_TYPE_STATUS = 0x02,       // 充电状态数据
+    FRAME_TYPE_CONTROL = 0x03,      // 控制命令
+    FRAME_TYPE_HEARTBEAT = 0x04,    // 心跳包
+    FRAME_TYPE_ERROR = 0x05,        // 错误信息
+    FRAME_TYPE_EVENT = 0x06         // 事件通知
 };
 
 // 充电状态定义

@@ -7,10 +7,10 @@
 
 /**
  * @brief 界面状态数据定义
- * 
+ *
  * 定义业务进程与界面进程之间交互的所有数据结构和接口
  * 包含所有需要数据交互的界面的数据定义
- * 
+ *
  * 此头文件是业务进程和测试进程使用的公共接口
  */
 
@@ -27,7 +27,7 @@ struct GunInfo {
 
 /**
  * @brief 充电参数数据
- * 
+ *
  * 用于充电中界面的数据显示
  */
 struct ChargingParams {
@@ -39,7 +39,7 @@ struct ChargingParams {
 
 /**
  * @brief 充电完成信息
- * 
+ *
  * 用于充电完成界面的数据显示
  */
 struct ChargedInfo {
@@ -53,7 +53,7 @@ struct ChargedInfo {
 
 /**
  * @brief 启动界面数据
- * 
+ *
  * 用于启动界面的数据显示
  */
 struct StartingData {
@@ -64,7 +64,7 @@ struct StartingData {
 
 /**
  * @brief 维护界面数据
- * 
+ *
  * 用于维护界面的数据显示
  */
 struct MaintenanceData {
@@ -76,7 +76,7 @@ struct MaintenanceData {
 
 /**
  * @brief 待机界面数据
- * 
+ *
  * 用于待机界面的数据显示
  */
 struct StandbyData {
@@ -86,7 +86,7 @@ struct StandbyData {
 
 /**
  * @brief 通用状态更新数据
- * 
+ *
  * 包含所有界面可能需要的状态数据
  */
 struct UIStateData {

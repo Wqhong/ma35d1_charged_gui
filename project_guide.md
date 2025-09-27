@@ -26,116 +26,65 @@
    - `StateManager`: 负责管理不同状态之间的切换
    - `UIStateManager`: 应用程序的UI状态管理器，负责实现自动状态切换功能
 
-### 1.2 项目结构
-```
-/home/wqhong/arm-gui-demo/
-├── .gitignore             # Git忽略文件
-├── .trae/                 # Trae AI配置目录
-├── ARM运行指南.md         # ARM设备运行指南
-├── ArmChargerGUI.pro      # Qt项目文件
-├── bin/                   # 可执行文件输出目录
-│   ├── ArmChargerGUI      # ARM平台GUI程序
-│   ├── ArmControlTest     # ARM平台测试进程
-│   ├── LinuxChargerGUI    # Linux本地GUI程序
-│   └── LinuxControlTest   # Linux本地测试进程
-├── build/                 # 构建目录
-│   └── .build_config      # 构建配置文件
-├── scripts/               # 构建脚本目录
-│   ├── build_guide.md     # 构建指南
-│   ├── cmake/             # CMake构建配置
-│   │   └── test/          # 测试模块CMake配置
-│   │       └── CMakeLists.txt
-│   └── qmake/             # QMake构建脚本
-│       ├── arm.sh         # ARM构建脚本
-│       ├── build_all.sh   # 一键构建所有版本脚本
-│       ├── build_arm.sh   # ARM平台构建脚本
-│       ├── build_local.sh # Linux本地构建脚本
-│       ├── common.sh      # 通用构建函数
-│       ├── flex_build.sh  # 灵活构建脚本
-│       ├── local.sh       # 本地构建脚本
-│       ├── README.md      # 构建脚本说明
-│       └── test_build.sh  # 测试进程构建脚本
-├── project_guide.md       # 项目指南
-├── software_design_document.md # 软件设计文档
-├── src/                   # 源代码
-│   ├── app/               # 应用程序相关代码
-│   ├── appstatemanager.cpp # 应用状态管理器实现
-│   ├── appstatemanager.h   # 应用状态管理器头文件
-│   ├── business/          # 业务逻辑模块
-│   ├── common/            # 通用代码
-│   ├── main.cpp           # 主程序入口
-│   ├── mainwindow.cpp     # 主窗口实现
-│   ├── mainwindow.h       # 主窗口头文件
-│   ├── mainwindow.ui      # 主窗口UI文件
-│   ├── resources/         # 资源文件目录
-│   │   ├── fonts/         # 字体资源
-│   │   │   ├── wqy-microhei/      # 文泉驿微米黑字体
-│   │   │   │   ├── AUTHORS.txt    # 作者信息
-│   │   │   │   ├── ChangeLog.txt  # 变更日志
-│   │   │   │   ├── INSTALL.txt    # 安装说明
-│   │   │   │   ├── LICENSE_Apache2.txt  # Apache2许可证
-│   │   │   │   ├── LICENSE_GPLv3.txt    # GPLv3许可证
-│   │   │   │   ├── README.txt     # 说明文档
-│   │   │   │   └── wqy-microhei.ttc     # 字体文件
-│   │   │   ├── wqy-microhei.tar.gz      # 字体压缩包
-│   │   │   └── wqy-microhei.ttf   # 字体文件
-│   │   └── images/        # 图标资源
-│   │       ├── car_charged.svg    # 充电完成图标
-│   │       ├── car_charging.svg   # 充电中图标
-│   │       ├── gun_connected.svg  # 充电枪连接图标
-│   │       ├── gun_unused.svg     # 充电枪未使用图标
-│   │       └── maintenance.svg    # 维护状态图标
-│   ├── resources.qrc      # 资源文件
-│   ├── statemanager.cpp   # 状态管理器实现
-│   ├── statemanager.h     # 状态管理器头文件
-│   └── ui/                # UI相关代码
-│       └── components/    # UI组件
-└── simu_test/              # 模拟测试模块
-    ├── chargercontroltest.cpp # 测试进程源文件
-└── test/                  # 临时测试目录（完成验证后删除）
-```
+## 4. 项目结构
 
-## 2. 开发环境搭建
+项目源码位于`src`目录下，主要包含以下模块：
 
-### 2.1 系统要求
-- Ubuntu (WSL或物理机)
-- Qt5.12.8开发环境
+- **business**: 业务逻辑模块，包含充电业务逻辑、设备管理等
+- **communication**: 通信模块，基于UDS+轻量共享内存的混合通信架构，包含MA35CommunicationManager、SharedMemoryManager等组件
+- **interface**: 接口模块，定义业务与UI之间的接口，包含BusinessInterface类
+- **statemanagement**: 状态管理模块，管理UI状态和业务状态的映射关系，包含UIStateManager类
+- **ui**: UI模块，包含所有UI组件和界面实现，如MainWindow、StandbyStatusWidget等
+- **utils**: 工具模块，包含通用工具类和函数
 
-### 2.2 安装Qt开发环境
-```bash
-# 安装基础构建工具
-sudo apt-get update
-sudo apt-get install -y build-essential
+`api`目录包含公共接口定义和数据结构，供各个模块之间共享。
 
-# 手动安装Qt5.12.8到/opt目录
-# 请从Qt官网下载安装包并按照官方指南安装
-# 安装路径: /opt/Qt5.12.8/5.12.8/gcc_64
+`docs`目录包含项目设计文档，如通信模块设计文档。
 
-# 验证安装
-/opt/Qt5.12.8/5.12.8/gcc_64/bin/qmake --version
-```
+## 6. 开发环境搭建
 
-### 2.3 安装ARM交叉编译工具链
+### 6.1 必要的开发工具
+
+- Ubuntu 18.04或更高版本的Linux系统
+- Qt 5.12.8或更高版本
+- ARM交叉编译工具链（用于ARM版本编译）
+
+### 6.2 安装Qt
+
+请按照Qt官方文档的指导安装Qt 5.12.8或更高版本。
+
+### 6.3 安装ARM交叉编译工具链
+
 ```bash
 # 安装ARM交叉编译工具链
-sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
-
-# ARM Qt库已包含在SDK中
-# SDK路径: /opt/aarch64-nuvoton-linux-gnu_sdk-buildroot
+sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 ```
 
-## 3. 项目设计
+### 6.4 构建项目
 
-### 3.1 架构设计
-项目采用多层架构设计，实现了UI与业务逻辑的彻底分离，包含以下核心层次：
+项目提供了完整的构建脚本，位于`scripts`目录下。使用以下命令构建项目：
 
-- **业务逻辑层**: 由ChargeManager和TestBusinessModule实现，负责处理充电业务逻辑和提供测试数据
-- **业务接口层**: 由BusinessInterface实现，作为业务逻辑层和UI层之间的抽象接口，实现业务与UI的彻底解耦
-- **状态管理层**: 由UIStateManager、StateManager和AppStateManager共同实现，负责状态转换和UI更新
-- **UI层**: 由各种状态组件和主窗口组成，负责界面显示和用户交互
-- **测试模块**: 由独立的chargercontroltest.cpp测试进程实现，模拟真实业务场景，提供测试数据和状态变化，采用纯Linux开发，不依赖Qt框架。
+```bash
+# 一键编译所有版本（Linux和ARM）
+./scripts/build.sh --all
 
-在最新的架构演进中，新增了BusinessInterface作为核心抽象层，实现了业务逻辑与UI的彻底解耦。UIStateManager负责接收业务接口的状态变化并更新UI，同时将UI操作转发给业务接口。ChargerBusiness负责处理与测试进程的通信，接收测试数据并通过业务接口传递给UI层。
+# 或者使用qmake相关脚本
+# ./scripts/qmake/build_all.sh
+```
+
+## 3. 核心类设计
+
+### 3.1 MainWindow
+
+MainWindow是整个GUI应用的主窗口，继承自QMainWindow。它负责管理所有UI组件，包括充电枪A和B的状态显示按钮、充电数据显示等。MainWindow通过updateGunAStatus和updateGunBStatus方法更新两个充电枪的状态显示。
+
+### 3.2 BusinessInterface
+
+BusinessInterface是抽象的中间业务层，用于连接业务逻辑层和UI层，实现业务与UI的彻底解耦。它通过triggerStateChange方法和stateChanged信号将状态更新通知UI，支持注册状态变化处理函数和业务操作处理函数。
+
+### 3.3 UIStateManager
+
+UIStateManager负责管理UI的状态切换，根据接收到的业务状态更新UI显示。它通过onStateChanged接收状态变化并调用switchToState切换UI界面；通过updateUIData方法更新数据，并根据gunId区分更新充电枪A或B的状态。
 
 ### 3.2 组件集成
 应用程序的组件集成在main.cpp中实现，主要包括以下步骤，反映了最新的架构演进和业务与UI的彻底解耦：
@@ -510,154 +459,52 @@ void StateManager::setState(State state)
 }
 ```
 
-### 4.5 应用程序入口点与控制器
+## 5. 通信机制
 
-#### 4.5.1 应用程序架构概述
+项目采用多层次通信机制：
 
-应用程序采用了分离关注点的架构设计，将UI展示和业务逻辑清晰分离。新引入的ApplicationController类负责应用程序的初始化、组件管理和生命周期控制，使得main.cpp更加简洁和聚焦。
+### 5.1 业务-UI通信
 
-#### 4.5.2 ApplicationController 类
+UI层与业务逻辑层之间通过BusinessInterface进行通信：
 
-ApplicationController类是应用程序的核心控制器，负责：
-- 初始化应用程序环境（字体、样式、编码等）
-- 创建和管理核心组件（主窗口、业务接口、状态管理器等）
-- 协调各组件之间的通信和生命周期
+1. 业务逻辑层通过BusinessInterface的triggerStateChange方法通知UI层状态变化
+2. UI层通过BusinessInterface的registerStateChangeHandler方法注册状态变化处理函数
+3. 业务逻辑层通过BusinessInterface的executeBusinessOperation方法执行业务操作
+4. UI层通过BusinessInterface的registerBusinessOperation方法注册业务操作处理函数
 
-以下是ApplicationController类的主要成员函数：
+### 5.2 进程间通信
 
-```cpp
-// 构造函数
-ApplicationController(QObject *parent = nullptr);
+在MA35D1平台上，项目采用基于UDS+轻量共享内存的混合通信架构：
 
-// 析构函数，负责释放资源
-~ApplicationController();
+1. **UDS通信**：用于发送控制命令和重要通知，基于UNIX域套接字实现
+2. **共享内存通信**：用于传输实时状态数据，提供高性能数据共享
+3. **硬件监控**：通过MA35HwMonitor监控系统温度、CPU负载等硬件状态
+4. **硬件看门狗**：通过MA35Watchdog实现关键进程监控和自动重启功能
 
-// 初始化应用程序环境和组件
-void initialize();
+这种多层次通信机制确保了系统的高可靠性和实时性，同时适应MA35D1平台的资源受限环境。
 
-// 启动应用程序
-void start();
+## 7. 测试框架
 
-// 创建并初始化主窗口
-void setupMainWindow();
+项目包含测试模块，用于验证界面进程的功能是否正常：
 
-// 设置应用程序字体
-void setupFont();
+1. **界面进程**：启动后会自动连接业务逻辑进程，接收状态变化通知并更新界面
+2. **测试进程**：模拟充电桩的状态变化过程，并通过进程间通信将状态通知给界面进程
 
-// 创建并初始化业务接口
-void setupBusinessInterface();
+测试进程在运行过程中，可以通过发送SIGHUP信号让其重新初始化，测试界面的响应能力。
 
-// 创建并初始化状态管理器
-void setupStateManager();
+### 7.1 运行测试
 
-// 创建并初始化测试业务模块
-void setupTestBusinessModule();
-
-// 创建并安装事件过滤器
-void setupEventFilter();
-
-// 连接各组件之间的信号和槽
-void connectComponents();
-
-// 启动业务模拟
-void startBusinessSimulation();
-
-// 清理资源
-void cleanup();
-```
-
-ApplicationController类的设计遵循了单一职责原则，每个方法都有明确的职责，使得代码易于理解和维护。通过这种集中管理的方式，我们实现了应用程序组件的松散耦合和灵活配置。
-
-#### 4.5.3 main.cpp 实现细节
-
-重构后的main.cpp非常简洁，仅负责创建应用程序实例和控制器，并启动应用程序：
-
-```cpp
-int main(int argc, char *argv[])
-{
-    QApplication a(argc, argv);
-    ApplicationController controller;
-
-    controller.initialize();
-    controller.start();
-
-    int ret = a.exec();
-
-    return ret;
-}
-```
-
-#### 4.5.4 组件集成流程
-
-重构后的应用程序采用了控制器模式进行组件集成，流程如下：
-
-1. **应用程序初始化**：
-   - main.cpp创建QApplication和ApplicationController实例
-   - 调用controller.initialize()方法启动初始化流程
-
-2. **环境配置**（在ApplicationController中执行）：
-   - 设置UTF-8编码以支持国际化
-   - 加载和配置中文字体，确保中文正常显示
-   - 设置Fusion样式，提供跨平台一致的界面外观
-
-3. **核心组件创建**（在ApplicationController中执行）：
-   - 创建MainWindow实例作为应用程序主界面
-   - 创建BusinessInterface实例作为业务逻辑接口
-   - 创建UIStateManager实例，负责应用程序自动状态管理
-   - 创建TestBusinessModule实例，用于生成模拟业务数据
-   - 创建MouseEventFilter实例，负责捕获和记录鼠标点击事件
-
-4. **组件关系建立**（在ApplicationController中执行）：
-   - 将主窗口引用传递给UIStateManager
-   - 将事件过滤器安装到QApplication
-   - 连接各组件之间的信号和槽
-
-5. **应用程序启动**：
-   - main.cpp调用controller.start()方法
-   - 显示主窗口
-   - 启动自动状态切换和业务模拟
-
-6. **应用程序运行**：
-   - main.cpp启动Qt事件循环，处理系统事件
-
-7. **资源清理**：
-   - ApplicationController的析构函数负责释放动态分配的资源
-
-通过ApplicationController的引入，我们实现了UI展示和业务逻辑的清晰分离，使得应用程序架构更加模块化、可测试和易于维护。这种设计也为将来的功能扩展提供了更好的灵活性。
-
-## 5. 编译与验证
-
-### 5.1 编译项目
-
-#### 5.1.1 测试进程编译
-
-项目包含一个独立的测试进程，用于模拟充电业务逻辑并验证GUI程序的功能：
+使用以下命令构建并运行测试：
 
 ```bash
-# 编译Linux本地测试进程
-cd test && make
+# 编译所有版本（包括测试进程）
+./scripts/build.sh --all
 
-# 编译ARM测试进程
-cd test && make ARM=1
+# 运行Linux版本的GUI程序
+./bin/LinuxChargerGUI
 
-# 清理测试进程编译文件
-cd test && make clean
-```
-
-测试进程编译完成后：
-- Linux本地版本：`test/LinuxControlTest`
-- ARM版本：`test/ArmControlTest`
-重构后的`build_helper.sh`脚本统一了本地和ARM构建流程，提供了更简洁的使用方式：
-
-```bash
-# 检查构建环境（根据当前配置自动检测本地或ARM构建）
-./build_helper.sh check
-
-# 执行构建
-./build_helper.sh build
-
-# 清理构建文件
-./build_helper.sh clean
+# 在另一个终端中运行Linux版本的测试进程
+./bin/LinuxControlTest
 ```
 
 ### 5.2 运行应用程序

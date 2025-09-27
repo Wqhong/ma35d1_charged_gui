@@ -40,11 +40,11 @@ QPixmap& StartingStatusWidget::getQrCodePixmapCache()
 {
     // 在函数内部创建静态变量，确保在第一次调用时才初始化
     static QPixmap qrCodePixmapCache;
-    
+
     // 如果缓存为空，尝试加载图片
     if (qrCodePixmapCache.isNull()) {
         LOG_DEBUG("首次访问二维码图片缓存，尝试加载图片");
-        
+
         // 方法1：尝试资源路径
         if (qrCodePixmapCache.load(SCAN_CODE_PLACEHOLDER)) {
             LOG_DEBUG("成功通过资源路径加载二维码图片");
@@ -60,7 +60,7 @@ QPixmap& StartingStatusWidget::getQrCodePixmapCache()
             }
         }
     }
-    
+
     return qrCodePixmapCache;
 }
 
@@ -138,7 +138,7 @@ void StartingStatusWidget::initUI()
 void StartingStatusWidget::applyTextLabelProperties(QLabel *textLabel, const QString &text)
 {
     if (!textLabel) return;
-    
+
     textLabel->setText(text);
     // 修改文本样式，使其更接近设计稿
     textLabel->setStyleSheet("font-size: 14px; color: #333; font-weight: 500;");
@@ -269,25 +269,25 @@ void StartingStatusWidget::updateProgress(int progress, ChargerDataTypes::GunSta
         QLayoutItem *titleItem = layout()->itemAt(0);
         if (titleItem && titleItem->layout()) {
             QHBoxLayout *titleLayout = static_cast<QHBoxLayout*>(titleItem->layout());
-            
+
             // 创建水平布局来包含图标和文本
             QHBoxLayout *gunStatusLayout = new QHBoxLayout();
             gunStatusLayout->setSpacing(5);
-            
+
             // 创建图标标签
             if (!m_gunStatusIconLabel) {
                 m_gunStatusIconLabel = new QLabel(this);
                 m_gunStatusIconLabel->setStyleSheet("font-size: 16px;");
                 gunStatusLayout->addWidget(m_gunStatusIconLabel);
             }
-            
+
             // 创建文本标签
             if (!m_progressLabel) {
                 m_progressLabel = new QLabel(this);
                 m_progressLabel->setStyleSheet("font-size: 16px; color: #666;");
                 gunStatusLayout->addWidget(m_progressLabel);
             }
-            
+
             // 将布局添加到标题布局中
             titleLayout->addLayout(gunStatusLayout);
             titleLayout->setAlignment(gunStatusLayout, Qt::AlignRight);
@@ -305,12 +305,12 @@ void StartingStatusWidget::updateProgress(int progress, ChargerDataTypes::GunSta
             m_progressLabel->setText(tr("等待充电枪连接..."));
         }
     }
-    
+
     // 更新图标
     if (m_gunStatusIconLabel) {
         QString iconPath = (gunState == ChargerDataTypes::GunState::CONNECTED) ? GUN_CONNECTED_ICON : GUN_UNUSED_ICON;
         QPixmap iconPixmap(iconPath);
-        
+
         if (!iconPixmap.isNull()) {
             // 设置图标高度与文字大小基本一致（约16px）
             QSize iconSize = QSize(16, 16);
@@ -331,15 +331,15 @@ void StartingStatusWidget::updateQrCode(const QString &qrCodeData)
         LOG_WARNING("StartingStatusWidget::updateQrCode: Layout is nullptr");
         return;
     }
-    
+
     // 只在首次加载或文本变化时更新
     static QString lastQrCodeData;
     if (lastQrCodeData.isEmpty() || lastQrCodeData != qrCodeData) {
         lastQrCodeData = qrCodeData;
-        
+
         // 使用静态方法获取二维码图片缓存
                 LOG_DEBUG("更新二维码图片，使用静态缓存方法");
-                
+
                 if (m_qrCodeLabel) {
                     if (!getQrCodePixmapCache().isNull()) {
                         m_qrCodeLabel->setPixmap(getQrCodePixmapCache().scaled(m_qrCodeLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
