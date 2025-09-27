@@ -171,10 +171,9 @@ void UIStateManager::updateUIData(const BusinessData &data)
             StandbyStatusWidget* standbyWidget = m_mainWindow->getStandbyWidget();
             if (standbyWidget) {
                 LOG_DEBUG("UIStateManager: standbyWidget is valid");
-                // 更新充电枪状态
-                bool isConnected = false; // 待机状态下默认充电枪未连接
-                standbyWidget->updateGunStatus(isConnected);
-                LOG_DEBUG("UIStateManager: Standby UI updated successfully - Gun connected: %d", isConnected);
+                // 使用传入的BusinessData中的gunState来更新充电枪状态
+                standbyWidget->updateGunStatus(data.gunState);
+                LOG_DEBUG("UIStateManager: Standby UI updated successfully - Gun state: %d", static_cast<int>(data.gunState));
             } else {
                 LOG_WARNING("UIStateManager: standbyWidget is nullptr");
             }
@@ -190,7 +189,7 @@ void UIStateManager::updateUIData(const BusinessData &data)
                 // 使用数据更新启动进度和二维码
                 // 假设启动进度根据soc值估算
                 int progress = static_cast<int>(data.soc) > 50 ? 70 : 30;
-                startingWidget->updateProgress(progress);
+                startingWidget->updateProgress(progress, data.gunState);
 
                 // 生成模拟的二维码数据
                 QString qrCodeData = QString("CHARGE_GUN=%1&STATE=%2&SOC=%3")

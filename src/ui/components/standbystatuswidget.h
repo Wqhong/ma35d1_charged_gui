@@ -4,6 +4,7 @@
 #include "basewidget.h"
 #include <QWidget>
 #include <QPushButton>
+#include "../../api/interfacedefinitions.h"
 
 namespace Ui {
 class StandbyStatusWidget;
@@ -18,7 +19,7 @@ public:
     ~StandbyStatusWidget();
 
     // 更新充电枪状态
-    void updateGunStatus(bool isConnected);
+    void updateGunStatus(ChargerDataTypes::GunState state);
 
 signals:
     // 扫码充电按钮点击信号

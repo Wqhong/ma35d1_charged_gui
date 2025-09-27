@@ -256,7 +256,7 @@ void StartingStatusWidget::onLanguageChanged()
     }
 }
 
-void StartingStatusWidget::updateProgress(int progress)
+void StartingStatusWidget::updateProgress(int progress, ChargerDataTypes::GunState gunState)
 {
     // 防御性编程，确保布局有效
     if (!layout()) {
@@ -297,17 +297,18 @@ void StartingStatusWidget::updateProgress(int progress)
         }
     }
 
-    // 根据进度值判断充电枪状态（progress > 0 视为已连接，否则为未连接）
-    bool isConnected = (progress > 0);
-    
-    // 更新文本 - 无论充电枪是否连接，都显示"充电枪已连接"
+    // 更新文本和图标
     if (m_progressLabel) {
-        m_progressLabel->setText(tr("充电枪已连接"));
+        if (gunState == ChargerDataTypes::GunState::CONNECTED) {
+            m_progressLabel->setText(tr("充电枪已连接"));
+        } else {
+            m_progressLabel->setText(tr("等待充电枪连接..."));
+        }
     }
     
     // 更新图标
     if (m_gunStatusIconLabel) {
-        QString iconPath = isConnected ? GUN_CONNECTED_ICON : GUN_UNUSED_ICON;
+        QString iconPath = (gunState == ChargerDataTypes::GunState::CONNECTED) ? GUN_CONNECTED_ICON : GUN_UNUSED_ICON;
         QPixmap iconPixmap(iconPath);
         
         if (!iconPixmap.isNull()) {
@@ -317,7 +318,7 @@ void StartingStatusWidget::updateProgress(int progress)
             m_gunStatusIconLabel->setText(""); // 清空文本
         } else {
             // 如果图标加载失败，使用文本替代
-            m_gunStatusIconLabel->setText(isConnected ? "⚡" : "🔌");
+            m_gunStatusIconLabel->setText((gunState == ChargerDataTypes::GunState::CONNECTED) ? "⚡" : "🔌");
             LOG_WARNING("Failed to load gun status icon");
         }
     }

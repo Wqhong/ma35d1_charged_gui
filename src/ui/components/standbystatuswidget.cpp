@@ -21,8 +21,8 @@ StandbyStatusWidget::StandbyStatusWidget(QWidget *parent)
     // 不使用ui->setupUi(this)，因为我们要手动创建布局
     initUI();
 
-    // 初始状态为充电枪未连接
-    updateGunStatus(false);
+    // 初始状态为充电枪离线
+    updateGunStatus(ChargerDataTypes::GunState::OFFLINE);
 
     // 连接语言变更信号
     connect(this, &BaseWidget::languageChanged, this, &StandbyStatusWidget::onLanguageChanged);
@@ -89,15 +89,38 @@ void StandbyStatusWidget::onScanCodeButtonClicked()
     emit scanCodeChargingClicked();
 }
 
-void StandbyStatusWidget::updateGunStatus(bool isConnected)
+void StandbyStatusWidget::updateGunStatus(ChargerDataTypes::GunState state)
 {
     if (m_gunIconLabel) {
-        QPixmap pixmap(isConnected ? GUN_CONNECTED_ICON : GUN_UNUSED_ICON);
+        QString iconPath;
+        if (state == ChargerDataTypes::GunState::CONNECTED) {
+            iconPath = GUN_CONNECTED_ICON;
+        } else if (state == ChargerDataTypes::GunState::OFFLINE) {
+            // 离线状态 - 使用未使用的图标，但可以考虑添加灰色效果
+            iconPath = GUN_UNUSED_ICON;
+            // 这里可以添加灰色效果，比如设置label的样式
+            m_gunIconLabel->setStyleSheet("opacity: 0.6;");
+        } else {
+            // 其他状态（未连接等）使用未使用的图标
+            iconPath = GUN_UNUSED_ICON;
+            m_gunIconLabel->setStyleSheet(""); // 重置样式
+        }
+        QPixmap pixmap(iconPath);
         m_gunIconLabel->setPixmap(pixmap.scaled(m_gunIconLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
     }
 
     if (m_statusMessageLabel) {
-        m_statusMessageLabel->setText(isConnected ? tr("充电枪已连接，请开始充电") : tr("等待充电枪连接..."));
+        switch (state) {
+        case ChargerDataTypes::GunState::CONNECTED:
+            m_statusMessageLabel->setText(tr("充电枪已连接，请开始充电"));
+            break;
+        case ChargerDataTypes::GunState::OFFLINE:
+            m_statusMessageLabel->setText(tr("充电枪离线"));
+            break;
+        default:
+            m_statusMessageLabel->setText(tr("等待充电枪连接..."));
+            break;
+        }
     }
 }
 

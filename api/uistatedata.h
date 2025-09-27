@@ -15,22 +15,11 @@
  */
 
 /**
- * @brief 充电枪状态枚举
- */
-enum class GunState {
-    DISCONNECTED,    // 未连接
-    CONNECTED,       // 已连接
-    CHARGING,        // 充电中
-    CHARGED,         // 充电完成
-    UNRETURNED       // 未归位
-};
-
-/**
  * @brief 充电枪信息
  */
 struct GunInfo {
     std::string gunId;        // 充电枪ID
-    GunState state;           // 充电枪状态
+    ChargerDataTypes::GunState state;           // 充电枪状态
     int batteryLevel;         // 电池电量(0-100)
     float current;            // 充电电流(A)
     float voltage;            // 充电电压(V)

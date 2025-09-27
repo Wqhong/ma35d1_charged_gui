@@ -13,6 +13,7 @@ namespace ChargerDataTypes {
     
     // 充电枪状态
     enum class GunState {
+        OFFLINE,        // 离线
         DISCONNECTED,   // 未连接
         CONNECTED,      // 已连接
         CHARGING,       // 充电中

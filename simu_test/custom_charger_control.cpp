@@ -185,8 +185,8 @@ protected:
         status.gunId = 1;
         status.state = AppState::Standby;  // 待机状态
         status.batteryLevel = 20.0f;
-        // 修复：使用正确的枚举值映射到界面期望的值
-        status.gunState = 2;  // 直接使用2表示已连接状态，这与界面期望的值一致
+        // 使用正确的枚举值
+        status.gunState = static_cast<int>(ChargerDataTypes::GunState::CONNECTED);
         sendStatus(status);
         std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%" << std::endl;
 
@@ -207,9 +207,8 @@ protected:
         status.state = AppState::Charging;  // 充电中状态
         status.current = 15.8f;
         status.voltage = 388.0f;
-        // 修复：使用正确的值表示充电中状态
-        status.gunState = 3;
-
+        // 使用正确的枚举值
+        status.gunState = static_cast<int>(ChargerDataTypes::GunState::CHARGING);
         for (float level = 20.0f; level <= 100.0f && m_isRunning; level += 5.0f) {
             status.batteryLevel = level;
             status.chargingTime += 10;
@@ -223,8 +222,8 @@ protected:
         // 4. 充电完成状态
         if (!m_isRunning) return;
         status.state = AppState::Charged;  // 充电完成状态
-        // 修复：使用正确的值表示充电完成状态
-        status.gunState = 4;
+        // 使用正确的枚举值
+        status.gunState = static_cast<int>(ChargerDataTypes::GunState::CHARGED);
         sendStatus(status);
         std::cout << "发送充电完成状态数据：电量=" << status.batteryLevel << "%" << std::endl;
 

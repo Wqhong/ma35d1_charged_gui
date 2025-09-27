@@ -22,7 +22,7 @@ struct BusinessData {
     int chargingTime = 0;     // 充电时间(分钟)
     double chargedAmount = 0; // 充电金额(元)
     int gunId = 1;            // 充电枪ID
-    ChargerDataTypes::GunState gunState = ChargerDataTypes::GunState::DISCONNECTED; // 充电枪连接状态，默认为未连接
+    ChargerDataTypes::GunState gunState = ChargerDataTypes::GunState::OFFLINE; // 充电枪连接状态，默认为离线
     QString message;          // 提示消息
 };
 

@@ -104,16 +104,22 @@ void ChargerBusiness::onConnected()
         // 无论当前是什么状态，连接成功后都强制切换到待机状态
         // 这确保即使测试进程没有立即发送状态，UI也能正确显示
         LOG_INFO("连接成功，从当前状态 %d 切换到待机状态", static_cast<int>(m_businessInterface->getCurrentState()));
+        
+        // 初始化两个充电枪，都设置为离线状态
         BusinessData standbyData;
         standbyData.message = "待机状态，等待充电请求";
-        
-        // 为了确保UI能显示内容，使用BusinessData的正确成员设置模拟数据
         standbyData.voltage = 0.0;
         standbyData.current = 0.0;
         standbyData.power = 0.0;
         standbyData.soc = 0.0;
-        standbyData.gunId = 1;
         
+        // 设置充电枪1为离线状态
+        standbyData.gunId = 1;
+        standbyData.gunState = ChargerDataTypes::GunState::OFFLINE;
+        m_businessInterface->triggerStateChange(AppState::Standby, standbyData);
+        
+        // 设置充电枪2为离线状态
+        standbyData.gunId = 2;
         m_businessInterface->triggerStateChange(AppState::Standby, standbyData);
     }
 }
@@ -408,8 +414,17 @@ BusinessData ChargerBusiness::convertToBusinessData(const StatusMessage &status)
     data.power = status.current * status.voltage / 1000.0;  // 转换为kW
     data.chargingTime = status.chargingTime;
     data.gunId = status.gunId;
-    // 转换充电枪状态：从不带命名空间的GunState转换为ChargerDataTypes::GunState
-    data.gunState = static_cast<ChargerDataTypes::GunState>(status.gunState);
+    // 将接收到的int类型gunState转换回ChargerDataTypes::GunState枚举类型
+    // 添加验证逻辑，确保转换后的值在枚举的有效范围内
+    int gunStateValue = status.gunState;
+    if (gunStateValue >= static_cast<int>(ChargerDataTypes::GunState::DISCONNECTED) && 
+        gunStateValue <= static_cast<int>(ChargerDataTypes::GunState::UNRETURNED)) {
+        data.gunState = static_cast<ChargerDataTypes::GunState>(gunStateValue);
+    } else {
+        // 如果值不在有效范围内，默认为未连接状态
+        LOG_WARNING("接收到无效的gunState值: %d，将使用默认值DISCONNECTED", gunStateValue);
+        data.gunState = ChargerDataTypes::GunState::DISCONNECTED;
+    }
     
     // 根据状态设置消息
     switch (status.state) {

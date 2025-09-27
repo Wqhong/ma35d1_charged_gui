@@ -5,6 +5,7 @@
 #include <QWidget>
 #include <QLabel>
 #include <QHBoxLayout>
+#include "../../api/interfacedefinitions.h"
 
 namespace Ui {
 class StartingStatusWidget;
@@ -19,7 +20,7 @@ public:
     ~StartingStatusWidget();
 
     // 更新启动进度
-    void updateProgress(int progress);
+    void updateProgress(int progress, ChargerDataTypes::GunState gunState);
 
     // 更新二维码
     void updateQrCode(const QString &qrCodeData);

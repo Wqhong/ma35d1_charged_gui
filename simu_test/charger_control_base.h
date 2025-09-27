@@ -10,7 +10,7 @@
 typedef struct {
     int gunId;              // 充电枪ID
     AppState state;         // 充电状态（使用api中定义的AppState枚举）
-    GunState gunState;      // 充电枪连接状态
+    int gunState;           // 充电枪连接状态（使用int类型避免二进制传输问题）
     float batteryLevel;     // 电池电量百分比
     float current;          // 充电电流(A)
     float voltage;          // 充电电压(V)
