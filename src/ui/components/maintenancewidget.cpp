@@ -128,9 +128,10 @@ void MaintenanceWidget::finishMaintenance()
 void MaintenanceWidget::createMaintenanceInfoArea()
 {
     QWidget *infoWidget = new QWidget(this);
-    infoWidget->setStyleSheet("background-color: #ffffff; border-radius: 10px; padding: 40px; margin: 20px;");
+    infoWidget->setStyleSheet("background-color: #ffffff; border-radius: 10px; padding: 20px;");
 
     QVBoxLayout *layout = new QVBoxLayout(infoWidget);
+    layout->setContentsMargins(0, 0, 0, 0);
     layout->setAlignment(Qt::AlignCenter);
     layout->setSpacing(30);
 
@@ -172,7 +173,7 @@ void MaintenanceWidget::createMaintenanceInfoArea()
     m_maintenanceInfoLabel->setWordWrap(true);
     layout->addWidget(m_maintenanceInfoLabel);
 
-    m_mainLayout->addWidget(infoWidget, 1, Qt::AlignCenter);
+    m_mainLayout->addWidget(infoWidget, 1);
 }
 
 void MaintenanceWidget::createActionButtons()
