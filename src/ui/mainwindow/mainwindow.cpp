@@ -36,7 +36,7 @@ MainWindow::MainWindow(QWidget *parent)
         m_gunUIs[i].chargedWidget = nullptr;
         m_gunUIs[i].maintenanceWidget = nullptr;
     }
-    
+
     // 设置窗口标题
     setWindowTitle(tr("Arm Charger GUI"));
 
@@ -106,15 +106,15 @@ void MainWindow::updateGunButtonSelection(int selectedGunId)
     // 重置所有按钮样式
     QString normalStyle = "border: 2px solid transparent;";
     QString selectedStyle = "border: 3px solid #FFD700;";
-    
+
     // 根据枪的实际状态获取基本样式
     QString aGunStyle = m_gunAButton->styleSheet();
     QString bGunStyle = m_gunBButton->styleSheet();
-    
+
     // 移除之前可能存在的边框样式
     aGunStyle = aGunStyle.replace(QRegExp("border: \\d+px solid [^;]+;"), "");
     bGunStyle = bGunStyle.replace(QRegExp("border: \\d+px solid [^;]+;"), "");
-    
+
     // 添加选中或普通边框
     if (selectedGunId == 1) {
         aGunStyle += selectedStyle;
@@ -123,7 +123,7 @@ void MainWindow::updateGunButtonSelection(int selectedGunId)
         aGunStyle += normalStyle;
         bGunStyle += selectedStyle;
     }
-    
+
     // 应用样式
     m_gunAButton->setStyleSheet(aGunStyle);
     m_gunBButton->setStyleSheet(bGunStyle);
@@ -209,19 +209,19 @@ void MainWindow::createGunSelection()
     m_gunAButton = new QPushButton(tr("A枪\n空闲"));
     m_gunAButton->setFixedSize(100, 100);
     layout->addWidget(m_gunAButton);
-    
+
     // 充电枪B按钮
     m_gunBButton = new QPushButton(tr("B枪\n离线"));
     m_gunBButton->setFixedSize(100, 100);
     layout->addWidget(m_gunBButton);
-    
+
     // 连接按钮点击信号
     connect(m_gunAButton, &QPushButton::clicked, this, [this]() { setCurrentGunId(1); });
     connect(m_gunBButton, &QPushButton::clicked, this, [this]() { setCurrentGunId(2); });
-    
+
     // 占位符
     layout->addStretch();
-    
+
     // 初始化时设置第一个充电枪为选中状态
     updateGunButtonSelection(1);
 }
@@ -235,11 +235,11 @@ void MainWindow::createMainContent()
     QVBoxLayout *layout = new QVBoxLayout(m_mainContent);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-    
+
     // 为两个充电枪创建独立的UI组件
     createGunUI(1); // 充电枪1
     createGunUI(2); // 充电枪2
-    
+
     // 默认显示充电枪1的待机界面
     switchToState(1, Status::Standby);
 }
@@ -251,26 +251,26 @@ void MainWindow::createGunUI(int gunId)
         LOG_ERROR("MainWindow: Invalid gun ID %d", gunId);
         return;
     }
-    
+
     // 创建堆叠布局
     m_gunUIs[index].stackedLayout = new QStackedLayout();
     m_gunUIs[index].stackedLayout->setContentsMargins(0, 0, 0, 0);
     m_gunUIs[index].stackedLayout->setSpacing(0);
-    
+
     // 创建各个状态窗口
     m_gunUIs[index].standbyWidget = new StandbyStatusWidget(m_mainContent);
     m_gunUIs[index].startingWidget = new StartingStatusWidget(m_mainContent);
     m_gunUIs[index].chargingWidget = new ChargingStatusWidget(m_mainContent);
     m_gunUIs[index].chargedWidget = new ChargedStatusWidget(m_mainContent);
     m_gunUIs[index].maintenanceWidget = new MaintenanceWidget(m_mainContent);
-    
+
     // 添加到布局
     m_gunUIs[index].stackedLayout->addWidget(m_gunUIs[index].standbyWidget);
     m_gunUIs[index].stackedLayout->addWidget(m_gunUIs[index].startingWidget);
     m_gunUIs[index].stackedLayout->addWidget(m_gunUIs[index].chargingWidget);
     m_gunUIs[index].stackedLayout->addWidget(m_gunUIs[index].chargedWidget);
     m_gunUIs[index].stackedLayout->addWidget(m_gunUIs[index].maintenanceWidget);
-    
+
     // 将堆叠布局添加到主内容区域的布局
     if (QVBoxLayout *mainLayout = qobject_cast<QVBoxLayout*>(m_mainContent->layout())) {
         QWidget *stackWidget = new QWidget(m_mainContent);
@@ -362,19 +362,36 @@ void MainWindow::setCurrentGunId(int gunId)
         LOG_ERROR("MainWindow: Invalid gun ID %d in setCurrentGunId", gunId);
         return;
     }
-    
+
     m_currentGunId = gunId;
-    
+
     // 更新按钮选中状态
     updateGunButtonSelection(gunId);
-    
-    // 显示当前充电枪的界面，隐藏其他充电枪的界面
+
+    // 先隐藏所有充电枪界面，然后再显示选中的界面
+    // 这样可以确保在调整大小时，窗口完全基于新内容计算
     for (int i = 0; i < 2; i++) {
         if (QWidget *stackWidget = m_mainContent->findChild<QWidget*>(QString("gun%1Stack").arg(i + 1))) {
-            stackWidget->setVisible(i + 1 == gunId);
+            stackWidget->setVisible(false);
         }
     }
+
+    // 显示选中的充电枪界面
+    if (QWidget *stackWidget = m_mainContent->findChild<QWidget*>(QString("gun%1Stack").arg(gunId))) {
+        stackWidget->setVisible(true);
+    }
+
+    // 窗口大小应该根据内容自适应，而不是硬编码固定值
+    // 只设置最小尺寸以确保基本可用性，不限制最大尺寸
+    // 这样可以保证各种状态的界面都能完整显示
+    this->setMinimumSize(800, 480); // 设置最小窗口大小，确保不会太小
+    this->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX); // 不限制最大窗口大小，允许根据内容自适应
     
+    // 强制布局更新并调整窗口大小
+    this->layout()->update();
+    this->adjustSize(); // 让窗口根据当前内容重新计算合适的大小
+    this->adjustSize(); // 再次调用以确保完全适应
+
     LOG_DEBUG("MainWindow: Switched to gun %d", m_currentGunId);
 }
 
@@ -382,13 +399,13 @@ void MainWindow::updateGunStatus(int gunId, ChargerDataTypes::GunState state)
 {
     QPushButton *button = nullptr;
     QString gunName = (gunId == 1) ? "A枪" : "B枪";
-    
+
     if (gunId == 1) {
         button = m_gunAButton;
     } else if (gunId == 2) {
         button = m_gunBButton;
     }
-    
+
     if (!button) {
         LOG_ERROR("MainWindow: Invalid gun ID %d", gunId);
         return;
@@ -436,7 +453,7 @@ void MainWindow::updateGunStatus(int gunId, ChargerDataTypes::GunState state)
     } else {
         borderStyle = "border: 2px solid transparent;";
     }
-    
+
     // 设置按钮文本和样式（保留选中状态的边框）
     button->setText(statusText);
     button->setStyleSheet(
@@ -497,12 +514,12 @@ void MainWindow::switchToState(int gunId, Status status)
         LOG_ERROR("MainWindow: Invalid gun ID %d in switchToState", gunId);
         return;
     }
-    
+
     if (!m_gunUIs[index].stackedLayout) {
         LOG_ERROR("MainWindow: Stacked layout for gun %d is not initialized", gunId);
         return;
     }
-    
+
     // 根据状态切换到对应的界面
     int layoutIndex = -1;
     switch (status) {
@@ -525,10 +542,10 @@ void MainWindow::switchToState(int gunId, Status status)
         LOG_WARNING("MainWindow: Unknown status %d", static_cast<int>(status));
         return;
     }
-    
+
     if (layoutIndex >= 0 && layoutIndex < m_gunUIs[index].stackedLayout->count()) {
         m_gunUIs[index].stackedLayout->setCurrentIndex(layoutIndex);
-        
+
         // 强制刷新界面
         if (QWidget *stackWidget = m_mainContent->findChild<QWidget*>(QString("gun%1Stack").arg(gunId))) {
             stackWidget->update();

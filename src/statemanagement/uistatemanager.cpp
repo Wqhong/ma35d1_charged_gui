@@ -70,12 +70,12 @@ void UIStateManager::initialize()
 void UIStateManager::onStateChanged(AppState state, const BusinessData &data)
 {
     LOG_DEBUG("UIStateManager: State changed to %d for gun %d", static_cast<int>(state), data.gunId);
-    
+
     if (data.gunId < 1 || data.gunId > 2) {
         LOG_ERROR("UIStateManager: Invalid gun ID %d", data.gunId);
         return;
     }
-    
+
     // 更新对应充电枪的状态
     m_gunStates[data.gunId - 1] = state;
 
@@ -91,7 +91,7 @@ void UIStateManager::switchToState(AppState state, const BusinessData &data)
         LOG_ERROR("UIStateManager: Invalid gun ID %d", data.gunId);
         return;
     }
-    
+
     // 直接更新UI数据
     updateUIData(data);
 
@@ -122,15 +122,10 @@ void UIStateManager::refreshUI()
     if (m_businessInterface) {
         // 获取默认业务数据
         BusinessData defaultData = m_businessInterface->getCurrentBusinessData();
-        
-        // 为两个充电枪分别更新UI数据
-        for (int gunId = 1; gunId <= 2; gunId++) {
-            // 复制默认数据并修改gunId
-            BusinessData latestData = defaultData;
-            latestData.gunId = gunId;
-            // 更新UI数据显示，但不切换状态
-            updateUIData(latestData);
-        }
+
+        // 只更新实际收到数据的充电枪的UI，不复制数据给未启用的充电枪
+        // 这样可以避免未启用的充电枪状态异常变化
+        updateUIData(defaultData);
     }
 }
 
@@ -140,7 +135,7 @@ void UIStateManager::updateUIData(const BusinessData &data)
         LOG_ERROR("UIStateManager: Invalid gun ID %d", data.gunId);
         return;
     }
-    
+
     LOG_DEBUG("UIStateManager: Updating UI data for gun %d, state: %d", data.gunId, static_cast<int>(m_gunStates[data.gunId - 1]));
 
     // 确保m_mainWindow不为空
@@ -163,7 +158,7 @@ void UIStateManager::updateUIData(const BusinessData &data)
             if (standbyWidget) {
                 // 使用传入的BusinessData中的gunState来更新充电枪状态
                 standbyWidget->updateGunStatus(data.gunState);
-                LOG_DEBUG("UIStateManager: Standby UI updated successfully for gun %d - Gun state: %d", 
+                LOG_DEBUG("UIStateManager: Standby UI updated successfully for gun %d - Gun state: %d",
                          data.gunId, static_cast<int>(data.gunState));
             } else {
                 LOG_WARNING("UIStateManager: standbyWidget is nullptr for gun %d", data.gunId);
@@ -188,7 +183,7 @@ void UIStateManager::updateUIData(const BusinessData &data)
                                     .arg(static_cast<int>(data.soc));
                 startingWidget->updateQrCode(qrCodeData);
 
-                LOG_DEBUG("UIStateManager: Starting UI updated successfully for gun %d - Progress: %d", 
+                LOG_DEBUG("UIStateManager: Starting UI updated successfully for gun %d - Progress: %d",
                          data.gunId, progress);
             } else {
                 LOG_WARNING("UIStateManager: startingWidget is nullptr for gun %d", data.gunId);

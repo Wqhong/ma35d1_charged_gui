@@ -28,6 +28,9 @@ ChargedStatusWidget::ChargedStatusWidget(QWidget *parent) :
     // 不使用ui->setupUi(this)，因为我们要手动创建布局
     m_mainLayout = new QVBoxLayout(this);
 
+    // 设置最小高度，确保内容不会被过度压缩
+    this->setMinimumHeight(400);
+
     // 检查是否已有布局
     if (!m_mainLayout) {
         LOG_WARNING("Main layout is null in ChargedStatusWidget");
