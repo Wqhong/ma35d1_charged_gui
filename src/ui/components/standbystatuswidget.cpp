@@ -40,6 +40,9 @@ void StandbyStatusWidget::initUI()
     mainLayout->setContentsMargins(20, 20, 20, 20);
     mainLayout->setSpacing(20);
 
+    // 添加顶部伸缩项，与底部伸缩项配合实现上下2:3的比例效果
+    mainLayout->addStretch(2);
+
     // 创建标题区域
     QHBoxLayout *titleLayout = new QHBoxLayout();
     QLabel *titleLabel = new QLabel(tr("待机状态"), this);
@@ -50,9 +53,9 @@ void StandbyStatusWidget::initUI()
     // 创建充电枪图标区域
     QHBoxLayout *gunLayout = new QHBoxLayout();
     m_gunIconLabel = new QLabel(this);
-    m_gunIconLabel->setFixedSize(200, 200);  // 增加图标大小
+    m_gunIconLabel->setFixedSize(200, 200);  // 调整图标尺寸为200x200（放大）
     gunLayout->addWidget(m_gunIconLabel, 0, Qt::AlignCenter);
-    mainLayout->addLayout(gunLayout, 2);     // 增加权重使图标更加居中
+    mainLayout->addLayout(gunLayout, 1);     // 调整权重
 
     // 创建状态消息区域
     QHBoxLayout *messageLayout = new QHBoxLayout();
@@ -76,8 +79,8 @@ void StandbyStatusWidget::initUI()
     // 连接按钮点击信号
     connect(m_scanCodeButton, &QPushButton::clicked, this, &StandbyStatusWidget::onScanCodeButtonClicked);
 
-    // 添加伸缩项，使内容居中
-    mainLayout->addStretch();
+    // 添加底部伸缩项，与顶部伸缩项配合实现上下2:3的比例效果
+    mainLayout->addStretch(3);
 }
 
 void StandbyStatusWidget::onScanCodeButtonClicked()

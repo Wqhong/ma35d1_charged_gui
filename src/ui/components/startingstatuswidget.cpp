@@ -10,9 +10,9 @@
 
 // 引用资源文件中的图标
 const QString SCAN_CODE_PLACEHOLDER = ":/images/qrcode.jpg"; // 二维码图片
-const QString CARD_ICON = ":/images/card_icon.png"; // 刷卡图标
-const QString POS_ICON = ":/images/pos_icon.png"; // POS机图标
-const QString VIN_ICON = ":/images/vin_icon.png"; // VIN识别图标
+const QString CARD_ICON = ":/images/card.svg"; // 刷卡图标（使用用户提供的新图标）
+const QString POS_ICON = ":/images/POS.svg"; // POS机图标（使用用户提供的新图标）
+const QString VIN_ICON = ":/images/VIN.svg"; // VIN识别图标（使用用户提供的新图标）
 const QString GUN_UNUSED_ICON = ":/images/gun_unused.svg"; // 充电枪未连接图标
 const QString GUN_CONNECTED_ICON = ":/images/gun_connected.svg"; // 充电枪已连接图标
 
@@ -117,7 +117,7 @@ void StartingStatusWidget::initUI()
 
     // 创建支付方式按钮区域
     QHBoxLayout *paymentButtonsLayout = new QHBoxLayout();
-    paymentButtonsLayout->setSpacing(30);
+    paymentButtonsLayout->setSpacing(40); // 调整按钮间距以匹配设计稿
 
     // 刷卡按钮
     createPaymentButton(paymentButtonsLayout, tr("刷卡"), CARD_ICON);
@@ -134,35 +134,62 @@ void StartingStatusWidget::initUI()
     mainLayout->addStretch();
 }
 
+// 应用按钮文本标签的所有必要属性
+void StartingStatusWidget::applyTextLabelProperties(QLabel *textLabel, const QString &text)
+{
+    if (!textLabel) return;
+    
+    textLabel->setText(text);
+    // 修改文本样式，使其更接近设计稿
+    textLabel->setStyleSheet("font-size: 14px; color: #333; font-weight: 500;");
+    textLabel->setAlignment(Qt::AlignCenter);
+    textLabel->setWordWrap(false); // 不换行，一行显示
+    textLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    textLabel->setMaximumWidth(180); // 增加最大宽度，确保文本一行显示
+    textLabel->setMinimumHeight(30); // 调整最小高度
+}
+
 void StartingStatusWidget::createPaymentButton(QHBoxLayout *layout, const QString &text, const QString &iconPath)
 {
     QVBoxLayout *buttonLayout = new QVBoxLayout();
-    buttonLayout->setSpacing(10);
+    buttonLayout->setSpacing(8);
 
+    // 创建按钮容器
     QFrame *buttonFrame = new QFrame(this);
-    buttonFrame->setStyleSheet("QFrame { background-color: #e6f2ff; border-radius: 10px; }");
-    buttonFrame->setFixedSize(100, 100);
+    // 修改背景色为设计稿中的浅蓝色渐变效果
+    buttonFrame->setStyleSheet("QFrame { background-color: #e6f2ff; border-radius: 10px; border: 1px solid #b8e0ff; }" );
+    buttonFrame->setFixedSize(140, 100); // 调整按钮尺寸，适合一行文本显示
 
     QVBoxLayout *buttonInnerLayout = new QVBoxLayout(buttonFrame);
-    buttonInnerLayout->setContentsMargins(10, 10, 10, 10);
+    buttonInnerLayout->setContentsMargins(10, 15, 10, 10); // 调整内边距，优化空间利用
+
+    // 按钮图标区域 - 创建一个带背景色的图标容器
+    QFrame *iconContainer = new QFrame(this);
+    iconContainer->setStyleSheet("QFrame { background-color: #d4eaff; border-radius: 8px; }" );
+    iconContainer->setFixedSize(40, 40); // 图标容器大小
+    QVBoxLayout *iconContainerLayout = new QVBoxLayout(iconContainer);
+    iconContainerLayout->setContentsMargins(5, 5, 5, 5);
 
     // 按钮图标
     QLabel *iconLabel = new QLabel(this);
-    iconLabel->setFixedSize(40, 40);
+    iconLabel->setFixedSize(30, 30); // 图标大小
     QPixmap iconPixmap(iconPath);
     if (iconPixmap.isNull()) {
-        // 如果图标不存在，使用文本替代
-        iconLabel->setText(text);
-        iconLabel->setStyleSheet("font-size: 14px; font-weight: bold;");
+        // 如果图标不存在，使用占位符图标
+        iconLabel->setText("?");
+        iconLabel->setStyleSheet("font-size: 18px; font-weight: bold; color: #333;");
+        iconLabel->setAlignment(Qt::AlignCenter);
     } else {
         iconLabel->setPixmap(iconPixmap.scaled(iconLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        iconLabel->setAlignment(Qt::AlignCenter);
     }
-    buttonInnerLayout->addWidget(iconLabel, 0, Qt::AlignCenter);
+    iconContainerLayout->addWidget(iconLabel, 0, Qt::AlignCenter);
+    buttonInnerLayout->addWidget(iconContainer, 0, Qt::AlignCenter);
 
     // 按钮文本
-    QLabel *textLabel = new QLabel(text, this);
-    textLabel->setStyleSheet("font-size: 14px;");
-    buttonInnerLayout->addWidget(textLabel, 0, Qt::AlignCenter);
+    QLabel *textLabel = new QLabel(this);
+    applyTextLabelProperties(textLabel, text); // 使用统一的属性应用函数
+    buttonInnerLayout->addWidget(textLabel, 0, Qt::AlignCenter); // 调整权重，适合一行显示
 
     buttonLayout->addWidget(buttonFrame);
     layout->addLayout(buttonLayout);
@@ -198,7 +225,7 @@ void StartingStatusWidget::onLanguageChanged()
             if (cardButtonFrame && cardButtonFrame->layout()) {
                 QLabel *cardButtonText = qobject_cast<QLabel*>(cardButtonFrame->layout()->itemAt(1)->widget());
                 if (cardButtonText) {
-                    cardButtonText->setText(tr("刷卡"));
+                    applyTextLabelProperties(cardButtonText, tr("刷卡")); // 应用所有属性
                 }
             }
         }
@@ -210,7 +237,7 @@ void StartingStatusWidget::onLanguageChanged()
             if (posButtonFrame && posButtonFrame->layout()) {
                 QLabel *posButtonText = qobject_cast<QLabel*>(posButtonFrame->layout()->itemAt(1)->widget());
                 if (posButtonText) {
-                    posButtonText->setText(tr("POS刷卡"));
+                    applyTextLabelProperties(posButtonText, tr("POS刷卡")); // 应用所有属性
                 }
             }
         }
@@ -222,7 +249,7 @@ void StartingStatusWidget::onLanguageChanged()
             if (vinButtonFrame && vinButtonFrame->layout()) {
                 QLabel *vinButtonText = qobject_cast<QLabel*>(vinButtonFrame->layout()->itemAt(1)->widget());
                 if (vinButtonText) {
-                    vinButtonText->setText(tr("VIN识别"));
+                    applyTextLabelProperties(vinButtonText, tr("VIN识别")); // 应用所有属性
                 }
             }
         }

@@ -7,6 +7,9 @@
     <file>images/car_charged.svg</file>
     <file>images/maintenance.svg</file>
     <file>images/qrcode.jpg</file>
+    <file>images/card.svg</file>
+    <file>images/POS.svg</file>
+    <file>images/VIN.svg</file>
     <file>fonts/wqy-microhei.ttf</file>
   </qresource>
 </RCC>

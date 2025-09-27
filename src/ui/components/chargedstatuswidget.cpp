@@ -8,6 +8,8 @@
 #include <QHBoxLayout>
 #include <QMouseEvent>
 #include <QGridLayout>
+#include <QColor>
+#include <QLinearGradient>
 
 ChargedStatusWidget::ChargedStatusWidget(QWidget *parent) :
     BaseWidget(parent),
@@ -20,7 +22,8 @@ ChargedStatusWidget::ChargedStatusWidget(QWidget *parent) :
     m_startSocLabel(new QLabel(this)),
     m_endReasonLabel(new QLabel(this)),
     m_currentSoc(100),
-    m_returnButton(nullptr)
+    m_returnButton(nullptr),
+    m_continueButton(nullptr)
 {
     // 不使用ui->setupUi(this)，因为我们要手动创建布局
     m_mainLayout = new QVBoxLayout(this);
@@ -76,7 +79,7 @@ ChargedStatusWidget::ChargedStatusWidget(QWidget *parent) :
     createActionButtonsArea();
 
     // 设置默认充电完成信息
-    setChargedInfo(30.0, 60.0, tr("2023/05/15 14:30"), 60, 50, tr("自动充满终止"));
+    setChargedInfo(30.0, 60.0, tr("2023/05/15 14:30"), 60, 50, tr("自动充满终止"), 100);
 }
 
 ChargedStatusWidget::~ChargedStatusWidget()
@@ -91,7 +94,7 @@ void ChargedStatusWidget::updateGunStatus(const QString &status)
 }
 
 void ChargedStatusWidget::setChargedInfo(double chargedEnergy, double chargedAmount, const QString &startTime,
-                                       int chargingTime, int startSoc, const QString &endReason)
+                                       int chargingTime, int startSoc, const QString &endReason, int endSoc)
 {
     // 更新已充电量
     m_chargedEnergyLabel->setText(QString("%1 kWh").arg(chargedEnergy, 0, 'f', 1));
@@ -110,12 +113,14 @@ void ChargedStatusWidget::setChargedInfo(double chargedEnergy, double chargedAmo
 
     // 更新终止原因
     m_endReasonLabel->setText(endReason);
-    
-    // 从SOC标签获取当前SOC值
-    QString socText = m_socLabel->text();
-    socText.remove("%");
-    m_currentSoc = socText.toInt();
-    
+
+    // 使用传入的结束SOC值更新显示和按钮状态
+    m_socLabel->setText(QString("%1%").arg(endSoc));
+    m_currentSoc = endSoc;
+
+    // 根据SOC值更新颜色
+    updateColorBySOC(endSoc);
+
     // 更新按钮状态
     updateButtonState();
 }
@@ -136,7 +141,7 @@ QWidget* ChargedStatusWidget::createChargingProgressArea()
     m_socLabel->setAlignment(Qt::AlignCenter);
     layout->addWidget(m_socLabel);
 
-    // 电池图标（使用10个格子表示电量，全部为绿色表示满电）
+    // 电池图标（使用10个格子表示电量，根据SOC值显示不同颜色）
     QWidget *batteryWidget = new QWidget();
     QVBoxLayout *batteryLayout = new QVBoxLayout(batteryWidget);
     batteryLayout->setSpacing(5);
@@ -145,6 +150,7 @@ QWidget* ChargedStatusWidget::createChargingProgressArea()
         QLabel *cellLabel = new QLabel();
         cellLabel->setFixedHeight(20);
         cellLabel->setStyleSheet("background-color: #4caf50; border-radius: 3px;");
+        m_batteryCells.append(cellLabel);
         batteryLayout->addWidget(cellLabel);
     }
 
@@ -163,7 +169,7 @@ QWidget* ChargedStatusWidget::createChargingReportArea()
     // 充电报告标签
     QLabel *reportTitleLabel = new QLabel(tr("充电报告"));
     reportTitleLabel->setStyleSheet(
-        "background-color: #4caf50; color: white; font-weight: bold; padding: 10px 20px; border-top-left-radius: 5px; border-top-right-radius: 5px;"
+        "font-size: 20px; background-color: #4caf50; color: white; font-weight: bold; padding: 10px 20px; border-top-left-radius: 5px; border-top-right-radius: 5px;"
     );
     reportTitleLabel->setAlignment(Qt::AlignCenter);
     layout->addWidget(reportTitleLabel);
@@ -242,22 +248,17 @@ void ChargedStatusWidget::createActionButtonsArea()
     m_mainLayout->addLayout(buttonLayout);
 
     // 继续充电按钮
-    QPushButton *continueButton = new QPushButton(tr("继续充电"));
-    continueButton->setFixedSize(200, 60);
-    continueButton->setStyleSheet(
-        "QPushButton { background-color: #4caf50; color: white; font-size: 18px; font-weight: bold; border-radius: 10px; }"
-        "QPushButton:hover { background-color: #45a049; }"
-        "QPushButton:pressed { background-color: #3d8b40; }"
-    );
-    buttonLayout->addWidget(continueButton);
-    connect(continueButton, &QPushButton::clicked, this, &ChargedStatusWidget::onContinueChargingClicked);
+    m_continueButton = new QPushButton(tr("继续充电"));
+    m_continueButton->setFixedSize(200, 60);
+    buttonLayout->addWidget(m_continueButton);
+    connect(m_continueButton, &QPushButton::clicked, this, &ChargedStatusWidget::onContinueChargingClicked);
 
     // 返回待机按钮
     m_returnButton = new QPushButton(tr("返回待机"));
     m_returnButton->setFixedSize(200, 60);
     buttonLayout->addWidget(m_returnButton);
     connect(m_returnButton, &QPushButton::clicked, this, &ChargedStatusWidget::onReturnToStandbyClicked);
-    
+
     // 初始化按钮状态
     updateButtonState();
 }
@@ -281,24 +282,75 @@ void ChargedStatusWidget::mousePressEvent(QMouseEvent *event)
 
 void ChargedStatusWidget::updateButtonState()
 {
-    if (!m_returnButton) {
-        LOG_WARNING("m_returnButton is null in ChargedStatusWidget::updateButtonState");
+    if (!m_returnButton || !m_continueButton) {
+        LOG_WARNING("m_returnButton or m_continueButton is null in ChargedStatusWidget::updateButtonState");
         return;
     }
-    
-    // 如果SOC为100%，返回待机按钮变灰不可点击
+
+    // 返回待机按钮始终可点击
+    m_returnButton->setEnabled(true);
+    m_returnButton->setStyleSheet(
+        "QPushButton { background-color: #f44336; color: white; font-size: 18px; font-weight: bold; border-radius: 10px; }"
+        "QPushButton:hover { background-color: #d32f2f; }"
+        "QPushButton:pressed { background-color: #b71c1c; }"
+    );
+
+    // 根据SOC值控制继续充电按钮状态
     if (m_currentSoc == 100) {
-        m_returnButton->setEnabled(false);
-        m_returnButton->setStyleSheet(
+        // 当SOC为100%时，继续充电按钮变灰不可点击
+        m_continueButton->setEnabled(false);
+        m_continueButton->setStyleSheet(
             "QPushButton { background-color: #cccccc; color: #666666; font-size: 18px; font-weight: bold; border-radius: 10px; }"
         );
     } else {
-        // 否则保持原有样式和可点击状态
-        m_returnButton->setEnabled(true);
-        m_returnButton->setStyleSheet(
-            "QPushButton { background-color: #f44336; color: white; font-size: 18px; font-weight: bold; border-radius: 10px; }"
-            "QPushButton:hover { background-color: #d32f2f; }"
-            "QPushButton:pressed { background-color: #b71c1c; }"
+        // 当SOC小于100%时，继续充电按钮可点击
+        m_continueButton->setEnabled(true);
+        m_continueButton->setStyleSheet(
+            "QPushButton { background-color: #4caf50; color: white; font-size: 18px; font-weight: bold; border-radius: 10px; }"
+            "QPushButton:hover { background-color: #45a049; }"
+            "QPushButton:pressed { background-color: #3d8b40; }"
         );
     }
+}
+
+void ChargedStatusWidget::updateColorBySOC(int soc)
+{
+    // 确保SOC在0-100范围内
+    soc = qBound(0, soc, 100);
+
+    // 获取当前SOC对应的颜色
+    QString socColor = getColorBySOC(soc);
+
+    // 更新SOC标签颜色
+    m_socLabel->setStyleSheet(QString("font-size: 48px; font-weight: bold; color: %1;").arg(socColor));
+
+    // 更新所有电池格子颜色 - 所有格子使用相同的颜色
+    for (int i = 0; i < m_batteryCells.size(); i++) {
+        QLabel *cell = m_batteryCells.at(i);
+        if (cell) {
+            cell->setStyleSheet(QString("background-color: %1; border-radius: 3px;").arg(socColor));
+        }
+    }
+}
+
+QString ChargedStatusWidget::getColorBySOC(int soc)
+{
+    // 确保SOC在0-100范围内
+    soc = qBound(0, soc, 100);
+
+    // 从返回待机按钮的红色(#f44336)渐变到继续充电按钮的绿色(#4caf50)
+    // 红色: #f44336 = RGB(244, 67, 54)
+    // 绿色: #4caf50 = RGB(76, 175, 80)
+    int redStart = 244, greenStart = 67, blueStart = 54;
+    int redEnd = 76, greenEnd = 175, blueEnd = 80;
+
+    // 根据SOC值进行线性插值
+    double ratio = soc / 100.0;
+    int red = qRound(redStart + (redEnd - redStart) * ratio);
+    int green = qRound(greenStart + (greenEnd - greenStart) * ratio);
+    int blue = qRound(blueStart + (blueEnd - blueStart) * ratio);
+
+    return QString("#%1%2%3").arg(red, 2, 16, QLatin1Char('0'))
+                              .arg(green, 2, 16, QLatin1Char('0'))
+                              .arg(blue, 2, 16, QLatin1Char('0'));
 }

@@ -4,6 +4,7 @@
 #include "basewidget.h"
 #include <QLabel>
 #include <QPushButton>
+#include <QList>
 
 namespace Ui {
 class ChargedStatusWidget;
@@ -21,7 +22,7 @@ public:
 
     // 设置充电完成信息
     void setChargedInfo(double chargedEnergy, double chargedAmount, const QString &startTime,
-                       int chargingTime, int startSoc, const QString &endReason);
+                       int chargingTime, int startSoc, const QString &endReason, int endSoc);
 
 signals:
     // 返回待机状态请求
@@ -79,8 +80,20 @@ private:
     // 返回待机按钮
     QPushButton *m_returnButton;
     
+    // 继续充电按钮
+    QPushButton *m_continueButton;
+    
     // 根据SOC值更新按钮状态
     void updateButtonState();
+    
+    // 根据SOC值更新颜色
+    void updateColorBySOC(int soc);
+    
+    // 根据SOC值获取渐变颜色
+    QString getColorBySOC(int soc);
+    
+    // 电池格子标签列表
+    QList<QLabel*> m_batteryCells;
 };
 
 #endif // CHARGEDSTATUSWIDGET_H

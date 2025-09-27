@@ -239,7 +239,8 @@ void UIStateManager::updateUIData(const BusinessData &data)
                     "2023/05/15 14:30", // 模拟开始时间
                     data.chargingTime,
                     30, // 模拟起始SOC
-                    tr("自动充满终止")
+                    tr("自动充满终止"),
+                    static_cast<int>(data.soc) // 使用实际接收到的SOC值
                 );
 
                 // 更新充电枪状态

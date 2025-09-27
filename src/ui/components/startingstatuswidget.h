@@ -38,6 +38,9 @@ private:
 
     // 创建支付按钮
     void createPaymentButton(QHBoxLayout *layout, const QString &text, const QString &iconPath);
+    
+    // 应用按钮文本标签的所有必要属性
+    void applyTextLabelProperties(QLabel *textLabel, const QString &text);
 
 private slots:
     // 处理语言变更
