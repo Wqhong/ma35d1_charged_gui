@@ -5,9 +5,11 @@
 #include <QTimer>
 #include "../interface/businessinterface.h"
 #include "../../api/appstates.h"
+#include "../ui/mainwindow/mainwindow.h" // 包含Status枚举定义
 
 // 前向声明MainWindow类
 class MainWindow;
+class QStackedLayout;
 
 /**
  * @brief UI状态管理器
@@ -21,7 +23,7 @@ class UIStateManager : public QObject
     Q_OBJECT
 public:
     explicit UIStateManager(MainWindow *mainWindow, BusinessInterface *businessInterface, QObject *parent = nullptr);
-    ~UIStateManager();
+    ~UIStateManager() override;
 
     // 初始化UI状态管理器
     void initialize();
@@ -33,18 +35,12 @@ private slots:
     // 处理状态变化
     void onStateChanged(AppState state, const BusinessData &data);
 
-    // 处理业务数据更新
-    void onBusinessDataUpdated(const BusinessData &data);
-
 private:
     // 切换到指定状态的UI
     void switchToState(AppState state, const BusinessData &data);
 
-    // 更新UI显示的数据
+    // 更新UI数据
     void updateUIData(const BusinessData &data);
-
-    // 自动切换状态
-    void autoSwitchState();
 
     // 主窗口指针
     MainWindow *m_mainWindow;
@@ -52,8 +48,8 @@ private:
     // 业务接口指针
     BusinessInterface *m_businessInterface;
 
-    // 当前状态
-    AppState m_currentState;
+    // 每个充电枪的应用状态
+    AppState m_gunStates[2];
 
     // 自动状态切换定时器
     QTimer *m_autoSwitchTimer;

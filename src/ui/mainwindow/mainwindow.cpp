@@ -23,14 +23,20 @@ MainWindow::MainWindow(QWidget *parent)
     , m_gunAButton(nullptr)
     , m_gunBButton(nullptr)
     , m_mainContent(nullptr)
-    , m_standbyWidget(nullptr)
-    , m_startingWidget(nullptr)
-    , m_chargingWidget(nullptr)
-    , m_chargedWidget(nullptr)
-    , m_maintenanceWidget(nullptr)
     , m_timeTimer(nullptr)
     , m_chargeManager(nullptr)
+    , m_currentGunId(1)
 {
+    // 初始化充电枪UI组件
+    for (int i = 0; i < 2; i++) {
+        m_gunUIs[i].stackedLayout = nullptr;
+        m_gunUIs[i].standbyWidget = nullptr;
+        m_gunUIs[i].startingWidget = nullptr;
+        m_gunUIs[i].chargingWidget = nullptr;
+        m_gunUIs[i].chargedWidget = nullptr;
+        m_gunUIs[i].maintenanceWidget = nullptr;
+    }
+    
     // 设置窗口标题
     setWindowTitle(tr("Arm Charger GUI"));
 
@@ -92,6 +98,35 @@ void MainWindow::updateTime()
 {
     QDateTime currentTime = QDateTime::currentDateTime();
     m_timeLabel->setText(currentTime.toString("yyyy/MM/dd HH:mm:ss"));
+}
+
+// 更新充电枪按钮选中状态
+void MainWindow::updateGunButtonSelection(int selectedGunId)
+{
+    // 重置所有按钮样式
+    QString normalStyle = "border: 2px solid transparent;";
+    QString selectedStyle = "border: 3px solid #FFD700;";
+    
+    // 根据枪的实际状态获取基本样式
+    QString aGunStyle = m_gunAButton->styleSheet();
+    QString bGunStyle = m_gunBButton->styleSheet();
+    
+    // 移除之前可能存在的边框样式
+    aGunStyle = aGunStyle.replace(QRegExp("border: \\d+px solid [^;]+;"), "");
+    bGunStyle = bGunStyle.replace(QRegExp("border: \\d+px solid [^;]+;"), "");
+    
+    // 添加选中或普通边框
+    if (selectedGunId == 1) {
+        aGunStyle += selectedStyle;
+        bGunStyle += normalStyle;
+    } else {
+        aGunStyle += normalStyle;
+        bGunStyle += selectedStyle;
+    }
+    
+    // 应用样式
+    m_gunAButton->setStyleSheet(aGunStyle);
+    m_gunBButton->setStyleSheet(bGunStyle);
 }
 
 // 处理窗口关闭事件
@@ -171,27 +206,24 @@ void MainWindow::createGunSelection()
     layout->setSpacing(20);
 
     // 充电枪A按钮
-    m_gunAButton = new QPushButton();
+    m_gunAButton = new QPushButton(tr("A枪\n空闲"));
     m_gunAButton->setFixedSize(100, 100);
-    m_gunAButton->setStyleSheet(
-        "QPushButton { background-color: #4CAF50; border-radius: 10px; color: white; font-weight: bold; }"
-        "QPushButton:hover { background-color: #45a049; }"
-    );
-    m_gunAButton->setText(tr("A枪\n空闲"));
     layout->addWidget(m_gunAButton);
-
+    
     // 充电枪B按钮
-    m_gunBButton = new QPushButton();
+    m_gunBButton = new QPushButton(tr("B枪\n离线"));
     m_gunBButton->setFixedSize(100, 100);
-    m_gunBButton->setStyleSheet(
-        "QPushButton { background-color: #f44336; border-radius: 10px; color: white; font-weight: bold; }"
-        "QPushButton:hover { background-color: #d32f2f; }"
-    );
-    m_gunBButton->setText(tr("B枪\n离线"));
     layout->addWidget(m_gunBButton);
-
+    
+    // 连接按钮点击信号
+    connect(m_gunAButton, &QPushButton::clicked, this, [this]() { setCurrentGunId(1); });
+    connect(m_gunBButton, &QPushButton::clicked, this, [this]() { setCurrentGunId(2); });
+    
     // 占位符
     layout->addStretch();
+    
+    // 初始化时设置第一个充电枪为选中状态
+    updateGunButtonSelection(1);
 }
 
 void MainWindow::createMainContent()
@@ -200,87 +232,165 @@ void MainWindow::createMainContent()
     m_mainContent->setObjectName("m_mainContent");
     m_mainContent->setStyleSheet("background-color: #f8f8f8;");
 
-    QStackedLayout *layout = new QStackedLayout(m_mainContent);
+    QVBoxLayout *layout = new QVBoxLayout(m_mainContent);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
+    
+    // 为两个充电枪创建独立的UI组件
+    createGunUI(1); // 充电枪1
+    createGunUI(2); // 充电枪2
+    
+    // 默认显示充电枪1的待机界面
+    switchToState(1, Status::Standby);
+}
 
+void MainWindow::createGunUI(int gunId)
+{
+    int index = gunId - 1; // 0对应枪1，1对应枪2
+    if (index < 0 || index >= 2) {
+        LOG_ERROR("MainWindow: Invalid gun ID %d", gunId);
+        return;
+    }
+    
+    // 创建堆叠布局
+    m_gunUIs[index].stackedLayout = new QStackedLayout();
+    m_gunUIs[index].stackedLayout->setContentsMargins(0, 0, 0, 0);
+    m_gunUIs[index].stackedLayout->setSpacing(0);
+    
     // 创建各个状态窗口
-    m_standbyWidget = new StandbyStatusWidget(m_mainContent);
-    m_startingWidget = new StartingStatusWidget(m_mainContent);
-    m_chargingWidget = new ChargingStatusWidget(m_mainContent);
-    m_chargedWidget = new ChargedStatusWidget(m_mainContent);
-    m_maintenanceWidget = new MaintenanceWidget(m_mainContent);
-
+    m_gunUIs[index].standbyWidget = new StandbyStatusWidget(m_mainContent);
+    m_gunUIs[index].startingWidget = new StartingStatusWidget(m_mainContent);
+    m_gunUIs[index].chargingWidget = new ChargingStatusWidget(m_mainContent);
+    m_gunUIs[index].chargedWidget = new ChargedStatusWidget(m_mainContent);
+    m_gunUIs[index].maintenanceWidget = new MaintenanceWidget(m_mainContent);
+    
     // 添加到布局
-    layout->addWidget(m_standbyWidget);
-    layout->addWidget(m_startingWidget);
-    layout->addWidget(m_chargingWidget);
-    layout->addWidget(m_chargedWidget);
-    layout->addWidget(m_maintenanceWidget);
-
-    // 默认显示待机窗口
-    layout->setCurrentWidget(m_standbyWidget);
-}
-
-void MainWindow::initializeConnections()
-{
-    // 连接待机界面的扫码充电按钮信号到MainWindow的槽函数
-    if (m_standbyWidget) {
-        connect(m_standbyWidget, &StandbyStatusWidget::scanCodeChargingClicked,
-                this, &MainWindow::switchToScanCodeInterface);
-    }
-
-    // 连接充电完成界面的按钮信号
-    if (m_chargedWidget) {
-        // 继续充电按钮跳转到扫码界面
-        connect(m_chargedWidget, &ChargedStatusWidget::continueChargingRequested,
-                this, &MainWindow::switchToScanCodeInterface);
-
-        // 返回待机按钮跳转到待机界面
-        connect(m_chargedWidget, &ChargedStatusWidget::returnToStandbyRequested,
-                this, &MainWindow::switchToStandbyInterface);
+    m_gunUIs[index].stackedLayout->addWidget(m_gunUIs[index].standbyWidget);
+    m_gunUIs[index].stackedLayout->addWidget(m_gunUIs[index].startingWidget);
+    m_gunUIs[index].stackedLayout->addWidget(m_gunUIs[index].chargingWidget);
+    m_gunUIs[index].stackedLayout->addWidget(m_gunUIs[index].chargedWidget);
+    m_gunUIs[index].stackedLayout->addWidget(m_gunUIs[index].maintenanceWidget);
+    
+    // 将堆叠布局添加到主内容区域的布局
+    if (QVBoxLayout *mainLayout = qobject_cast<QVBoxLayout*>(m_mainContent->layout())) {
+        QWidget *stackWidget = new QWidget(m_mainContent);
+        stackWidget->setLayout(m_gunUIs[index].stackedLayout);
+        stackWidget->setObjectName(QString("gun%1Stack").arg(gunId));
+        stackWidget->setVisible(gunId == 1); // 默认只显示枪1的界面
+        mainLayout->addWidget(stackWidget);
     }
 }
 
-void MainWindow::switchToScanCodeInterface()
+StandbyStatusWidget* MainWindow::getStandbyWidget(int gunId) const
 {
-    // 找到主内容区域的堆叠布局
-    QWidget *mainContent = findChild<QWidget*>("m_mainContent");
-    if (mainContent) {
-        QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
-        if (stackedLayout) {
-            // 切换到启动界面（扫码充电界面）
-            // 索引1对应启动界面，根据UIStateManager中的状态映射关系
-            stackedLayout->setCurrentIndex(1);
+    int index = gunId - 1;
+    if (index < 0 || index >= 2) {
+        LOG_ERROR("MainWindow: Invalid gun ID %d in getStandbyWidget", gunId);
+        return nullptr;
+    }
+    return m_gunUIs[index].standbyWidget;
+}
 
-            // 强制刷新界面
-            mainContent->update();
-            mainContent->repaint();
+StartingStatusWidget* MainWindow::getStartingWidget(int gunId) const
+{
+    int index = gunId - 1;
+    if (index < 0 || index >= 2) {
+        LOG_ERROR("MainWindow: Invalid gun ID %d in getStartingWidget", gunId);
+        return nullptr;
+    }
+    return m_gunUIs[index].startingWidget;
+}
+
+ChargingStatusWidget* MainWindow::getChargingWidget(int gunId) const
+{
+    int index = gunId - 1;
+    if (index < 0 || index >= 2) {
+        LOG_ERROR("MainWindow: Invalid gun ID %d in getChargingWidget", gunId);
+        return nullptr;
+    }
+    return m_gunUIs[index].chargingWidget;
+}
+
+ChargedStatusWidget* MainWindow::getChargedWidget(int gunId) const
+{
+    int index = gunId - 1;
+    if (index < 0 || index >= 2) {
+        LOG_ERROR("MainWindow: Invalid gun ID %d in getChargedWidget", gunId);
+        return nullptr;
+    }
+    return m_gunUIs[index].chargedWidget;
+}
+
+MaintenanceWidget* MainWindow::getMaintenanceWidget(int gunId) const
+{
+    int index = gunId - 1;
+    if (index < 0 || index >= 2) {
+        LOG_ERROR("MainWindow: Invalid gun ID %d in getMaintenanceWidget", gunId);
+        return nullptr;
+    }
+    return m_gunUIs[index].maintenanceWidget;
+}
+
+StandbyStatusWidget* MainWindow::getCurrentStandbyWidget() const
+{
+    return getStandbyWidget(m_currentGunId);
+}
+
+StartingStatusWidget* MainWindow::getCurrentStartingWidget() const
+{
+    return getStartingWidget(m_currentGunId);
+}
+
+ChargingStatusWidget* MainWindow::getCurrentChargingWidget() const
+{
+    return getChargingWidget(m_currentGunId);
+}
+
+ChargedStatusWidget* MainWindow::getCurrentChargedWidget() const
+{
+    return getChargedWidget(m_currentGunId);
+}
+
+MaintenanceWidget* MainWindow::getCurrentMaintenanceWidget() const
+{
+    return getMaintenanceWidget(m_currentGunId);
+}
+
+void MainWindow::setCurrentGunId(int gunId)
+{
+    if (gunId < 1 || gunId > 2) {
+        LOG_ERROR("MainWindow: Invalid gun ID %d in setCurrentGunId", gunId);
+        return;
+    }
+    
+    m_currentGunId = gunId;
+    
+    // 更新按钮选中状态
+    updateGunButtonSelection(gunId);
+    
+    // 显示当前充电枪的界面，隐藏其他充电枪的界面
+    for (int i = 0; i < 2; i++) {
+        if (QWidget *stackWidget = m_mainContent->findChild<QWidget*>(QString("gun%1Stack").arg(i + 1))) {
+            stackWidget->setVisible(i + 1 == gunId);
         }
     }
+    
+    LOG_DEBUG("MainWindow: Switched to gun %d", m_currentGunId);
 }
 
-void MainWindow::switchToStandbyInterface()
+void MainWindow::updateGunStatus(int gunId, ChargerDataTypes::GunState state)
 {
-    // 找到主内容区域的堆叠布局
-    QWidget *mainContent = findChild<QWidget*>("m_mainContent");
-    if (mainContent) {
-        QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
-        if (stackedLayout) {
-            // 切换到待机界面
-            // 索引0对应待机界面，根据UIStateManager中的状态映射关系
-            stackedLayout->setCurrentIndex(0);
-
-            // 强制刷新界面
-            mainContent->update();
-            mainContent->repaint();
-        }
+    QPushButton *button = nullptr;
+    QString gunName = (gunId == 1) ? "A枪" : "B枪";
+    
+    if (gunId == 1) {
+        button = m_gunAButton;
+    } else if (gunId == 2) {
+        button = m_gunBButton;
     }
-}
-
-void MainWindow::updateGunAStatus(ChargerDataTypes::GunState state)
-{
-    if (!m_gunAButton) {
+    
+    if (!button) {
+        LOG_ERROR("MainWindow: Invalid gun ID %d", gunId);
         return;
     }
 
@@ -289,92 +399,152 @@ void MainWindow::updateGunAStatus(ChargerDataTypes::GunState state)
 
     // 根据状态设置文本描述和背景颜色
     switch (state) {
-    case ChargerDataTypes::GunState::DISCONNECTED:
-        statusText = tr("A枪\n未连接");
-        backgroundColor = "#4CAF50"; // 深绿色
-        break;
-    case ChargerDataTypes::GunState::CONNECTED:
-        statusText = tr("A枪\n已连接");
-        backgroundColor = "#4CAF50"; // 深绿色
-        break;
-    case ChargerDataTypes::GunState::CHARGING:
-        statusText = tr("A枪\n充电中");
-        backgroundColor = "#FF9800"; // 橙黄色
-        break;
-    case ChargerDataTypes::GunState::CHARGED:
-        statusText = tr("A枪\n充电完成");
-        backgroundColor = "#FF9800"; // 橙黄色
-        break;
-    case ChargerDataTypes::GunState::UNRETURNED:
-        statusText = tr("A枪\n未归位");
-        backgroundColor = "#f44336"; // 红色，与B枪离线状态一致
-        break;
-    default:
-        statusText = tr("A枪\n未知状态");
-        backgroundColor = "#9E9E9E"; // 灰色
-        break;
-    }
-
-    // 设置按钮文本和样式
-    m_gunAButton->setText(statusText);
-    m_gunAButton->setStyleSheet(
-        QString("QPushButton { background-color: %1; border-radius: 10px; color: white; font-weight: bold; }").arg(backgroundColor) +
-        QString("QPushButton:hover { background-color: %1; }").arg(backgroundColor)
-    );
-
-    // 强制刷新按钮
-    m_gunAButton->update();
-    m_gunAButton->repaint();
-}
-
-// 更新充电枪B状态
-void MainWindow::updateGunBStatus(ChargerDataTypes::GunState state)
-{
-    LOG_DEBUG("MainWindow: Updating Gun B status to %d", static_cast<int>(state));
-
-    QString statusText;
-    QString backgroundColor;
-
-    // 根据用户需求，当状态为离线时，显示为灰色
-    switch (state) {
     case ChargerDataTypes::GunState::OFFLINE:
-        statusText = tr("B枪\n离线");
+        statusText = tr("%1\n离线").arg(gunName);
         backgroundColor = "#9E9E9E"; // 灰色
         break;
     case ChargerDataTypes::GunState::DISCONNECTED:
-        statusText = tr("B枪\n未连接");
+        statusText = tr("%1\n未连接").arg(gunName);
         backgroundColor = "#4CAF50"; // 深绿色
         break;
     case ChargerDataTypes::GunState::CONNECTED:
-        statusText = tr("B枪\n已连接");
+        statusText = tr("%1\n已连接").arg(gunName);
         backgroundColor = "#4CAF50"; // 深绿色
         break;
     case ChargerDataTypes::GunState::CHARGING:
-        statusText = tr("B枪\n充电中");
+        statusText = tr("%1\n充电中").arg(gunName);
         backgroundColor = "#FF9800"; // 橙黄色
         break;
     case ChargerDataTypes::GunState::CHARGED:
-        statusText = tr("B枪\n充电完成");
+        statusText = tr("%1\n充电完成").arg(gunName);
         backgroundColor = "#FF9800"; // 橙黄色
         break;
     case ChargerDataTypes::GunState::UNRETURNED:
-        statusText = tr("B枪\n未归位");
+        statusText = tr("%1\n未归位").arg(gunName);
         backgroundColor = "#f44336"; // 红色
         break;
     default:
-        statusText = tr("B枪\n未知状态");
+        statusText = tr("%1\n未知状态").arg(gunName);
         backgroundColor = "#9E9E9E"; // 灰色
         break;
     }
 
-    // 设置按钮文本和样式
-    m_gunBButton->setText(statusText);
-    m_gunBButton->setStyleSheet(
-        QString("QPushButton { background-color: %1; border-radius: 10px; color: white; font-weight: bold; }").arg(backgroundColor) +
+    // 获取当前按钮的边框样式
+    QString borderStyle = "";
+    if (gunId == m_currentGunId) {
+        borderStyle = "border: 3px solid #FFD700;";
+    } else {
+        borderStyle = "border: 2px solid transparent;";
+    }
+    
+    // 设置按钮文本和样式（保留选中状态的边框）
+    button->setText(statusText);
+    button->setStyleSheet(
+        QString("QPushButton { background-color: %1; border-radius: 10px; color: white; font-weight: bold; %2 }").arg(backgroundColor, borderStyle) +
         QString("QPushButton:hover { background-color: %1; }").arg(backgroundColor)
     );
 
     // 强制刷新按钮
-    m_gunBButton->update();
-    m_gunBButton->repaint();
+    button->update();
+    button->repaint();
+}
+
+void MainWindow::initializeConnections()
+{
+    // 为两个充电枪都连接信号
+    for (int gunId = 1; gunId <= 2; gunId++) {
+        // 连接待机界面的扫码充电按钮信号到MainWindow的槽函数
+        if (StandbyStatusWidget *standbyWidget = getStandbyWidget(gunId)) {
+            connect(standbyWidget, &StandbyStatusWidget::scanCodeChargingClicked,
+                    [this, gunId]() {
+                        // 确保当前选中的是该充电枪
+                        if (m_currentGunId != gunId) {
+                            setCurrentGunId(gunId);
+                        }
+                        switchToScanCodeInterface();
+                    });
+        }
+
+        // 连接充电完成界面的按钮信号
+        if (ChargedStatusWidget *chargedWidget = getChargedWidget(gunId)) {
+            // 继续充电按钮跳转到扫码界面
+            connect(chargedWidget, &ChargedStatusWidget::continueChargingRequested,
+                    [this, gunId]() {
+                        // 确保当前选中的是该充电枪
+                        if (m_currentGunId != gunId) {
+                            setCurrentGunId(gunId);
+                        }
+                        switchToScanCodeInterface();
+                    });
+
+            // 返回待机按钮跳转到待机界面
+            connect(chargedWidget, &ChargedStatusWidget::returnToStandbyRequested,
+                    [this, gunId]() {
+                        // 确保当前选中的是该充电枪
+                        if (m_currentGunId != gunId) {
+                            setCurrentGunId(gunId);
+                        }
+                        switchToStandbyInterface();
+                    });
+        }
+    }
+}
+
+void MainWindow::switchToState(int gunId, Status status)
+{
+    int index = gunId - 1;
+    if (index < 0 || index >= 2) {
+        LOG_ERROR("MainWindow: Invalid gun ID %d in switchToState", gunId);
+        return;
+    }
+    
+    if (!m_gunUIs[index].stackedLayout) {
+        LOG_ERROR("MainWindow: Stacked layout for gun %d is not initialized", gunId);
+        return;
+    }
+    
+    // 根据状态切换到对应的界面
+    int layoutIndex = -1;
+    switch (status) {
+    case Status::Standby:
+        layoutIndex = 0;
+        break;
+    case Status::Starting:
+        layoutIndex = 1;
+        break;
+    case Status::Charging:
+        layoutIndex = 2;
+        break;
+    case Status::Charged:
+        layoutIndex = 3;
+        break;
+    case Status::Maintenance:
+        layoutIndex = 4;
+        break;
+    default:
+        LOG_WARNING("MainWindow: Unknown status %d", static_cast<int>(status));
+        return;
+    }
+    
+    if (layoutIndex >= 0 && layoutIndex < m_gunUIs[index].stackedLayout->count()) {
+        m_gunUIs[index].stackedLayout->setCurrentIndex(layoutIndex);
+        
+        // 强制刷新界面
+        if (QWidget *stackWidget = m_mainContent->findChild<QWidget*>(QString("gun%1Stack").arg(gunId))) {
+            stackWidget->update();
+            stackWidget->repaint();
+        }
+    }
+}
+
+void MainWindow::switchToScanCodeInterface()
+{
+    // 切换到当前选中充电枪的启动界面
+    switchToState(m_currentGunId, Status::Starting);
+}
+
+void MainWindow::switchToStandbyInterface()
+{
+    // 切换到当前选中充电枪的待机界面
+    switchToState(m_currentGunId, Status::Standby);
 }

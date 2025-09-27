@@ -11,6 +11,7 @@
 #include <QTimer>
 #include <QDateTime>
 #include <QEvent>
+#include <QTabWidget>
 
 #include "../components/standbystatuswidget.h"
 #include "../components/startingstatuswidget.h"
@@ -58,6 +59,9 @@ private:
 
     // 创建主内容区域
     void createMainContent();
+    
+    // 为指定充电枪创建状态界面
+    void createGunUI(int gunId);
 
     // 顶部状态栏组件
     QWidget *m_topBar;
@@ -75,11 +79,20 @@ private:
 
     // 主内容区域组件
     QWidget *m_mainContent;
-    StandbyStatusWidget *m_standbyWidget;
-    StartingStatusWidget *m_startingWidget;
-    ChargingStatusWidget *m_chargingWidget;
-    ChargedStatusWidget *m_chargedWidget;
-    MaintenanceWidget *m_maintenanceWidget;
+    
+    // 充电枪状态界面映射 - 为每个充电枪创建独立的UI组件
+    struct GunUIComponents {
+        QStackedLayout *stackedLayout; // 每个充电枪的独立stack
+        StandbyStatusWidget *standbyWidget;
+        StartingStatusWidget *startingWidget;
+        ChargingStatusWidget *chargingWidget;
+        ChargedStatusWidget *chargedWidget;
+        MaintenanceWidget *maintenanceWidget;
+    };
+    
+    // 存储两个充电枪的UI组件
+    GunUIComponents m_gunUIs[2]; // 索引0对应枪1，索引1对应枪2
+    int m_currentGunId; // 当前选中的充电枪ID
 
     // 定时器用于更新时间
     QTimer *m_timeTimer;
@@ -92,21 +105,39 @@ public:
     void setChargeManager(ChargerBusiness *chargeManager) {
         m_chargeManager = chargeManager;
     }
-    StandbyStatusWidget* getStandbyWidget() const { return m_standbyWidget; }
-    StartingStatusWidget* getStartingWidget() const { return m_startingWidget; }
-    ChargingStatusWidget* getChargingWidget() const { return m_chargingWidget; }
-    ChargedStatusWidget* getChargedWidget() const { return m_chargedWidget; }
-    MaintenanceWidget* getMaintenanceWidget() const { return m_maintenanceWidget; }
+    
+    // 根据充电枪ID获取对应状态的界面组件
+    StandbyStatusWidget* getStandbyWidget(int gunId) const;
+    StartingStatusWidget* getStartingWidget(int gunId) const;
+    ChargingStatusWidget* getChargingWidget(int gunId) const;
+    ChargedStatusWidget* getChargedWidget(int gunId) const;
+    MaintenanceWidget* getMaintenanceWidget(int gunId) const;
+    
+    // 获取当前选中充电枪的状态界面组件
+    StandbyStatusWidget* getCurrentStandbyWidget() const;
+    StartingStatusWidget* getCurrentStartingWidget() const;
+    ChargingStatusWidget* getCurrentChargingWidget() const;
+    ChargedStatusWidget* getCurrentChargedWidget() const;
+    MaintenanceWidget* getCurrentMaintenanceWidget() const;
+    
+    // 获取当前选中的充电枪ID
+    int getCurrentGunId() const { return m_currentGunId; }
+    
+    // 设置当前选中的充电枪ID
+    void setCurrentGunId(int gunId);
 
-    // 更新充电枪A状态
-    void updateGunAStatus(ChargerDataTypes::GunState state);
-
-    // 更新充电枪B状态
-    void updateGunBStatus(ChargerDataTypes::GunState state);
+    // 更新充电枪状态
+    void updateGunStatus(int gunId, ChargerDataTypes::GunState state);
 
     // 初始化界面组件之间的连接
     void initializeConnections();
+    
+    // 更新充电枪按钮选中状态
+    void updateGunButtonSelection(int selectedGunId);
 
+    // 切换到指定充电枪的指定状态界面
+    void switchToState(int gunId, Status status);
+    
     // 切换到扫码充电界面
     void switchToScanCodeInterface();
 
