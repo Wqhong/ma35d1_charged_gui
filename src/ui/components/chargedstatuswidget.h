@@ -72,6 +72,15 @@ private:
 
     // 终止原因标签
     QLabel *m_endReasonLabel;
+    
+    // 当前SOC值
+    int m_currentSoc;
+    
+    // 返回待机按钮
+    QPushButton *m_returnButton;
+    
+    // 根据SOC值更新按钮状态
+    void updateButtonState();
 };
 
 #endif // CHARGEDSTATUSWIDGET_H

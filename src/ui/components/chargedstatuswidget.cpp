@@ -18,7 +18,9 @@ ChargedStatusWidget::ChargedStatusWidget(QWidget *parent) :
     m_startTimeLabel(new QLabel(this)),
     m_chargingTimeLabel(new QLabel(this)),
     m_startSocLabel(new QLabel(this)),
-    m_endReasonLabel(new QLabel(this))
+    m_endReasonLabel(new QLabel(this)),
+    m_currentSoc(100),
+    m_returnButton(nullptr)
 {
     // 不使用ui->setupUi(this)，因为我们要手动创建布局
     m_mainLayout = new QVBoxLayout(this);
@@ -108,6 +110,14 @@ void ChargedStatusWidget::setChargedInfo(double chargedEnergy, double chargedAmo
 
     // 更新终止原因
     m_endReasonLabel->setText(endReason);
+    
+    // 从SOC标签获取当前SOC值
+    QString socText = m_socLabel->text();
+    socText.remove("%");
+    m_currentSoc = socText.toInt();
+    
+    // 更新按钮状态
+    updateButtonState();
 }
 
 QWidget* ChargedStatusWidget::createChargingProgressArea()
@@ -243,15 +253,13 @@ void ChargedStatusWidget::createActionButtonsArea()
     connect(continueButton, &QPushButton::clicked, this, &ChargedStatusWidget::onContinueChargingClicked);
 
     // 返回待机按钮
-    QPushButton *standbyButton = new QPushButton(tr("返回待机"));
-    standbyButton->setFixedSize(200, 60);
-    standbyButton->setStyleSheet(
-        "QPushButton { background-color: #f44336; color: white; font-size: 18px; font-weight: bold; border-radius: 10px; }"
-        "QPushButton:hover { background-color: #d32f2f; }"
-        "QPushButton:pressed { background-color: #b71c1c; }"
-    );
-    buttonLayout->addWidget(standbyButton);
-    connect(standbyButton, &QPushButton::clicked, this, &ChargedStatusWidget::onReturnToStandbyClicked);
+    m_returnButton = new QPushButton(tr("返回待机"));
+    m_returnButton->setFixedSize(200, 60);
+    buttonLayout->addWidget(m_returnButton);
+    connect(m_returnButton, &QPushButton::clicked, this, &ChargedStatusWidget::onReturnToStandbyClicked);
+    
+    // 初始化按钮状态
+    updateButtonState();
 }
 
 void ChargedStatusWidget::onContinueChargingClicked()
@@ -269,4 +277,28 @@ void ChargedStatusWidget::mousePressEvent(QMouseEvent *event)
     // 注释掉鼠标点击返回待机状态的功能，避免重复跳转
     // emit returnToStandbyRequested();
     QWidget::mousePressEvent(event);
+}
+
+void ChargedStatusWidget::updateButtonState()
+{
+    if (!m_returnButton) {
+        LOG_WARNING("m_returnButton is null in ChargedStatusWidget::updateButtonState");
+        return;
+    }
+    
+    // 如果SOC为100%，返回待机按钮变灰不可点击
+    if (m_currentSoc == 100) {
+        m_returnButton->setEnabled(false);
+        m_returnButton->setStyleSheet(
+            "QPushButton { background-color: #cccccc; color: #666666; font-size: 18px; font-weight: bold; border-radius: 10px; }"
+        );
+    } else {
+        // 否则保持原有样式和可点击状态
+        m_returnButton->setEnabled(true);
+        m_returnButton->setStyleSheet(
+            "QPushButton { background-color: #f44336; color: white; font-size: 18px; font-weight: bold; border-radius: 10px; }"
+            "QPushButton:hover { background-color: #d32f2f; }"
+            "QPushButton:pressed { background-color: #b71c1c; }"
+        );
+    }
 }
