@@ -71,6 +71,9 @@ MainWindow::MainWindow(QWidget *parent)
     updateTime(); // 立即更新一次
 
     // 充电管理器将由ApplicationController设置
+    
+    // 初始化界面组件之间的连接
+    initializeConnections();
 }
 
 MainWindow::~MainWindow()
@@ -217,4 +220,31 @@ void MainWindow::createMainContent()
 
     // 默认显示待机窗口
     layout->setCurrentWidget(m_standbyWidget);
+}
+
+void MainWindow::initializeConnections()
+{
+    // 连接待机界面的扫码充电按钮信号到MainWindow的槽函数
+    if (m_standbyWidget) {
+        connect(m_standbyWidget, &StandbyStatusWidget::scanCodeChargingClicked, 
+                this, &MainWindow::switchToScanCodeInterface);
+    }
+}
+
+void MainWindow::switchToScanCodeInterface()
+{
+    // 找到主内容区域的堆叠布局
+    QWidget *mainContent = findChild<QWidget*>("m_mainContent");
+    if (mainContent) {
+        QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
+        if (stackedLayout) {
+            // 切换到启动界面（扫码充电界面）
+            // 索引1对应启动界面，根据UIStateManager中的状态映射关系
+            stackedLayout->setCurrentIndex(1);
+            
+            // 强制刷新界面
+            mainContent->update();
+            mainContent->repaint();
+        }
+    }
 }

@@ -5,6 +5,7 @@
 #include <QLabel>
 #include <QPixmap>
 #include <QIcon>
+#include <QPushButton>
 
 // 资源文件中应该包含这些图标
 const QString GUN_UNUSED_ICON = ":/images/gun_unused.svg";
@@ -14,7 +15,8 @@ StandbyStatusWidget::StandbyStatusWidget(QWidget *parent)
     : BaseWidget(parent),
       ui(new Ui::StandbyStatusWidget),
       m_gunIconLabel(nullptr),
-      m_statusMessageLabel(nullptr)
+      m_statusMessageLabel(nullptr),
+      m_scanCodeButton(nullptr)
 {
     // 不使用ui->setupUi(this)，因为我们要手动创建布局
     initUI();
@@ -58,9 +60,30 @@ void StandbyStatusWidget::initUI()
     m_statusMessageLabel->setStyleSheet("font-size: 18px;");
     messageLayout->addWidget(m_statusMessageLabel, 0, Qt::AlignCenter);
     mainLayout->addLayout(messageLayout);
+    
+    // 创建扫码充电按钮区域
+    QHBoxLayout *buttonLayout = new QHBoxLayout();
+    m_scanCodeButton = new QPushButton(tr("扫码充电"), this);
+    m_scanCodeButton->setFixedSize(200, 60);
+    m_scanCodeButton->setStyleSheet(
+        "QPushButton { background-color: #4CAF50; color: white; font-size: 18px; font-weight: bold; border-radius: 10px; }"
+        "QPushButton:hover { background-color: #45a049; }"
+        "QPushButton:pressed { background-color: #3d8b40; }"
+    );
+    buttonLayout->addWidget(m_scanCodeButton, 0, Qt::AlignCenter);
+    mainLayout->addLayout(buttonLayout);
+
+    // 连接按钮点击信号
+    connect(m_scanCodeButton, &QPushButton::clicked, this, &StandbyStatusWidget::onScanCodeButtonClicked);
 
     // 添加伸缩项，使内容居中
     mainLayout->addStretch();
+}
+
+void StandbyStatusWidget::onScanCodeButtonClicked()
+{
+    // 发射扫码充电按钮点击信号
+    emit scanCodeChargingClicked();
 }
 
 void StandbyStatusWidget::updateGunStatus(bool isConnected)

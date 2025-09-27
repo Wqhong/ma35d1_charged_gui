@@ -96,6 +96,12 @@ public:
     ChargingStatusWidget* getChargingWidget() const { return m_chargingWidget; }
     ChargedStatusWidget* getChargedWidget() const { return m_chargedWidget; }
     MaintenanceWidget* getMaintenanceWidget() const { return m_maintenanceWidget; }
+    
+    // 初始化界面组件之间的连接
+    void initializeConnections();
+    
+    // 切换到扫码充电界面
+    void switchToScanCodeInterface();
 };
 
 #endif // MAINWINDOW_H
