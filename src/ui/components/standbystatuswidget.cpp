@@ -50,9 +50,9 @@ void StandbyStatusWidget::initUI()
     // 创建充电枪图标区域
     QHBoxLayout *gunLayout = new QHBoxLayout();
     m_gunIconLabel = new QLabel(this);
-    m_gunIconLabel->setFixedSize(120, 120);
+    m_gunIconLabel->setFixedSize(200, 200);  // 增加图标大小
     gunLayout->addWidget(m_gunIconLabel, 0, Qt::AlignCenter);
-    mainLayout->addLayout(gunLayout);
+    mainLayout->addLayout(gunLayout, 2);     // 增加权重使图标更加居中
 
     // 创建状态消息区域
     QHBoxLayout *messageLayout = new QHBoxLayout();
