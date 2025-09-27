@@ -297,25 +297,5 @@ void UIStateManager::updateUIData(const BusinessData &data)
         break;
     }
 
-    // 更新充电枪状态指示
-    {
-        LOG_DEBUG("UIStateManager: Updating charger gun status indicators");
-        // 确保m_mainWindow不为空
-        if (m_mainWindow) {
-            // 根据充电枪ID更新对应的充电枪状态
-            // 不再同步更新另一把枪的状态，确保每把枪独立管理自己的状态
-            if (data.gunId == 1) {
-                // 更新充电枪A状态
-                LOG_DEBUG("UIStateManager: Updating Gun A status to %d", static_cast<int>(data.gunState));
-                m_mainWindow->updateGunAStatus(data.gunState);
-            } else if (data.gunId == 2) {
-                // 更新充电枪B状态
-                LOG_DEBUG("UIStateManager: Updating Gun B status to %d", static_cast<int>(data.gunState));
-                m_mainWindow->updateGunBStatus(data.gunState);
-            }
-        }
-        LOG_DEBUG("UIStateManager: Charger gun status indicators updated");
-    }
-
     LOG_DEBUG("UIStateManager: UI data update completed");
 }
