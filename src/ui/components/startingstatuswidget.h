@@ -31,6 +31,7 @@ private:
     QLabel *m_progressLabel;
     QLabel *m_statusMessageLabel;
     QLabel *m_qrCodeLabel; // 二维码标签
+    QLabel *m_gunStatusIconLabel; // 充电枪状态图标标签
 
     // 创建UI元素
     void initUI();

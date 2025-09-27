@@ -13,12 +13,15 @@ const QString SCAN_CODE_PLACEHOLDER = ":/images/qrcode.jpg"; // 二维码图片
 const QString CARD_ICON = ":/images/card_icon.png"; // 刷卡图标
 const QString POS_ICON = ":/images/pos_icon.png"; // POS机图标
 const QString VIN_ICON = ":/images/vin_icon.png"; // VIN识别图标
+const QString GUN_UNUSED_ICON = ":/images/gun_unused.svg"; // 充电枪未连接图标
+const QString GUN_CONNECTED_ICON = ":/images/gun_connected.svg"; // 充电枪已连接图标
 
 StartingStatusWidget::StartingStatusWidget(QWidget *parent)
     : BaseWidget(parent),
       ui(new Ui::StartingStatusWidget),
       m_qrCodeLabel(nullptr),
-      m_progressLabel(nullptr)
+      m_progressLabel(nullptr),
+      m_gunStatusIconLabel(nullptr)
 {
     // 不使用ui->setupUi(this)，因为我们要手动创建布局
     initUI();
@@ -234,23 +237,62 @@ void StartingStatusWidget::updateProgress(int progress)
         return;
     }
 
-    // 如果没有进度标签，先创建它
-    if (!m_progressLabel) {
+    // 如果没有进度标签和图标标签，先创建它们
+    if (!m_progressLabel || !m_gunStatusIconLabel) {
         QLayoutItem *titleItem = layout()->itemAt(0);
         if (titleItem && titleItem->layout()) {
             QHBoxLayout *titleLayout = static_cast<QHBoxLayout*>(titleItem->layout());
-            m_progressLabel = new QLabel(this);
-            m_progressLabel->setStyleSheet("font-size: 16px; color: #666;");
-            titleLayout->addWidget(m_progressLabel, 0, Qt::AlignRight);
+            
+            // 创建水平布局来包含图标和文本
+            QHBoxLayout *gunStatusLayout = new QHBoxLayout();
+            gunStatusLayout->setSpacing(5);
+            
+            // 创建图标标签
+            if (!m_gunStatusIconLabel) {
+                m_gunStatusIconLabel = new QLabel(this);
+                m_gunStatusIconLabel->setStyleSheet("font-size: 16px;");
+                gunStatusLayout->addWidget(m_gunStatusIconLabel);
+            }
+            
+            // 创建文本标签
+            if (!m_progressLabel) {
+                m_progressLabel = new QLabel(this);
+                m_progressLabel->setStyleSheet("font-size: 16px; color: #666;");
+                gunStatusLayout->addWidget(m_progressLabel);
+            }
+            
+            // 将布局添加到标题布局中
+            titleLayout->addLayout(gunStatusLayout);
+            titleLayout->setAlignment(gunStatusLayout, Qt::AlignRight);
         } else {
             LOG_WARNING("StartingStatusWidget::updateProgress: Title layout not found");
             return;
         }
     }
 
-    // 更新进度文本
+    // 根据进度值判断充电枪状态（progress > 0 视为已连接，否则为未连接）
+    bool isConnected = (progress > 0);
+    
+    // 更新文本
     if (m_progressLabel) {
-        m_progressLabel->setText(tr("启动进度: %1%").arg(progress));
+        m_progressLabel->setText(tr("充电枪已连接"));
+    }
+    
+    // 更新图标
+    if (m_gunStatusIconLabel) {
+        QString iconPath = isConnected ? GUN_CONNECTED_ICON : GUN_UNUSED_ICON;
+        QPixmap iconPixmap(iconPath);
+        
+        if (!iconPixmap.isNull()) {
+            // 设置图标高度与文字大小基本一致（约16px）
+            QSize iconSize = QSize(16, 16);
+            m_gunStatusIconLabel->setPixmap(iconPixmap.scaled(iconSize, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+            m_gunStatusIconLabel->setText(""); // 清空文本
+        } else {
+            // 如果图标加载失败，使用文本替代
+            m_gunStatusIconLabel->setText(isConnected ? "⚡" : "🔌");
+            LOG_WARNING("Failed to load gun status icon");
+        }
     }
 }
 
