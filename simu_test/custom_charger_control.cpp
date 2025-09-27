@@ -197,7 +197,7 @@ protected:
         status.current = 15.8f;
         status.voltage = 388.0f;
 
-        for (float level = 21.0f; level <= 100.0f && m_isRunning; level += 5.0f) {
+        for (float level = 20.0f; level <= 100.0f && m_isRunning; level += 5.0f) {
             status.batteryLevel = level;
             status.chargingTime += 10;
             sendStatus(status);

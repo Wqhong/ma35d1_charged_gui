@@ -72,7 +72,7 @@ void ChargerControlBase::run() {
     }
 
     m_isRunning = true;
-    
+
     // 外层循环：控制整体运行状态
     while (m_isRunning) {
         // 接受连接
@@ -84,17 +84,17 @@ void ChargerControlBase::run() {
                 std::cout << "Server is shutting down, stopping accept loop" << std::endl;
                 break;
             }
-            
+
             // 记录错误但继续尝试
             std::cerr << "Failed to accept connection: " << strerror(errno) << std::endl;
-            
+
             // 短暂休眠后重试
             std::this_thread::sleep_for(std::chrono::seconds(1));
             continue;
         }
 
         std::cout << "GUI connected successfully" << std::endl;
-        
+
         // 内层循环：处理当前连接下的充电模拟
         while (m_isRunning && m_clientFd != -1) {
             simulateCharging();
@@ -107,7 +107,7 @@ void ChargerControlBase::run() {
             std::cout << "完成一个充电周期，准备开始下一个周期..." << std::endl;
             std::this_thread::sleep_for(std::chrono::seconds(5));
         }
-        
+
         // 如果客户端连接断开，清理资源
         if (m_clientFd != -1) {
             close(m_clientFd);
@@ -149,7 +149,7 @@ bool ChargerControlBase::sendStatus(const StatusMessage& status) {
     int ret = send(m_clientFd, &status, sizeof(status), 0);
     if (ret == -1) {
         std::cerr << "Failed to send status: " << strerror(errno) << std::endl;
-        
+
         // 连接断开，关闭客户端套接字
         if (m_clientFd != -1) {
             close(m_clientFd);
@@ -184,7 +184,7 @@ void ChargerControlBase::simulateCharging() {
     sendStatus(status);
     std::cout << "发送启动中状态数据：充电枪状态：未连接" << std::endl;
     std::this_thread::sleep_for(std::chrono::milliseconds(500));  // 短暂延时，确保能观察到状态切换
-    
+
     if (!m_isRunning) return;
     status.gunState = GunState::CONNECTED;  // 切换到已连接
     sendStatus(status);
@@ -198,7 +198,7 @@ void ChargerControlBase::simulateCharging() {
     status.voltage = 388.0f;
     status.gunState = GunState::CONNECTED;  // 充电枪已连接
 
-    for (float level = 21.0f; level <= 100.0f && m_isRunning; level += 1.0f) {
+    for (float level = 20.0f; level <= 100.0f && m_isRunning; level += 1.0f) {
         status.batteryLevel = level;
         status.chargingTime += 10;
         sendStatus(status);
