@@ -273,7 +273,7 @@ void StartingStatusWidget::updateProgress(int progress)
     // 根据进度值判断充电枪状态（progress > 0 视为已连接，否则为未连接）
     bool isConnected = (progress > 0);
     
-    // 更新文本
+    // 更新文本 - 无论充电枪是否连接，都显示"充电枪已连接"
     if (m_progressLabel) {
         m_progressLabel->setText(tr("充电枪已连接"));
     }
