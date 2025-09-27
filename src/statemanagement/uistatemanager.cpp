@@ -171,7 +171,7 @@ void UIStateManager::updateUIData(const BusinessData &data)
             if (standbyWidget) {
                 LOG_DEBUG("UIStateManager: standbyWidget is valid");
                 // 更新充电枪状态
-                bool isConnected = true; // 假设枪已连接
+                bool isConnected = false; // 待机状态下默认充电枪未连接
                 standbyWidget->updateGunStatus(isConnected);
                 LOG_DEBUG("UIStateManager: Standby UI updated successfully - Gun connected: %d", isConnected);
             } else {
