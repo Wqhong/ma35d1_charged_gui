@@ -137,24 +137,33 @@ void MaintenanceWidget::createMaintenanceInfoArea()
 
     // 创建一个容器来放置图标和标签，确保它们宽度一致
     QWidget *centerContainer = new QWidget(this);
+    centerContainer->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     QVBoxLayout *centerLayout = new QVBoxLayout(centerContainer);
     centerLayout->setContentsMargins(0, 0, 0, 0);
     centerLayout->setAlignment(Qt::AlignCenter);
     centerLayout->setSpacing(30);
 
+    // 创建水平居中布局来包裹图标，确保图标在水平方向上完美居中
+    QWidget *iconWrapper = new QWidget(centerContainer);
+    QHBoxLayout *iconWrapperLayout = new QHBoxLayout(iconWrapper);
+    iconWrapperLayout->setContentsMargins(0, 0, 0, 0);
+    iconWrapperLayout->setAlignment(Qt::AlignCenter);
+    
+    // 添加伸缩项以确保图标居中
+    iconWrapperLayout->addStretch(1);
+
     // 维护图标
-    QLabel *iconLabel = new QLabel(centerContainer);
+    QLabel *iconLabel = new QLabel(iconWrapper);
     // 图标宽度设置为动态，高度保持150，确保与下方文本等宽
     int iconSize = 150;
-    iconLabel->setMinimumHeight(iconSize);
-    iconLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    iconLabel->setFixedSize(iconSize, iconSize);
     iconLabel->setAlignment(Qt::AlignCenter);
     
     // 尝试加载资源文件中的维护图标
     QPixmap maintenancePixmap(":/images/maintenance.svg");
     if (!maintenancePixmap.isNull()) {
-        // 缩放图标以适应宽度，保持比例
-        iconLabel->setPixmap(maintenancePixmap.scaledToHeight(iconSize, Qt::SmoothTransformation));
+        // 缩放图标以适应标签大小，保持比例
+        iconLabel->setPixmap(maintenancePixmap.scaled(iconSize, iconSize, Qt::KeepAspectRatio, Qt::SmoothTransformation));
         LOG_DEBUG("Successfully loaded maintenance icon from resource file");
     } else {
         // 使用备选方案显示维护图标，避免资源加载失败
@@ -165,7 +174,14 @@ void MaintenanceWidget::createMaintenanceInfoArea()
         iconLabel->setFont(iconFont);
         iconLabel->setText(maintenanceIcon);
     }
-    centerLayout->addWidget(iconLabel);
+    
+    // 添加图标到包装布局
+    iconWrapperLayout->addWidget(iconLabel, 0, Qt::AlignCenter);
+    // 添加另一侧的伸缩项
+    iconWrapperLayout->addStretch(1);
+    
+    // 将图标包装器添加到居中布局
+    centerLayout->addWidget(iconWrapper, 0, Qt::AlignCenter);
 
     // 维护信息标签
     m_maintenanceInfoLabel = new QLabel(centerContainer);
@@ -183,12 +199,12 @@ void MaintenanceWidget::createMaintenanceInfoArea()
     );
     m_maintenanceInfoLabel->setAlignment(Qt::AlignCenter);
     m_maintenanceInfoLabel->setWordWrap(true);
-    centerLayout->addWidget(m_maintenanceInfoLabel);
+    centerLayout->addWidget(m_maintenanceInfoLabel, 0, Qt::AlignCenter);
 
     // 将居中容器添加到布局
-    layout->addWidget(centerContainer);
+    layout->addWidget(centerContainer, 1, Qt::AlignCenter);
 
-    m_mainLayout->addWidget(infoWidget, 1);
+    m_mainLayout->addWidget(infoWidget, 1, Qt::AlignCenter);
 }
 
 void MaintenanceWidget::createActionButtons()
