@@ -1,5 +1,6 @@
 #include "uistatemanager.h"
 #include "../log/logmanager.h"
+#include "../../api/interfacedefinitions.h"
 #include <QTimer>
 #include <QStackedLayout>
 #include <QWidget>
@@ -288,9 +289,13 @@ void UIStateManager::updateUIData(const BusinessData &data)
     }
 
     // 更新充电枪状态指示
-    {
+    {        
         LOG_DEBUG("UIStateManager: Updating charger gun status indicators");
-        // 这里可以更新充电枪A和B的状态显示
+        // 更新充电枪A的状态显示
+        if (m_mainWindow) {
+            LOG_DEBUG("UIStateManager: Updating Gun A status to %d", static_cast<int>(data.gunState));
+            m_mainWindow->updateGunAStatus(data.gunState);
+        }
         LOG_DEBUG("UIStateManager: Charger gun status indicators updated");
     }
 

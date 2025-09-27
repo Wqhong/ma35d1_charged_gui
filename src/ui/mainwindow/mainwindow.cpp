@@ -277,3 +277,52 @@ void MainWindow::switchToStandbyInterface()
         }
     }
 }
+
+void MainWindow::updateGunAStatus(ChargerDataTypes::GunState state)
+{
+    if (!m_gunAButton) {
+        return;
+    }
+    
+    QString statusText;
+    QString backgroundColor;
+    
+    // 根据状态设置文本描述和背景颜色
+    switch (state) {
+    case ChargerDataTypes::GunState::DISCONNECTED:
+        statusText = tr("A枪\n未连接");
+        backgroundColor = "#4CAF50"; // 深绿色
+        break;
+    case ChargerDataTypes::GunState::CONNECTED:
+        statusText = tr("A枪\n已连接");
+        backgroundColor = "#4CAF50"; // 深绿色
+        break;
+    case ChargerDataTypes::GunState::CHARGING:
+        statusText = tr("A枪\n充电中");
+        backgroundColor = "#FF9800"; // 橙黄色
+        break;
+    case ChargerDataTypes::GunState::CHARGED:
+        statusText = tr("A枪\n充电完成");
+        backgroundColor = "#FF9800"; // 橙黄色
+        break;
+    case ChargerDataTypes::GunState::UNRETURNED:
+        statusText = tr("A枪\n未归位");
+        backgroundColor = "#f44336"; // 红色，与B枪离线状态一致
+        break;
+    default:
+        statusText = tr("A枪\n未知状态");
+        backgroundColor = "#9E9E9E"; // 灰色
+        break;
+    }
+    
+    // 设置按钮文本和样式
+    m_gunAButton->setText(statusText);
+    m_gunAButton->setStyleSheet(
+        QString("QPushButton { background-color: %1; border-radius: 10px; color: white; font-weight: bold; }").arg(backgroundColor) +
+        QString("QPushButton:hover { background-color: %1; }").arg(backgroundColor)
+    );
+    
+    // 强制刷新按钮
+    m_gunAButton->update();
+    m_gunAButton->repaint();
+}

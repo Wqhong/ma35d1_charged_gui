@@ -18,6 +18,7 @@
 #include "../components/chargedstatuswidget.h"
 #include "../components/maintenancewidget.h"
 #include "../../business/chargerbusiness.h"
+#include "../../api/interfacedefinitions.h"
 
 class MainWindow : public QMainWindow
 {
@@ -96,6 +97,9 @@ public:
     ChargingStatusWidget* getChargingWidget() const { return m_chargingWidget; }
     ChargedStatusWidget* getChargedWidget() const { return m_chargedWidget; }
     MaintenanceWidget* getMaintenanceWidget() const { return m_maintenanceWidget; }
+    
+    // 更新充电枪A状态
+    void updateGunAStatus(ChargerDataTypes::GunState state);
     
     // 初始化界面组件之间的连接
     void initializeConnections();
