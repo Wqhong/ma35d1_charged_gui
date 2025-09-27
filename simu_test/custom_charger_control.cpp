@@ -172,13 +172,8 @@ protected:
         status.chargingTime = 0;
         status.batteryLevel = 0.0f;
 
-        // 先发送充电枪B的离线状态
-        if (!m_isRunning) return;
-        status.gunId = 2;
-        status.state = AppState::Standby;
-        status.gunState = static_cast<int>(ChargerDataTypes::GunState::OFFLINE);  // 设置枪状态为离线
-        sendStatus(status);
-        std::cout << "发送充电枪B离线状态" << std::endl;
+        // 注释掉设置充电枪B初始状态的代码，让GUI进程自己初始化充电枪状态
+        // 保留正常的状态循环切换逻辑
 
         // 1. 待机状态 - 充电枪A
         if (!m_isRunning) return;

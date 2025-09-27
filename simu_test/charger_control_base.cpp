@@ -169,13 +169,16 @@ void ChargerControlBase::simulateCharging() {
     status.voltage = 0.0f;
     status.chargingTime = 0;
 
-    // 1. 待机状态 - 充电枪未连接
+    // 等待一段时间，让GUI进程有机会设置初始状态
+    std::this_thread::sleep_for(std::chrono::seconds(2));
+
+    // 1. 待机状态 - 保持当前状态（由GUI初始化）
     status.state = AppState::Standby;  // 待机状态
     status.batteryLevel = 20.0f;
-    status.gunState = static_cast<int>(ChargerDataTypes::GunState::DISCONNECTED);  // 转换为int类型
+    // 不设置gunState，保持GUI设置的初始状态
     sendStatus(status);
-    std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%，充电枪状态：未连接" << std::endl;
-    std::this_thread::sleep_for(std::chrono::seconds(5));
+    std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%" << std::endl;
+    std::this_thread::sleep_for(std::chrono::seconds(3)); // 减少等待时间，因为前面已经等待了2秒
 
     // 2. 启动中状态 - 先未连接，然后切换到已连接
     if (!m_isRunning) return;
