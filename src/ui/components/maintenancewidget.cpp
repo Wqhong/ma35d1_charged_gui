@@ -135,13 +135,26 @@ void MaintenanceWidget::createMaintenanceInfoArea()
     layout->setAlignment(Qt::AlignCenter);
     layout->setSpacing(30);
 
+    // 创建一个容器来放置图标和标签，确保它们宽度一致
+    QWidget *centerContainer = new QWidget(this);
+    QVBoxLayout *centerLayout = new QVBoxLayout(centerContainer);
+    centerLayout->setContentsMargins(0, 0, 0, 0);
+    centerLayout->setAlignment(Qt::AlignCenter);
+    centerLayout->setSpacing(30);
+
     // 维护图标
-    QLabel *iconLabel = new QLabel(infoWidget);
-    iconLabel->setFixedSize(150, 150);
+    QLabel *iconLabel = new QLabel(centerContainer);
+    // 图标宽度设置为动态，高度保持150，确保与下方文本等宽
+    int iconSize = 150;
+    iconLabel->setMinimumHeight(iconSize);
+    iconLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    iconLabel->setAlignment(Qt::AlignCenter);
+    
     // 尝试加载资源文件中的维护图标
     QPixmap maintenancePixmap(":/images/maintenance.svg");
     if (!maintenancePixmap.isNull()) {
-        iconLabel->setPixmap(maintenancePixmap.scaled(iconLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        // 缩放图标以适应宽度，保持比例
+        iconLabel->setPixmap(maintenancePixmap.scaledToHeight(iconSize, Qt::SmoothTransformation));
         LOG_DEBUG("Successfully loaded maintenance icon from resource file");
     } else {
         // 使用备选方案显示维护图标，避免资源加载失败
@@ -152,11 +165,10 @@ void MaintenanceWidget::createMaintenanceInfoArea()
         iconLabel->setFont(iconFont);
         iconLabel->setText(maintenanceIcon);
     }
-    iconLabel->setAlignment(Qt::AlignCenter);
-    layout->addWidget(iconLabel);
+    centerLayout->addWidget(iconLabel);
 
     // 维护信息标签
-    m_maintenanceInfoLabel = new QLabel(this);
+    m_maintenanceInfoLabel = new QLabel(centerContainer);
 
     // 确保中文显示正常，设置特定的字体样式
     QFont infoFont = font();
@@ -171,7 +183,10 @@ void MaintenanceWidget::createMaintenanceInfoArea()
     );
     m_maintenanceInfoLabel->setAlignment(Qt::AlignCenter);
     m_maintenanceInfoLabel->setWordWrap(true);
-    layout->addWidget(m_maintenanceInfoLabel);
+    centerLayout->addWidget(m_maintenanceInfoLabel);
+
+    // 将居中容器添加到布局
+    layout->addWidget(centerContainer);
 
     m_mainLayout->addWidget(infoWidget, 1);
 }
