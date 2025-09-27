@@ -303,22 +303,11 @@ void UIStateManager::updateUIData(const BusinessData &data)
         // 确保m_mainWindow不为空
         if (m_mainWindow) {
             // 根据充电枪ID更新对应的充电枪状态
+            // 不再同步更新另一把枪的状态，确保每把枪独立管理自己的状态
             if (data.gunId == 1) {
                 // 更新充电枪A状态
                 LOG_DEBUG("UIStateManager: Updating Gun A status to %d", static_cast<int>(data.gunState));
                 m_mainWindow->updateGunAStatus(data.gunState);
-                
-                // 对于充电枪B，只有在非维护状态下才更新，维护状态下保持未知状态（灰色）
-                if (m_currentState != AppState::Maintenance) {
-                    // 在非维护状态下，为了保持原有的同步更新行为，暂时保留对B枪的更新
-                    // 后续应该考虑从业务数据中获取每个充电枪的独立状态
-                    LOG_DEBUG("UIStateManager: Updating Gun B status to %d", static_cast<int>(data.gunState));
-                    m_mainWindow->updateGunBStatus(data.gunState);
-                } else {
-                    // 在维护状态下，将充电枪B设置为OFFLINE状态（灰色）
-                    LOG_DEBUG("UIStateManager: In Maintenance state, setting Gun B to OFFLINE state");
-                    m_mainWindow->updateGunBStatus(ChargerDataTypes::GunState::OFFLINE);
-                }
             } else if (data.gunId == 2) {
                 // 更新充电枪B状态
                 LOG_DEBUG("UIStateManager: Updating Gun B status to %d", static_cast<int>(data.gunState));

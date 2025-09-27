@@ -8,7 +8,7 @@
 #include <chrono>
 #include <fcntl.h>  // 添加fcntl相关头文件
 #include <sys/select.h>  // 添加select相关头文件
-#include "charger_control_base.h"
+#include <string>
 
 // 全局实例指针，用于信号处理
 ChargerControlBase* g_chargerControl = nullptr;
@@ -38,9 +38,23 @@ void signalHandler(int signal) {
 // 自定义业务逻辑类 - 继承基类
 class CustomChargerControl : public ChargerControlBase {
 public:
+    CustomChargerControl() : m_testGunId(1) {}
+    
+    // 设置要测试的充电枪ID
+    void setTestGunId(int gunId) {
+        if (gunId == 1 || gunId == 2) {
+            m_testGunId = gunId;
+            std::cout << "设置测试充电枪ID为：" << m_testGunId << std::endl;
+        } else {
+            std::cerr << "无效的充电枪ID，必须是1或2，默认使用1" << std::endl;
+            m_testGunId = 1;
+        }
+    }
+    
     // 重写run方法，添加重置连接的支持
     void run() override {
         std::cout << "Charger Control Process Started" << std::endl;
+        std::cout << "当前测试充电枪ID：" << m_testGunId << std::endl;
 
         if (m_serverFd == -1) {
             std::cerr << "Server socket not initialized. Call initialize() first." << std::endl;
@@ -172,12 +186,15 @@ protected:
         status.chargingTime = 0;
         status.batteryLevel = 0.0f;
 
+        // 使用配置的充电枪ID进行测试
+        status.gunId = m_testGunId;
+        std::cout << "使用充电枪ID：" << status.gunId << " 进行测试" << std::endl;
+
         // 注释掉设置充电枪B初始状态的代码，让GUI进程自己初始化充电枪状态
         // 保留正常的状态循环切换逻辑
 
-        // 1. 待机状态 - 充电枪A
+        // 1. 待机状态
         if (!m_isRunning) return;
-        status.gunId = 1;
         status.state = AppState::Standby;  // 待机状态
         status.batteryLevel = 20.0f;
         // 使用正确的枚举值
@@ -227,6 +244,8 @@ protected:
     }
 
 private:
+    int m_testGunId;  // 要测试的充电枪ID，默认为1
+    
     // 实现可中断的休眠机制
     bool sleepInterrupted(int seconds) {
         for (int i = 0; i < seconds && m_isRunning; ++i) {
@@ -237,7 +256,7 @@ private:
 };
 
 // 主函数
-int main() {
+int main(int argc, char* argv[]) {
     // 创建自定义充电控制实例
     CustomChargerControl chargerControl;
 
@@ -248,6 +267,18 @@ int main() {
     signal(SIGINT, signalHandler);
     signal(SIGTERM, signalHandler);
     signal(SIGHUP, signalHandler);
+
+    // 解析命令行参数，设置要测试的充电枪ID
+    if (argc > 1) {
+        try {
+            int gunId = std::stoi(argv[1]);
+            chargerControl.setTestGunId(gunId);
+        } catch (const std::invalid_argument& e) {
+            std::cerr << "无效的充电枪ID参数：" << argv[1] << std::endl;
+            std::cerr << "用法：" << argv[0] << " [1|2]" << std::endl;
+            std::cerr << "默认使用充电枪1" << std::endl;
+        }
+    }
 
     std::cout << "Charger Control Test Process Started" << std::endl;
 
