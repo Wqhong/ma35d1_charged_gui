@@ -21,7 +21,8 @@ enum class GunState {
     DISCONNECTED,    // 未连接
     CONNECTED,       // 已连接
     CHARGING,        // 充电中
-    CHARGED          // 已充满
+    CHARGED,         // 充电完成
+    UNRETURNED       // 未归位
 };
 
 /**

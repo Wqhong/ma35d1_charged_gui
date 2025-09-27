@@ -53,7 +53,7 @@ void simulateCharging(int socket_fd) {
     std::this_thread::sleep_for(std::chrono::seconds(3));
 
     // 3. 充电中状态 - 逐步增加SOC
-    status.state = 2;  // 充电中状态
+    status.state = 2;  // 充电中状态 (GunState::CHARGING)
     status.current = 15.8f;
     status.voltage = 388.0f;
 
@@ -66,16 +66,16 @@ void simulateCharging(int socket_fd) {
     }
 
     // 4. 充电完成状态
-    status.state = 3;  // 充电完成状态
+    status.state = 3;  // 充电完成状态 (GunState::CHARGED)
     status.current = 0.0f;
     send(socket_fd, &status, sizeof(status), 0);
     std::cout << "发送充电完成状态数据" << std::endl;
     std::this_thread::sleep_for(std::chrono::seconds(5));
 
-    // 5. 维护中状态
-    status.state = 4;  // 维护中状态
+    // 5. 未归位状态
+    status.state = 4;  // 未归位状态 (GunState::UNRETURNED)
     send(socket_fd, &status, sizeof(status), 0);
-    std::cout << "发送维护中状态数据" << std::endl;
+    std::cout << "发送未归位状态数据" << std::endl;
     std::this_thread::sleep_for(std::chrono::seconds(3));
 
     // 6. 回到待机状态

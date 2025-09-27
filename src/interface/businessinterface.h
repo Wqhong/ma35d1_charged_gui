@@ -5,6 +5,7 @@
 #include <functional>
 #include <map>
 #include "../../api/appstates.h"
+#include "../../api/uistatedata.h"
 
 /**
  * @brief 业务数据结构体
@@ -20,6 +21,7 @@ struct BusinessData {
     int chargingTime = 0;     // 充电时间(分钟)
     double chargedAmount = 0; // 充电金额(元)
     int gunId = 1;            // 充电枪ID
+    GunState gunState = GunState::DISCONNECTED; // 充电枪连接状态，默认为未连接
     QString message;          // 提示消息
 };
 

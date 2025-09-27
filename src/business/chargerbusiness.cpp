@@ -408,6 +408,7 @@ BusinessData ChargerBusiness::convertToBusinessData(const StatusMessage &status)
     data.power = status.current * status.voltage / 1000.0;  // 转换为kW
     data.chargingTime = status.chargingTime;
     data.gunId = status.gunId;
+    data.gunState = status.gunState;  // 转换充电枪状态
     
     // 根据状态设置消息
     switch (status.state) {

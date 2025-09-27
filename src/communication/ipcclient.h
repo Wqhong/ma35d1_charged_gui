@@ -12,6 +12,7 @@
 #include <unistd.h>
 #include <QString>
 #include "../../api/appstates.h"
+#include "../../api/uistatedata.h"
 
 // 定义UNIX域套接字路径
 #define SOCKET_PATH "/tmp/charger_status_socket"
@@ -20,6 +21,7 @@
 typedef struct {
     int gunId;              // 充电枪ID
     AppState state;         // 充电状态（使用公共的AppState枚举）
+    GunState gunState;      // 充电枪连接状态
     float batteryLevel;     // 电池电量百分比
     float current;          // 充电电流(A)
     float voltage;          // 充电电压(V)

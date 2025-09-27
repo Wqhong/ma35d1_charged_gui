@@ -169,25 +169,34 @@ void ChargerControlBase::simulateCharging() {
     status.voltage = 0.0f;
     status.chargingTime = 0;
 
-    // 1. 待机状态
+    // 1. 待机状态 - 充电枪未连接
     status.state = AppState::Standby;  // 待机状态
     status.batteryLevel = 20.0f;
+    status.gunState = GunState::DISCONNECTED;  // 充电枪未连接
     sendStatus(status);
-    std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%" << std::endl;
+    std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%，充电枪状态：未连接" << std::endl;
     std::this_thread::sleep_for(std::chrono::seconds(5));
 
-    // 2. 启动中状态
+    // 2. 启动中状态 - 先未连接，然后切换到已连接
     if (!m_isRunning) return;
     status.state = AppState::Starting;  // 启动中状态
+    status.gunState = GunState::DISCONNECTED;  // 初始为未连接
     sendStatus(status);
-    std::cout << "发送启动中状态数据" << std::endl;
-    std::this_thread::sleep_for(std::chrono::seconds(3));
+    std::cout << "发送启动中状态数据：充电枪状态：未连接" << std::endl;
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));  // 短暂延时，确保能观察到状态切换
+    
+    if (!m_isRunning) return;
+    status.gunState = GunState::CONNECTED;  // 切换到已连接
+    sendStatus(status);
+    std::cout << "发送启动中状态数据：充电枪状态：已连接" << std::endl;
+    std::this_thread::sleep_for(std::chrono::seconds(2));
 
-    // 3. 充电中状态 - 逐步增加电量
+    // 3. 充电中状态 - 始终为已连接
     if (!m_isRunning) return;
     status.state = AppState::Charging;  // 充电中状态
     status.current = 15.8f;
     status.voltage = 388.0f;
+    status.gunState = GunState::CONNECTED;  // 充电枪已连接
 
     for (float level = 21.0f; level <= 100.0f && m_isRunning; level += 1.0f) {
         status.batteryLevel = level;
@@ -197,28 +206,38 @@ void ChargerControlBase::simulateCharging() {
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
 
-    // 4. 充电完成状态
+    // 4. 充电完成状态 - 先已连接，然后切换到未归位，最后回到未连接
     if (m_isRunning) {
         status.state = AppState::Charged;  // 充电完成状态
         status.current = 0.0f;
+        status.gunState = GunState::CONNECTED;  // 初始为已连接
         sendStatus(status);
-        std::cout << "发送充电完成状态数据" << std::endl;
-        std::this_thread::sleep_for(std::chrono::seconds(5));
+        std::cout << "发送充电完成状态数据：充电枪状态：已连接" << std::endl;
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+    }
+
+    if (m_isRunning) {
+        status.gunState = GunState::UNRETURNED;  // 切换到未归位状态
+        sendStatus(status);
+        std::cout << "发送充电完成状态数据：充电枪状态：未归位" << std::endl;
+        std::this_thread::sleep_for(std::chrono::seconds(3));
     }
 
     // 5. 维护中状态
     if (m_isRunning) {
         status.state = AppState::Maintenance;  // 维护中状态
+        status.gunState = GunState::DISCONNECTED;  // 维护状态下充电枪未连接
         sendStatus(status);
-        std::cout << "发送维护中状态数据" << std::endl;
+        std::cout << "发送维护中状态数据：充电枪状态：未连接" << std::endl;
         std::this_thread::sleep_for(std::chrono::seconds(3));
     }
 
-    // 6. 回到待机状态
+    // 6. 回到待机状态 - 充电枪未连接
     if (m_isRunning) {
         status.state = AppState::Standby;  // 待机状态
         status.batteryLevel = 95.0f;  // 略微降低电量表示有少量耗电
+        status.gunState = GunState::DISCONNECTED;  // 充电枪未连接
         sendStatus(status);
-        std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%" << std::endl;
+        std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%，充电枪状态：未连接" << std::endl;
     }
 }

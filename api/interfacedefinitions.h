@@ -16,7 +16,8 @@ namespace ChargerDataTypes {
         DISCONNECTED,   // 未连接
         CONNECTED,      // 已连接
         CHARGING,       // 充电中
-        CHARGED         // 充电完成
+        CHARGED,        // 充电完成
+        UNRETURNED      // 未归位
     };
     
     // 充电模式
