@@ -229,6 +229,17 @@ void MainWindow::initializeConnections()
         connect(m_standbyWidget, &StandbyStatusWidget::scanCodeChargingClicked, 
                 this, &MainWindow::switchToScanCodeInterface);
     }
+    
+    // 连接充电完成界面的按钮信号
+    if (m_chargedWidget) {
+        // 继续充电按钮跳转到扫码界面
+        connect(m_chargedWidget, &ChargedStatusWidget::continueChargingRequested, 
+                this, &MainWindow::switchToScanCodeInterface);
+        
+        // 返回待机按钮跳转到待机界面
+        connect(m_chargedWidget, &ChargedStatusWidget::returnToStandbyRequested, 
+                this, &MainWindow::switchToStandbyInterface);
+    }
 }
 
 void MainWindow::switchToScanCodeInterface()
@@ -241,6 +252,24 @@ void MainWindow::switchToScanCodeInterface()
             // 切换到启动界面（扫码充电界面）
             // 索引1对应启动界面，根据UIStateManager中的状态映射关系
             stackedLayout->setCurrentIndex(1);
+            
+            // 强制刷新界面
+            mainContent->update();
+            mainContent->repaint();
+        }
+    }
+}
+
+void MainWindow::switchToStandbyInterface()
+{
+    // 找到主内容区域的堆叠布局
+    QWidget *mainContent = findChild<QWidget*>("m_mainContent");
+    if (mainContent) {
+        QStackedLayout *stackedLayout = qobject_cast<QStackedLayout*>(mainContent->layout());
+        if (stackedLayout) {
+            // 切换到待机界面
+            // 索引0对应待机界面，根据UIStateManager中的状态映射关系
+            stackedLayout->setCurrentIndex(0);
             
             // 强制刷新界面
             mainContent->update();

@@ -102,6 +102,9 @@ public:
     
     // 切换到扫码充电界面
     void switchToScanCodeInterface();
+    
+    // 切换到待机界面
+    void switchToStandbyInterface();
 };
 
 #endif // MAINWINDOW_H
