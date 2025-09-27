@@ -112,11 +112,11 @@ void UIStateManager::switchToState(AppState state, const BusinessData &data)
             if (index >= 0 && index < stackedLayout->count()) {
                 LOG_DEBUG("UIStateManager: Setting stackedLayout current index to %d", index);
                 stackedLayout->setCurrentIndex(index);
-                
+
                 // 强制刷新界面
                 mainContent->update();
                 mainContent->repaint();
-                
+
                 // 获取当前显示的窗口部件并打印其类型名称
                 QWidget *currentWidget = stackedLayout->currentWidget();
                 if (currentWidget) {
@@ -124,7 +124,7 @@ void UIStateManager::switchToState(AppState state, const BusinessData &data)
                 } else {
                     LOG_DEBUG("UIStateManager: Current widget is null");
                 }
-                
+
                 LOG_DEBUG("UIStateManager: Switched to UI index %d for state %d", index, static_cast<int>(state));
             } else {
                 LOG_WARNING("UIStateManager: Invalid index %d, stackedLayout count is %d", index, stackedLayout->count());
@@ -152,7 +152,7 @@ void UIStateManager::refreshUI()
 
 void UIStateManager::updateUIData(const BusinessData &data)
 {
-    LOG_DEBUG("UIStateManager: Updating UI data, current state: %d", static_cast<int>(m_currentState));
+    LOG_DEBUG("UIStateManager: Updating UI data, current state: %d, gunId: %d", static_cast<int>(m_currentState), data.gunId);
 
     // 确保m_mainWindow不为空
     if (!m_mainWindow) {
@@ -161,6 +161,16 @@ void UIStateManager::updateUIData(const BusinessData &data)
     }
 
     LOG_DEBUG("UIStateManager: m_mainWindow is valid");
+
+    // 根据充电枪ID更新对应的充电枪状态
+    // 这个更新在所有状态下都需要进行，因为充电枪状态是在左侧边栏显示的
+    if (data.gunId == 1) {
+        // 更新充电枪A状态
+        m_mainWindow->updateGunAStatus(data.gunState);
+    } else if (data.gunId == 2) {
+        // 更新充电枪B状态
+        m_mainWindow->updateGunBStatus(data.gunState);
+    }
 
     // 根据当前状态更新对应的UI组件
     switch (m_currentState) {
@@ -213,7 +223,7 @@ void UIStateManager::updateUIData(const BusinessData &data)
                 LOG_DEBUG("UIStateManager: chargingWidget is valid");
                 // 调用setChargingParams方法更新充电数据
                 chargingWidget->setChargingParams(static_cast<int>(data.soc), data.current, data.voltage, data.chargingTime);
-                LOG_DEBUG("UIStateManager: Charging UI updated successfully with SOC: %d, Current: %.2f, Voltage: %.2f", 
+                LOG_DEBUG("UIStateManager: Charging UI updated successfully with SOC: %d, Current: %.2f, Voltage: %.2f",
                          static_cast<int>(data.soc), data.current, data.voltage);
             } else {
                 LOG_WARNING("UIStateManager: chargingWidget is nullptr");
@@ -288,12 +298,15 @@ void UIStateManager::updateUIData(const BusinessData &data)
     }
 
     // 更新充电枪状态指示
-    {        
+    {
         LOG_DEBUG("UIStateManager: Updating charger gun status indicators");
         // 更新充电枪A的状态显示
         if (m_mainWindow) {
             LOG_DEBUG("UIStateManager: Updating Gun A status to %d", static_cast<int>(data.gunState));
             m_mainWindow->updateGunAStatus(data.gunState);
+            // 更新充电枪B的状态显示
+            LOG_DEBUG("UIStateManager: Updating Gun B status to %d", static_cast<int>(data.gunState));
+            m_mainWindow->updateGunBStatus(data.gunState);
         }
         LOG_DEBUG("UIStateManager: Charger gun status indicators updated");
     }

@@ -13,21 +13,21 @@ ChargerBusiness::ChargerBusiness(BusinessInterface *businessInterface, QObject *
 {
     // 创建IPC客户端
     m_ipcClient = new IPCClient(this);
-    
+
     // 连接信号和槽
     connect(m_ipcClient, &IPCClient::connected, this, &ChargerBusiness::onConnected);
     connect(m_ipcClient, &IPCClient::disconnected, this, &ChargerBusiness::onDisconnected);
     connect(m_ipcClient, &IPCClient::statusReceived, this, &ChargerBusiness::onStatusReceived);
     connect(m_ipcClient, &IPCClient::errorOccurred, this, &ChargerBusiness::onErrorOccurred);
-    
+
     // 连接业务操作请求信号
     connect(m_businessInterface, &BusinessInterface::operationRequested, this, &ChargerBusiness::onOperationRequested);
-    
+
     // 创建重连定时器
     m_reconnectTimer = new QTimer(this);
     m_reconnectTimer->setInterval(1000); // 初始每1秒尝试重连一次，加快重连速度
     m_reconnectAttempts = 0;
-    
+
     // 连接定时器的timeout信号，使用Qt::DirectConnection确保在同一线程中执行
     connect(m_reconnectTimer, &QTimer::timeout, this, &ChargerBusiness::attemptReconnect, Qt::DirectConnection);
     LOG_INFO("重连定时器信号槽连接完成，使用attemptReconnect()方法");
@@ -45,7 +45,7 @@ bool ChargerBusiness::initialize()
         LOG_ERROR("业务接口未初始化");
         return false;
     }
-    
+
     return true;
 }
 
@@ -53,11 +53,11 @@ void ChargerBusiness::start()
 {
     if (!m_isRunning) {
         m_isRunning = true;
-        
+
         // 初始状态为维护状态
         BusinessData maintenanceData;
         m_businessInterface->triggerStateChange(AppState::Maintenance, maintenanceData);
-        
+
         // 尝试连接到测试进程
         if (!m_ipcClient->connectToServer()) {
             LOG_WARNING("连接测试进程失败，将持续尝试重连");
@@ -71,12 +71,12 @@ void ChargerBusiness::stop()
 {
     if (m_isRunning) {
         m_isRunning = false;
-        
+
         // 停止重连定时器
         if (m_reconnectTimer) {
             m_reconnectTimer->stop();
         }
-        
+
         // 断开与测试进程的连接
         m_ipcClient->disconnectFromServer();
     }
@@ -85,26 +85,26 @@ void ChargerBusiness::stop()
 void ChargerBusiness::onConnected()
 {
     LOG_INFO("已连接到测试进程");
-    
+
     // 停止重连定时器
     if (m_reconnectTimer) {
         m_reconnectTimer->stop();
         LOG_INFO("停止重连定时器");
     }
-    
+
     // 重置重连尝试次数和间隔
     m_reconnectAttempts = 0;
     if (m_reconnectTimer) {
         m_reconnectTimer->setInterval(2000);
     }
     LOG_INFO("重置重连参数: 尝试次数=0, 间隔=2000ms");
-    
+
     // 确保businessInterface有效
     if (m_businessInterface) {
         // 无论当前是什么状态，连接成功后都强制切换到待机状态
         // 这确保即使测试进程没有立即发送状态，UI也能正确显示
         LOG_INFO("连接成功，从当前状态 %d 切换到待机状态", static_cast<int>(m_businessInterface->getCurrentState()));
-        
+
         // 初始化两个充电枪，都设置为离线状态
         BusinessData standbyData;
         standbyData.message = "待机状态，等待充电请求";
@@ -112,12 +112,12 @@ void ChargerBusiness::onConnected()
         standbyData.current = 0.0;
         standbyData.power = 0.0;
         standbyData.soc = 0.0;
-        
+
         // 设置充电枪1为离线状态
         standbyData.gunId = 1;
         standbyData.gunState = ChargerDataTypes::GunState::OFFLINE;
         m_businessInterface->triggerStateChange(AppState::Standby, standbyData);
-        
+
         // 设置充电枪2为离线状态
         standbyData.gunId = 2;
         m_businessInterface->triggerStateChange(AppState::Standby, standbyData);
@@ -129,12 +129,12 @@ void ChargerBusiness::onDisconnected()
     LOG_INFO("=======================================");
     LOG_INFO("onDisconnected()方法被调用");
     LOG_INFO("=======================================");
-    
+
     // 连接断开时，先切换到维护状态
     LOG_INFO("切换到维护状态");
     BusinessData maintenanceData;
     maintenanceData.message = "连接已断开，系统进入维护状态";
-    
+
     // 确保触发状态变化信号时UI组件有效
     if (m_businessInterface) {
         m_businessInterface->triggerStateChange(AppState::Maintenance, maintenanceData);
@@ -142,40 +142,40 @@ void ChargerBusiness::onDisconnected()
     } else {
         LOG_WARNING("警告：m_businessInterface为空，无法触发状态变化");
     }
-    
+
     // 维护状态切换完成后，启动自动重连机制
     LOG_INFO("检查自动重连条件：");
     LOG_INFO("- m_isRunning=%d", m_isRunning);
     LOG_INFO("- m_reconnectTimer=%s", (m_reconnectTimer ? "有效" : "无效"));
     LOG_INFO("- m_ipcClient=%s", (m_ipcClient ? "有效" : "无效"));
-    
+
     // 确保所有必要的对象都有效
     if (!m_isRunning) {
         LOG_WARNING("未能启动自动重连机制：服务未运行");
         return;
     }
-    
+
     if (!m_reconnectTimer) {
         LOG_WARNING("未能启动自动重连机制：重连定时器为空");
         return;
     }
-    
+
     if (!m_ipcClient) {
         LOG_WARNING("未能启动自动重连机制：IPC客户端为空");
         return;
     }
-    
+
     // 所有条件都满足，开始重连尝试
     LOG_INFO("所有条件都满足，开始执行重连逻辑");
-    
+
     // 重置重连参数
     m_reconnectAttempts = 0;
     m_reconnectTimer->setInterval(1000);
     LOG_INFO("已重置重连参数：尝试次数=0, 间隔=1000ms");
-    
+
     // 立即执行重连尝试（不依赖定时器）
     LOG_INFO("直接执行重连逻辑，不依赖定时器");
-    
+
     // 检查并清理套接字文件
     struct stat socketStat;
     if (stat("/tmp/charger_status_socket", &socketStat) == 0) {
@@ -185,42 +185,42 @@ void ChargerBusiness::onDisconnected()
     } else {
         LOG_INFO("套接字文件不存在，服务器可能尚未启动");
     }
-    
+
     // 尝试连接
     LOG_INFO("执行connectToServer()");
     bool connected = m_ipcClient->connectToServer();
     LOG_INFO("连接结果: %s", (connected ? "成功" : "失败"));
-    
+
     if (connected) {
         LOG_INFO("重连成功");
         m_reconnectAttempts = 0;
         LOG_INFO("已重置重连尝试次数");
     } else {
         LOG_WARNING("重连失败，将在1秒后再次尝试");
-        
+
         // 设置定时器进行后续重连尝试
         m_reconnectTimer->stop();
         LOG_INFO("已停止重连定时器");
-        
+
         // 确保信号槽连接正确
         if (!connect(m_reconnectTimer, &QTimer::timeout, this, &ChargerBusiness::attemptReconnect, Qt::DirectConnection)) {
             qWarning() << "警告：重连定时器信号槽连接失败！";
         } else {
             qInfo() << "确认重连定时器信号槽连接成功";
         }
-        
+
         m_reconnectTimer->start();
         qInfo() << "重连定时器已启动，间隔=" << m_reconnectTimer->interval() << "ms";
         qInfo() << "重连定时器状态: 活动=" << m_reconnectTimer->isActive();
     }
-    
+
     // 添加一个单触发定时器进行额外的重连尝试
     qInfo() << "设置1秒后通过单触发定时器再次尝试重连";
     QTimer::singleShot(1000, this, [this]() {
         qInfo() << "单触发定时器触发，执行重连尝试";
         attemptReconnect();
     });
-    
+
     qInfo() << "onDisconnected()方法执行完成";
     qInfo() << "=======================================";
 }
@@ -230,7 +230,7 @@ void ChargerBusiness::onStatusReceived(const StatusMessage &status)
     // 现在status.state已经是AppState类型，不需要转换
     AppState appState = status.state;
     BusinessData businessData = convertToBusinessData(status);
-    
+
     // 触发状态变化
     m_businessInterface->triggerStateChange(appState, businessData);
 }
@@ -238,27 +238,27 @@ void ChargerBusiness::onStatusReceived(const StatusMessage &status)
 void ChargerBusiness::onErrorOccurred(const QString &errorMsg)
 {
     qWarning() << "IPC错误: " << errorMsg;
-    
+
     // 连接相关的错误
-    if (errorMsg.contains("连接失败") || errorMsg.contains("连接已关闭") || errorMsg.contains("读取数据错误") || 
+    if (errorMsg.contains("连接失败") || errorMsg.contains("连接已关闭") || errorMsg.contains("读取数据错误") ||
         errorMsg.contains("No such file or directory") || errorMsg.contains("Connection refused") ||
         errorMsg.contains("套接字文件不存在")) {
-        
+
         // 检查当前是否已经是维护状态，如果不是则切换
         if (m_businessInterface->getCurrentState() != AppState::Maintenance) {
             qInfo() << "连接错误";
             qInfo() << "切换到维护状态";
-            
+
             // 切换到维护状态
             BusinessData maintenanceData;
             maintenanceData.message = QString("连接错误: %1，系统进入维护状态").arg(errorMsg);
             m_businessInterface->triggerStateChange(AppState::Maintenance, maintenanceData);
         }
-        
+
         // 维护状态切换完成后，确保自动重连机制已启动
         if (m_isRunning && !m_reconnectTimer->isActive()) {
             qInfo() << "启动自动重连机制";
-            
+
             // 根据错误类型动态调整重连间隔
             if (errorMsg.contains("No such file or directory")) {
                 // 服务器可能尚未启动，使用较长间隔
@@ -270,7 +270,7 @@ void ChargerBusiness::onErrorOccurred(const QString &errorMsg)
                 // 其他错误使用默认间隔
                 m_reconnectTimer->setInterval(1500);
             }
-            
+
             m_reconnectTimer->start();
         }
     }
@@ -281,27 +281,27 @@ void ChargerBusiness::attemptReconnect()
     LOG_INFO("=======================================");
     LOG_INFO("attemptReconnect()方法被调用");
     LOG_INFO("=======================================");
-    
+
     // 检查所有必要的对象是否有效
     if (!m_isRunning) {
         LOG_WARNING("跳过重连尝试：服务未运行");
         return;
     }
-    
+
     if (!m_ipcClient) {
         LOG_WARNING("跳过重连尝试：IPC客户端为空");
         return;
     }
-    
+
     if (m_ipcClient->isConnected()) {
         LOG_INFO("跳过重连尝试：已经连接");
         return;
     }
-    
+
     // 增加重连尝试次数
     m_reconnectAttempts++;
     LOG_INFO("尝试重新连接测试进程... (第 %d 次尝试)", m_reconnectAttempts);
-    
+
     // 连接前先检查并清理可能残留的套接字文件
     struct stat socketStat;
     if (stat("/tmp/charger_status_socket", &socketStat) == 0) {
@@ -311,28 +311,28 @@ void ChargerBusiness::attemptReconnect()
     } else {
         LOG_INFO("套接字文件不存在，服务器可能尚未启动");
     }
-    
+
     // 动态调整重连间隔
     if (m_reconnectAttempts > 5 && m_reconnectTimer && m_reconnectTimer->interval() != 2000) {
         m_reconnectTimer->setInterval(2000);
         LOG_INFO("调整重连间隔为2秒");
     }
-    
+
     // 尝试连接
     LOG_INFO("执行connectToServer()");
     bool connected = m_ipcClient->connectToServer();
     LOG_INFO("连接结果: %s", connected ? "成功" : "失败");
-    
+
     if (connected) {
         LOG_INFO("重连成功！");
         m_reconnectAttempts = 0;
-        
+
         // 停止重连定时器
         if (m_reconnectTimer) {
             m_reconnectTimer->stop();
             LOG_INFO("重连成功，已停止重连定时器");
         }
-        
+
         // 移除直接状态切换，由onConnected信号处理状态切换
         LOG_INFO("重连成功，等待onConnected信号处理状态切换");
     } else {
@@ -341,7 +341,7 @@ void ChargerBusiness::attemptReconnect()
         LOG_INFO("IPC客户端状态: isConnected=%d", m_ipcClient->isConnected());
         LOG_INFO("将在%dms后再次尝试", m_reconnectTimer ? m_reconnectTimer->interval() : 0);
     }
-    
+
     LOG_INFO("attemptReconnect()方法执行完成");
     LOG_INFO("=======================================");
 }
@@ -349,7 +349,7 @@ void ChargerBusiness::attemptReconnect()
 void ChargerBusiness::resetIPCConnection()
 {
     LOG_INFO("重置IPC连接开始");
-    
+
     // 先切换到维护状态
     if (m_businessInterface->getCurrentState() != AppState::Maintenance) {
         LOG_INFO("切换到维护状态以进行连接重置");
@@ -357,47 +357,47 @@ void ChargerBusiness::resetIPCConnection()
         maintenanceData.message = "系统正在重置连接，请稍候...";
         m_businessInterface->triggerStateChange(AppState::Maintenance, maintenanceData);
     }
-    
+
     // 停止重连定时器
     m_reconnectTimer->stop();
-    
+
     // 断开当前连接
     m_ipcClient->disconnectFromServer();
-    
+
     // 重置重连参数
     m_reconnectAttempts = 0;
     m_reconnectTimer->setInterval(2000);
-    
+
     // 等待一小段时间，确保连接完全断开
     QThread::sleep(1);
-    
+
     // 清理可能残留的套接字文件
     struct stat socketStat;
     if (stat("/tmp/charger_status_socket", &socketStat) == 0) {
         LOG_WARNING("检测到残留的套接字文件，尝试清理...");
         unlink("/tmp/charger_status_socket");
     }
-    
+
     // 立即尝试第一次连接，而不是等待定时器
     LOG_INFO("开始尝试重新连接测试进程");
     bool connected = m_ipcClient->connectToServer();
-    
+
     if (!connected) {
         // 如果第一次连接失败，启动重连定时器
         LOG_WARNING("首次重连失败，启动重连定时器");
         m_reconnectTimer->start();
     }
-    
+
     LOG_INFO("IPC连接重置完成");
 }
 
 void ChargerBusiness::onOperationRequested(const QString &operation, int gunId, const QString &param)
 {
     LOG_INFO("接收到业务操作请求: %s，枪ID: %d，参数: %s", operation.toStdString().c_str(), gunId, param.toStdString().c_str());
-    
+
     // 这里可以根据需要实现各种业务操作
     // 例如开始充电、停止充电、查询状态等
-    
+
     // 目前我们只是记录日志，因为实际的操作由测试进程控制
 }
 
@@ -406,7 +406,7 @@ void ChargerBusiness::onOperationRequested(const QString &operation, int gunId, 
 BusinessData ChargerBusiness::convertToBusinessData(const StatusMessage &status)
 {
     BusinessData data;
-    
+
     // 填充业务数据
     data.soc = status.batteryLevel;
     data.current = status.current;
@@ -417,7 +417,7 @@ BusinessData ChargerBusiness::convertToBusinessData(const StatusMessage &status)
     // 将接收到的int类型gunState转换回ChargerDataTypes::GunState枚举类型
     // 添加验证逻辑，确保转换后的值在枚举的有效范围内
     int gunStateValue = status.gunState;
-    if (gunStateValue >= static_cast<int>(ChargerDataTypes::GunState::DISCONNECTED) && 
+    if (gunStateValue >= static_cast<int>(ChargerDataTypes::GunState::OFFLINE) &&
         gunStateValue <= static_cast<int>(ChargerDataTypes::GunState::UNRETURNED)) {
         data.gunState = static_cast<ChargerDataTypes::GunState>(gunStateValue);
     } else {
@@ -425,7 +425,7 @@ BusinessData ChargerBusiness::convertToBusinessData(const StatusMessage &status)
         LOG_WARNING("接收到无效的gunState值: %d，将使用默认值DISCONNECTED", gunStateValue);
         data.gunState = ChargerDataTypes::GunState::DISCONNECTED;
     }
-    
+
     // 根据状态设置消息
     switch (status.state) {
     case AppState::Standby:
@@ -448,6 +448,6 @@ BusinessData ChargerBusiness::convertToBusinessData(const StatusMessage &status)
         data.message = "系统维护中，请稍后再试";
         break;
     }
-    
+
     return data;
 }

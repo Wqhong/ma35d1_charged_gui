@@ -71,7 +71,7 @@ MainWindow::MainWindow(QWidget *parent)
     updateTime(); // 立即更新一次
 
     // 充电管理器将由ApplicationController设置
-    
+
     // 初始化界面组件之间的连接
     initializeConnections();
 }
@@ -109,7 +109,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
 void MainWindow::resetIPCConnection()
 {
     LOG_INFO("MainWindow: 触发IPC连接重置");
-    
+
     if (m_chargeManager) {
         m_chargeManager->resetIPCConnection();
     } else {
@@ -226,18 +226,18 @@ void MainWindow::initializeConnections()
 {
     // 连接待机界面的扫码充电按钮信号到MainWindow的槽函数
     if (m_standbyWidget) {
-        connect(m_standbyWidget, &StandbyStatusWidget::scanCodeChargingClicked, 
+        connect(m_standbyWidget, &StandbyStatusWidget::scanCodeChargingClicked,
                 this, &MainWindow::switchToScanCodeInterface);
     }
-    
+
     // 连接充电完成界面的按钮信号
     if (m_chargedWidget) {
         // 继续充电按钮跳转到扫码界面
-        connect(m_chargedWidget, &ChargedStatusWidget::continueChargingRequested, 
+        connect(m_chargedWidget, &ChargedStatusWidget::continueChargingRequested,
                 this, &MainWindow::switchToScanCodeInterface);
-        
+
         // 返回待机按钮跳转到待机界面
-        connect(m_chargedWidget, &ChargedStatusWidget::returnToStandbyRequested, 
+        connect(m_chargedWidget, &ChargedStatusWidget::returnToStandbyRequested,
                 this, &MainWindow::switchToStandbyInterface);
     }
 }
@@ -252,7 +252,7 @@ void MainWindow::switchToScanCodeInterface()
             // 切换到启动界面（扫码充电界面）
             // 索引1对应启动界面，根据UIStateManager中的状态映射关系
             stackedLayout->setCurrentIndex(1);
-            
+
             // 强制刷新界面
             mainContent->update();
             mainContent->repaint();
@@ -270,7 +270,7 @@ void MainWindow::switchToStandbyInterface()
             // 切换到待机界面
             // 索引0对应待机界面，根据UIStateManager中的状态映射关系
             stackedLayout->setCurrentIndex(0);
-            
+
             // 强制刷新界面
             mainContent->update();
             mainContent->repaint();
@@ -283,10 +283,10 @@ void MainWindow::updateGunAStatus(ChargerDataTypes::GunState state)
     if (!m_gunAButton) {
         return;
     }
-    
+
     QString statusText;
     QString backgroundColor;
-    
+
     // 根据状态设置文本描述和背景颜色
     switch (state) {
     case ChargerDataTypes::GunState::DISCONNECTED:
@@ -314,15 +314,67 @@ void MainWindow::updateGunAStatus(ChargerDataTypes::GunState state)
         backgroundColor = "#9E9E9E"; // 灰色
         break;
     }
-    
+
     // 设置按钮文本和样式
     m_gunAButton->setText(statusText);
     m_gunAButton->setStyleSheet(
         QString("QPushButton { background-color: %1; border-radius: 10px; color: white; font-weight: bold; }").arg(backgroundColor) +
         QString("QPushButton:hover { background-color: %1; }").arg(backgroundColor)
     );
-    
+
     // 强制刷新按钮
     m_gunAButton->update();
     m_gunAButton->repaint();
+}
+
+// 更新充电枪B状态
+void MainWindow::updateGunBStatus(ChargerDataTypes::GunState state)
+{
+    LOG_DEBUG("MainWindow: Updating Gun B status to %d", static_cast<int>(state));
+
+    QString statusText;
+    QString backgroundColor;
+
+    // 根据用户需求，当状态为离线时，显示为灰色
+    switch (state) {
+    case ChargerDataTypes::GunState::OFFLINE:
+        statusText = tr("B枪\n离线");
+        backgroundColor = "#9E9E9E"; // 灰色
+        break;
+    case ChargerDataTypes::GunState::DISCONNECTED:
+        statusText = tr("B枪\n未连接");
+        backgroundColor = "#4CAF50"; // 深绿色
+        break;
+    case ChargerDataTypes::GunState::CONNECTED:
+        statusText = tr("B枪\n已连接");
+        backgroundColor = "#4CAF50"; // 深绿色
+        break;
+    case ChargerDataTypes::GunState::CHARGING:
+        statusText = tr("B枪\n充电中");
+        backgroundColor = "#FF9800"; // 橙黄色
+        break;
+    case ChargerDataTypes::GunState::CHARGED:
+        statusText = tr("B枪\n充电完成");
+        backgroundColor = "#FF9800"; // 橙黄色
+        break;
+    case ChargerDataTypes::GunState::UNRETURNED:
+        statusText = tr("B枪\n未归位");
+        backgroundColor = "#f44336"; // 红色
+        break;
+    default:
+        statusText = tr("B枪\n未知状态");
+        backgroundColor = "#9E9E9E"; // 灰色
+        break;
+    }
+
+    // 设置按钮文本和样式
+    m_gunBButton->setText(statusText);
+    m_gunBButton->setStyleSheet(
+        QString("QPushButton { background-color: %1; border-radius: 10px; color: white; font-weight: bold; }").arg(backgroundColor) +
+        QString("QPushButton:hover { background-color: %1; }").arg(backgroundColor)
+    );
+
+    // 强制刷新按钮
+    m_gunBButton->update();
+    m_gunBButton->repaint();
 }
