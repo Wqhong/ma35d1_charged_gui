@@ -167,15 +167,26 @@ protected:
     // 重写模拟充电过程方法 - 实现可中断的休眠机制
     void simulateCharging() override {
         StatusMessage status;
-        status.gunId = 1;
         status.current = 0.0f;
         status.voltage = 0.0f;
         status.chargingTime = 0;
+        status.batteryLevel = 0.0f;
 
-        // 1. 待机状态
+        // 先发送充电枪B的离线状态
         if (!m_isRunning) return;
+        status.gunId = 2;
+        status.state = AppState::Standby;
+        status.gunState = static_cast<int>(ChargerDataTypes::GunState::OFFLINE);  // 设置枪状态为离线
+        sendStatus(status);
+        std::cout << "发送充电枪B离线状态" << std::endl;
+
+        // 1. 待机状态 - 充电枪A
+        if (!m_isRunning) return;
+        status.gunId = 1;
         status.state = AppState::Standby;  // 待机状态
         status.batteryLevel = 20.0f;
+        // 修复：使用正确的枚举值映射到界面期望的值
+        status.gunState = 2;  // 直接使用2表示已连接状态，这与界面期望的值一致
         sendStatus(status);
         std::cout << "发送待机状态数据：电量=" << status.batteryLevel << "%" << std::endl;
 
@@ -196,6 +207,8 @@ protected:
         status.state = AppState::Charging;  // 充电中状态
         status.current = 15.8f;
         status.voltage = 388.0f;
+        // 修复：使用正确的值表示充电中状态
+        status.gunState = 3;
 
         for (float level = 20.0f; level <= 100.0f && m_isRunning; level += 5.0f) {
             status.batteryLevel = level;
@@ -210,6 +223,8 @@ protected:
         // 4. 充电完成状态
         if (!m_isRunning) return;
         status.state = AppState::Charged;  // 充电完成状态
+        // 修复：使用正确的值表示充电完成状态
+        status.gunState = 4;
         sendStatus(status);
         std::cout << "发送充电完成状态数据：电量=" << status.batteryLevel << "%" << std::endl;
 
