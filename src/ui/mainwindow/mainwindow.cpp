@@ -37,9 +37,6 @@ MainWindow::MainWindow(QWidget *parent)
         m_gunUIs[i].maintenanceWidget = nullptr;
     }
 
-    // 设置窗口标题
-    setWindowTitle(QString::fromUtf8("薯条充电有限公司"));
-
     // 设置窗口大小
     resize(800, 480);
 
@@ -387,7 +384,7 @@ void MainWindow::setCurrentGunId(int gunId)
     // 这样可以保证各种状态的界面都能完整显示
     this->setMinimumSize(800, 480); // 设置最小窗口大小，确保不会太小
     this->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX); // 不限制最大窗口大小，允许根据内容自适应
-    
+
     // 强制布局更新并调整窗口大小
     this->layout()->update();
     this->adjustSize(); // 让窗口根据当前内容重新计算合适的大小
