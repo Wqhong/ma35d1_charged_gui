@@ -106,7 +106,7 @@ void MainWindow::updateGunButtonSelection(int selectedGunId)
 
     // 选中的边框样式
     QString selectedBorder = "border: 3px solid #FFD700;";
-    QString unselectedBorder = "border: 2px solid transparent;";
+    QString unselectedBorder = "border: 2px solid #BDBDBD;"; // 浅灰色边框，使未选中按钮也有明显轮廓
 
     // 如果选中充电枪A，背景色与主内容区一致
     if (selectedGunId == 1) {

@@ -101,13 +101,20 @@ else {
 m_gunAButton = new QPushButton(tr("充电枪A\n离线"));
 m_gunBButton = new QPushButton(tr("充电枪B\n离线"));
 ```
-这样两个充电枪按钮在初始状态下都会显示离线状态。
+### 充电枪按钮未选中状态边框显示问题修复
+
+**问题描述**：充电枪A处于未被选中时，完全没有轮廓，这不合理，用户可能不知道这里可以点击。
+
+**修复内容**：
+修改了`updateGunButtonSelection()`方法中的`unselectedBorder`变量定义，将透明边框改为浅灰色边框：
+```cpp
+// 修改前
+QString unselectedBorder = "border: 2px solid transparent;";
+
+// 修改后
+QString unselectedBorder = "border: 2px solid #BDBDBD;"; // 浅灰色边框，使未选中按钮也有明显轮廓
+```
+这样所有充电枪按钮（无论是选中还是未选中状态）都有明显的边框轮廓，让用户知道这些是可点击的元素。
 
 **验证结果**：
 使用CMake构建Linux GUI版本成功，生成了可执行文件`LinuxChargerGUI`（大小5530944字节）。
-
-
-
-
-## 其他验证记录
-验证对充电枪状态管理代码的优化是否成功，包括删除重复代码、移除不必要的方法，以及系统的正常运行。
