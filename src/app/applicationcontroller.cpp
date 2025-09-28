@@ -51,9 +51,9 @@ bool ApplicationController::initialize()
     m_application->setStyle(QStyleFactory::create("Fusion"));
     
     // 设置应用程序图标和标题
-    QIcon appIcon("/images/app_icon.svg");
+    QIcon appIcon(":/images/app_icon.svg");
     m_application->setWindowIcon(appIcon);
-    m_application->setApplicationName("薯条充电有限公司");
+    m_application->setApplicationName(QString::fromUtf8("薯条充电有限公司"));
     
     // 创建主窗口
     m_mainWindow = new MainWindow();
