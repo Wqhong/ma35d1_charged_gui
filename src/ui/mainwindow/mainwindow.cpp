@@ -104,16 +104,20 @@ void MainWindow::updateGunButtonSelection(int selectedGunId)
     QString aGunStyle = "background-color: #e0e0e0;";
     QString bGunStyle = "background-color: #e0e0e0;";
 
+    // 选中的边框样式
+    QString selectedBorder = "border: 3px solid #FFD700;";
+    QString unselectedBorder = "border: 2px solid transparent;";
+
     // 如果选中充电枪A，背景色与主内容区一致
     if (selectedGunId == 1) {
-        aGunStyle = "background-color: #f8f8f8; font-weight: bold;";
-        bGunStyle = "background-color: #e0e0e0;";
+        aGunStyle = QString("background-color: #f8f8f8; font-weight: bold; %1; border-radius: 10px;").arg(selectedBorder);
+        bGunStyle = QString("background-color: #e0e0e0; %1; border-radius: 10px;").arg(unselectedBorder);
         m_gunSelection->setStyleSheet("background-color: #e0e0e0;");
     }
     // 如果选中充电枪B，背景色与主内容区一致
     else {
-        aGunStyle = "background-color: #e0e0e0;";
-        bGunStyle = "background-color: #f8f8f8; font-weight: bold;";
+        aGunStyle = QString("background-color: #e0e0e0; %1; border-radius: 10px;").arg(unselectedBorder);
+        bGunStyle = QString("background-color: #f8f8f8; font-weight: bold; %1; border-radius: 10px;").arg(selectedBorder);
         m_gunSelection->setStyleSheet("background-color: #e0e0e0;");
     }
 
