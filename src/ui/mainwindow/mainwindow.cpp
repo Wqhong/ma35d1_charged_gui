@@ -103,25 +103,21 @@ void MainWindow::updateTime()
 // 更新充电枪按钮选中状态
 void MainWindow::updateGunButtonSelection(int selectedGunId)
 {
-    // 重置所有按钮样式
-    QString normalStyle = "border: 2px solid transparent;";
-    QString selectedStyle = "border: 3px solid #FFD700;";
+    // 根据选中状态设置不同的样式，移除边框样式避免出现细细的黄色线
+    QString aGunStyle = "background-color: #e0e0e0;";
+    QString bGunStyle = "background-color: #e0e0e0;";
 
-    // 根据枪的实际状态获取基本样式
-    QString aGunStyle = m_gunAButton->styleSheet();
-    QString bGunStyle = m_gunBButton->styleSheet();
-
-    // 移除之前可能存在的边框样式
-    aGunStyle = aGunStyle.replace(QRegExp("border: \\d+px solid [^;]+;"), "");
-    bGunStyle = bGunStyle.replace(QRegExp("border: \\d+px solid [^;]+;"), "");
-
-    // 添加选中或普通边框
+    // 如果选中充电枪A，背景色与主内容区一致
     if (selectedGunId == 1) {
-        aGunStyle += selectedStyle;
-        bGunStyle += normalStyle;
-    } else {
-        aGunStyle += normalStyle;
-        bGunStyle += selectedStyle;
+        aGunStyle = "background-color: #f8f8f8; font-weight: bold;";
+        bGunStyle = "background-color: #e0e0e0;";
+        m_gunSelection->setStyleSheet("background-color: #e0e0e0;");
+    }
+    // 如果选中充电枪B，背景色与主内容区一致
+    else {
+        aGunStyle = "background-color: #e0e0e0;";
+        bGunStyle = "background-color: #f8f8f8; font-weight: bold;";
+        m_gunSelection->setStyleSheet("background-color: #e0e0e0;");
     }
 
     // 应用样式
@@ -198,21 +194,23 @@ void MainWindow::createTopBar()
 void MainWindow::createGunSelection()
 {
     m_gunSelection = new QWidget(this);
-    m_gunSelection->setFixedWidth(120);
+    m_gunSelection->setFixedWidth(130);
     m_gunSelection->setStyleSheet("background-color: #e0e0e0;");
 
     QVBoxLayout *layout = new QVBoxLayout(m_gunSelection);
-    layout->setContentsMargins(10, 20, 10, 10);
-    layout->setSpacing(20);
+    layout->setContentsMargins(15, 30, 0, 10); // 右侧无边距，实现与主内容区的连通
+    layout->setSpacing(30);
 
     // 充电枪A按钮
-    m_gunAButton = new QPushButton(tr("A枪\n空闲"));
-    m_gunAButton->setFixedSize(100, 100);
+    m_gunAButton = new QPushButton(tr("充电枪A"));
+    m_gunAButton->setFixedSize(100, 80);
+    m_gunAButton->setStyleSheet("background-color: #f8f8f8; font-weight: bold; font-family: SimHei; font-size: 12px; text-align: center;");
     layout->addWidget(m_gunAButton);
 
     // 充电枪B按钮
-    m_gunBButton = new QPushButton(tr("B枪\n离线"));
-    m_gunBButton->setFixedSize(100, 100);
+    m_gunBButton = new QPushButton(tr("充电枪B"));
+    m_gunBButton->setFixedSize(100, 80);
+    m_gunBButton->setStyleSheet("background-color: #e0e0e0; font-family: SimHei; font-size: 12px; text-align: center;");
     layout->addWidget(m_gunBButton);
 
     // 连接按钮点击信号
@@ -367,6 +365,9 @@ void MainWindow::setCurrentGunId(int gunId)
 
     // 更新按钮选中状态
     updateGunButtonSelection(gunId);
+
+    // 更新主内容区域的背景色，移除边框样式以避免出现细细的黄色线
+    m_mainContent->setStyleSheet("background-color: #f8f8f8;");
 
     // 先隐藏所有充电枪界面，然后再显示选中的界面
     // 这样可以确保在调整大小时，窗口完全基于新内容计算

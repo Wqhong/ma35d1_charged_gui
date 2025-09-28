@@ -6,6 +6,8 @@
 #include <QPushButton>
 #include <QFrame>
 #include <QPixmap>
+#include <QTimer>
+#include <QMouseEvent>
 #include "../../log/logmanager.h"
 
 // 引用资源文件中的图标
@@ -156,9 +158,18 @@ void StartingStatusWidget::createPaymentButton(QHBoxLayout *layout, const QStrin
 
     // 创建按钮容器
     QFrame *buttonFrame = new QFrame(this);
-    // 修改背景色为设计稿中的浅蓝色渐变效果
-    buttonFrame->setStyleSheet("QFrame { background-color: #e6f2ff; border-radius: 10px; border: 1px solid #b8e0ff; }" );
+    // 移除边框，使用与周围一致的背景色
+    buttonFrame->setStyleSheet(
+        "QFrame { background-color: transparent; border-radius: 10px; }" 
+        "QFrame:hover { background-color: #e6f2ff; }" 
+        "QFrame:pressed { background-color: #d4eaff; }"
+    );
     buttonFrame->setFixedSize(140, 100); // 调整按钮尺寸，适合一行文本显示
+    buttonFrame->setCursor(Qt::PointingHandCursor); // 设置鼠标光标为手型
+    buttonFrame->setObjectName(text); // 设置对象名以便在点击处理中识别
+
+    // 为按钮添加事件过滤器来处理点击
+    buttonFrame->installEventFilter(this);
 
     QVBoxLayout *buttonInnerLayout = new QVBoxLayout(buttonFrame);
     buttonInnerLayout->setContentsMargins(10, 15, 10, 10); // 调整内边距，优化空间利用
@@ -188,11 +199,58 @@ void StartingStatusWidget::createPaymentButton(QHBoxLayout *layout, const QStrin
 
     // 按钮文本
     QLabel *textLabel = new QLabel(this);
+    textLabel->setObjectName("textLabel" + text); // 设置对象名以便在点击处理中识别
     applyTextLabelProperties(textLabel, text); // 使用统一的属性应用函数
     buttonInnerLayout->addWidget(textLabel, 0, Qt::AlignCenter); // 调整权重，适合一行显示
+    
+    // 将按钮添加到布局
+    layout->addWidget(buttonFrame);
+}
 
-    buttonLayout->addWidget(buttonFrame);
-    layout->addLayout(buttonLayout);
+// 重写事件过滤器来处理按钮点击
+bool StartingStatusWidget::eventFilter(QObject *obj, QEvent *event)
+{
+    // 检查是否是按钮的鼠标按下事件
+    if (event->type() == QEvent::MouseButtonPress && 
+        qobject_cast<QFrame*>(obj) && 
+        (obj->objectName() == "刷卡" || obj->objectName() == "POS刷卡" || obj->objectName() == "VIN识别")) {
+        
+        QMouseEvent *mouseEvent = static_cast<QMouseEvent*>(event);
+        if (mouseEvent->button() == Qt::LeftButton) {
+            // 存储被点击按钮的名称
+            m_lastClickedButtonName = obj->objectName();
+            onPaymentButtonClicked();
+        }
+    }
+    
+    // 调用父类的事件过滤器
+    return BaseWidget::eventFilter(obj, event);
+}
+
+// 处理支付按钮点击
+void StartingStatusWidget::onPaymentButtonClicked()
+{
+    // 查找对应的文本标签
+    QString textLabelName = "textLabel" + m_lastClickedButtonName;
+    QLabel *textLabel = findChild<QLabel*>(textLabelName);
+    
+    if (textLabel) {
+        // 保存原始文本
+        QString originalText = textLabel->text();
+        
+        // 切换为提示文本
+        textLabel->setText(tr("功能暂不支持"));
+        textLabel->setStyleSheet("font-size: 14px; color: #ff6b6b; font-weight: bold;");
+        
+        // 3秒后恢复原始文本和样式
+        QTimer::singleShot(3000, [this, textLabel, originalText]() {
+            textLabel->setText(originalText);
+            textLabel->setStyleSheet("font-size: 14px; color: #333; font-weight: 500;");
+        });
+        
+        // 记录点击日志
+        LOG_DEBUG("StartingStatusWidget: Payment button clicked: %s", m_lastClickedButtonName.toStdString().c_str());
+    }
 }
 
 void StartingStatusWidget::onLanguageChanged()

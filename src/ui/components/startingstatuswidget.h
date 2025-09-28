@@ -33,6 +33,7 @@ private:
     QLabel *m_statusMessageLabel;
     QLabel *m_qrCodeLabel; // 二维码标签
     QLabel *m_gunStatusIconLabel; // 充电枪状态图标标签
+    QString m_lastClickedButtonName; // 存储最后点击的按钮名称
 
     // 创建UI元素
     void initUI();
@@ -43,9 +44,15 @@ private:
     // 应用按钮文本标签的所有必要属性
     void applyTextLabelProperties(QLabel *textLabel, const QString &text);
 
+protected:
+    // 重写事件过滤器来处理按钮点击
+    bool eventFilter(QObject *obj, QEvent *event) override;
+
 private slots:
     // 处理语言变更
     void onLanguageChanged();
+    // 处理支付按钮点击
+    void onPaymentButtonClicked();
 };
 
 #endif // STARTINGSTATUSWIDGET_H

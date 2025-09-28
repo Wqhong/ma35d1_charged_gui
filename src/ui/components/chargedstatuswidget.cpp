@@ -4,7 +4,7 @@
 #include <QFont>
 #include <QIcon>
 #include <QApplication>
-#include "logmanager.h"
+#include "../../log/logmanager.h"
 #include <QHBoxLayout>
 #include <QMouseEvent>
 #include <QGridLayout>
