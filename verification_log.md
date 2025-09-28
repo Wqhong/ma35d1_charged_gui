@@ -61,20 +61,53 @@
 ### 验证结果
 代码构建成功，解决了标题乱码和图标未生效问题。
 
-## 2023-09-29 充电枪按钮边框显示问题修复
+## 2023-09-29
 
-### 问题描述
-点击充电枪B时，黄色边框（#FFD700）没有正确显示在充电枪B上，而是始终停留在充电枪A上。
+### 充电枪按钮边框显示问题修复
 
-### 修复内容
-修改了 `MainWindow::updateGunButtonSelection` 方法，添加了边框样式的设置逻辑：
-- 定义了选中状态的边框样式 `selectedBorder` (3px solid #FFD700)
-- 定义了未选中状态的边框样式 `unselectedBorder` (2px solid transparent)
-- 根据选中的充电枪ID，为充电枪A和B按钮分别应用对应的边框样式
-- 同时添加了 `border-radius: 10px;` 以保持圆角效果
+**问题描述**：点击充电枪B时，黄色边框未切换到B枪上，始终停留在充电枪A上。
 
-### 验证结果
-使用CMake构建系统成功构建了Linux GUI版本，生成了新的 `LinuxChargerGUI` 可执行文件，解决了充电枪按钮边框显示问题。
+**修复内容**：
+修改了`updateGunButtonSelection()`方法，添加了边框样式设置逻辑：
+```cpp
+// 选中的边框样式
+QString selectedBorder = "border: 3px solid #FFD700;";
+QString unselectedBorder = "border: 2px solid transparent;";
+
+// 如果选中充电枪A，背景色与主内容区一致
+if (selectedGunId == 1) {
+    aGunStyle = QString("background-color: #f8f8f8; font-weight: bold; %1; border-radius: 10px;").arg(selectedBorder);
+    bGunStyle = QString("background-color: #e0e0e0; %1; border-radius: 10px;").arg(unselectedBorder);
+    m_gunSelection->setStyleSheet("background-color: #e0e0e0;");
+}
+// 如果选中充电枪B，背景色与主内容区一致
+else {
+    aGunStyle = QString("background-color: #e0e0e0; %1; border-radius: 10px;").arg(unselectedBorder);
+    bGunStyle = QString("background-color: #f8f8f8; font-weight: bold; %1; border-radius: 10px;").arg(selectedBorder);
+    m_gunSelection->setStyleSheet("background-color: #e0e0e0;");
+}
+```
+
+**验证结果**：
+使用CMake构建Linux GUI版本成功，生成了可执行文件`LinuxChargerGUI`。现在点击充电枪B时，黄色边框会正确显示在B枪上。
+
+### 充电枪按钮状态显示问题修复
+
+**问题描述**：充电枪B按钮中没有显示充电枪的状态，而充电枪A按钮显示了离线状态。
+
+**修复内容**：
+修改了`createGunSelection()`方法，为充电枪A和B按钮的初始文本都添加了"离线"状态信息：
+```cpp
+m_gunAButton = new QPushButton(tr("充电枪A\n离线"));
+m_gunBButton = new QPushButton(tr("充电枪B\n离线"));
+```
+这样两个充电枪按钮在初始状态下都会显示离线状态。
+
+**验证结果**：
+使用CMake构建Linux GUI版本成功，生成了可执行文件`LinuxChargerGUI`（大小5530944字节）。
+
+
+
 
 ## 其他验证记录
 验证对充电枪状态管理代码的优化是否成功，包括删除重复代码、移除不必要的方法，以及系统的正常运行。

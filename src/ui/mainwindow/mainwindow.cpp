@@ -203,13 +203,13 @@ void MainWindow::createGunSelection()
     layout->setSpacing(30);
 
     // 充电枪A按钮
-    m_gunAButton = new QPushButton(tr("充电枪A"));
+    m_gunAButton = new QPushButton(tr("充电枪A\n离线"));
     m_gunAButton->setFixedSize(100, 80);
     m_gunAButton->setStyleSheet("background-color: #f8f8f8; font-weight: bold; font-family: SimHei; font-size: 12px; text-align: center;");
     layout->addWidget(m_gunAButton);
 
     // 充电枪B按钮
-    m_gunBButton = new QPushButton(tr("充电枪B"));
+    m_gunBButton = new QPushButton(tr("充电枪B\n离线"));
     m_gunBButton->setFixedSize(100, 80);
     m_gunBButton->setStyleSheet("background-color: #e0e0e0; font-family: SimHei; font-size: 12px; text-align: center;");
     layout->addWidget(m_gunBButton);
