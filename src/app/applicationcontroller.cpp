@@ -50,6 +50,11 @@ bool ApplicationController::initialize()
     // 设置应用程序样式
     m_application->setStyle(QStyleFactory::create("Fusion"));
     
+    // 设置应用程序图标和标题
+    QIcon appIcon("/images/app_icon.svg");
+    m_application->setWindowIcon(appIcon);
+    m_application->setApplicationName("薯条充电有限公司");
+    
     // 创建主窗口
     m_mainWindow = new MainWindow();
     

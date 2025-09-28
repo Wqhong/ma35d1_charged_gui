@@ -38,7 +38,7 @@ MainWindow::MainWindow(QWidget *parent)
     }
 
     // 设置窗口标题
-    setWindowTitle(tr("Arm Charger GUI"));
+    setWindowTitle(tr("薯条充电有限公司"));
 
     // 设置窗口大小
     resize(800, 480);
