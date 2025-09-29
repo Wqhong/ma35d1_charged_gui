@@ -28,6 +28,9 @@ MainWindow::MainWindow(QWidget *parent)
     , m_timeTimer(nullptr)
     , m_chargeManager(nullptr)
     , m_currentGunId(1)
+    , m_isFullScreen(false)
+    , m_idealSize(QSize()) // 初始化为无效大小，稍后通过自适应计算
+    , m_lastWindowedSize(QSize())
 {
     // 初始化充电枪UI组件
     for (int i = 0; i < 2; i++) {
@@ -39,42 +42,7 @@ MainWindow::MainWindow(QWidget *parent)
         m_gunUIs[i].maintenanceWidget = nullptr;
     }
 
-    // 自动获取屏幕分辨率并设置窗口大小
-    // 优先使用QScreen类(Qt 5+)获取分辨率
-    int screenWidth = 800;
-    int screenHeight = 480;
-
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
-    // 使用Qt 5及以上版本的QScreen API
-    QScreen *primaryScreen = QGuiApplication::primaryScreen();
-    if (primaryScreen) {
-        QRect screenGeometry = primaryScreen->geometry();
-        screenWidth = screenGeometry.width();
-        screenHeight = screenGeometry.height();
-        LOG_INFO(QString("MainWindow: 使用QScreen获取屏幕分辨率成功 - 宽度: %1, 高度: %2").arg(screenWidth).arg(screenHeight));
-    } else {
-        LOG_WARNING("MainWindow: 无法获取主屏幕信息，使用默认分辨率");
-    }
-#else
-    // 兼容Qt 4版本使用QDesktopWidget
-    QDesktopWidget *desktopWidget = QApplication::desktop();
-    if (desktopWidget) {
-        QRect screenGeometry = desktopWidget->screenGeometry();
-        screenWidth = screenGeometry.width();
-        screenHeight = screenGeometry.height();
-        LOG_INFO(QString("MainWindow: 使用QDesktopWidget获取屏幕分辨率成功 - 宽度: %1, 高度: %2").arg(screenWidth).arg(screenHeight));
-    } else {
-        LOG_WARNING("MainWindow: 无法获取桌面信息，使用默认分辨率");
-    }
-#endif
-
-    // 设置窗口大小为屏幕分辨率
-    resize(screenWidth, screenHeight);
-
-    // 输出设置后的窗口大小日志
-    LOG_INFO(QString("MainWindow: 窗口大小已设置为 - 宽度: %1, 高度: %2").arg(screenWidth).arg(screenHeight));
-
-    // 创建中心部件
+    // 创建中心部件和布局
     QWidget *centralWidget = new QWidget(this);
     setCentralWidget(centralWidget);
 
@@ -83,7 +51,7 @@ MainWindow::MainWindow(QWidget *parent)
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(0);
 
-    // 创建顶部状态栏
+    // 创建并添加顶部状态栏
     createTopBar();
     mainLayout->addWidget(m_topBar);
 
@@ -93,13 +61,25 @@ MainWindow::MainWindow(QWidget *parent)
     bottomLayout->setSpacing(0);
     mainLayout->addLayout(bottomLayout);
 
-    // 创建充电枪选择区域
+    // 创建并添加充电枪选择区域
     createGunSelection();
     bottomLayout->addWidget(m_gunSelection);
 
-    // 创建主内容区域
+    // 创建并添加主内容区域
     createMainContent();
     bottomLayout->addWidget(m_mainContent, 1);
+
+    // 允许窗口根据内容自适应大小
+    adjustSize();
+    m_idealSize = size();
+    m_lastWindowedSize = m_idealSize;
+
+    // 检查并适配屏幕分辨率
+    checkAndAdaptScreenResolution();
+
+    // 输出设置后的窗口大小日志
+    LOG_INFO(QString("MainWindow: 窗口大小已自适应设置为 - 宽度: %1, 高度: %2").arg(this->width()).arg(this->height()));
+    LOG_INFO(QString("MainWindow: 全屏状态: %1").arg(m_isFullScreen ? "是" : "否"));
 
     // 初始化定时器更新时间
     m_timeTimer = new QTimer(this);
@@ -219,6 +199,12 @@ void MainWindow::createTopBar()
     m_networkButton = new QPushButton(tr("网络"));
     m_networkButton->setFixedSize(60, 30);
     layout->addWidget(m_networkButton);
+    
+    // 全屏切换按钮
+    QPushButton *fullScreenButton = new QPushButton(tr("全屏"));
+    fullScreenButton->setFixedSize(60, 30);
+    connect(fullScreenButton, &QPushButton::clicked, this, &MainWindow::onFullScreenButtonClicked);
+    layout->addWidget(fullScreenButton);
 
     // 时间显示
     m_timeLabel = new QLabel();
@@ -405,7 +391,6 @@ void MainWindow::setCurrentGunId(int gunId)
     m_mainContent->setStyleSheet("background-color: #f8f8f8;");
 
     // 先隐藏所有充电枪界面，然后再显示选中的界面
-    // 这样可以确保在调整大小时，窗口完全基于新内容计算
     for (int i = 0; i < 2; i++) {
         if (QWidget *stackWidget = m_mainContent->findChild<QWidget*>(QString("gun%1Stack").arg(i + 1))) {
             stackWidget->setVisible(false);
@@ -417,15 +402,116 @@ void MainWindow::setCurrentGunId(int gunId)
         stackWidget->setVisible(true);
     }
 
-    // 保持窗口大小固定为屏幕分辨率
-    // 不根据内容自适应大小，确保用户体验一致性
-    this->setMinimumSize(this->size()); // 锁定当前窗口大小作为最小值
-    this->setMaximumSize(this->size()); // 锁定当前窗口大小作为最大值
+    // 在切换充电枪后进行内容自适应调整
+    if (m_isFullScreen) {
+        // 全屏模式下，确保内容正确适应全屏
+        LOG_INFO(QString("MainWindow: 全屏模式下切换充电枪ID: %1，调整内容适应全屏").arg(gunId));
+        forceContentAdaptation();
+        showFullScreen(); // 确保仍保持全屏状态
+    } else {
+        // 窗口模式下，允许窗口根据新内容调整大小
+        LOG_INFO(QString("MainWindow: 窗口模式下切换充电枪ID: %1，调整窗口适应内容").arg(gunId));
+        resetWindowSizeConstraints();
+        forceContentAdaptation();
+    }
+}
 
-    // 仅强制布局更新，不调整窗口大小
-    this->layout()->update();
+// 检查并适配屏幕分辨率
+void MainWindow::checkAndAdaptScreenResolution()
+{
+    // 获取屏幕大小
+    QScreen *screen = QGuiApplication::primaryScreen();
+    QRect screenGeometry = screen->availableGeometry();
+    QSize screenSize = screenGeometry.size();
 
-    LOG_DEBUG("MainWindow: Switched to gun %d", m_currentGunId);
+    LOG_INFO(QString("MainWindow: 屏幕分辨率 - 宽度: %1, 高度: %2").arg(screenSize.width()).arg(screenSize.height()));
+    LOG_INFO(QString("MainWindow: 内容自适应大小 - 宽度: %1, 高度: %2").arg(m_idealSize.width()).arg(m_idealSize.height()));
+
+    // 检查屏幕分辨率是否足够显示自适应内容大小
+    if (screenSize.width() < m_idealSize.width() * 0.8 || screenSize.height() < m_idealSize.height() * 0.8) {
+        // 分辨率严重不足，强制全屏并缩放内容
+        LOG_INFO("MainWindow: 屏幕分辨率严重不足，强制全屏并适配");
+        showFullScreen();
+        m_isFullScreen = true;
+        adjustSize(); // 确保内容在全屏下正确调整
+    } else if (screenSize.width() < m_idealSize.width() || screenSize.height() < m_idealSize.height()) {
+        // 分辨率略小，以窗口模式显示并适配屏幕大小
+        LOG_INFO("MainWindow: 屏幕分辨率略小，适配窗口大小");
+        resize(qMin(m_idealSize.width(), screenSize.width()), qMin(m_idealSize.height(), screenSize.height()));
+        resetWindowSizeConstraints();
+    } else {
+        // 分辨率足够，以窗口模式显示自适应大小
+        resize(m_idealSize);
+        resetWindowSizeConstraints();
+    }
+}
+
+// 切换全屏/窗口模式
+void MainWindow::toggleFullScreen()
+{
+    if (m_isFullScreen) {
+        // 从全屏切换到窗口模式
+        this->showNormal();
+        resize(m_lastWindowedSize);
+        resetWindowSizeConstraints(); // 允许调整窗口大小
+        LOG_INFO(QString("MainWindow: 已切换到窗口模式 - 窗口大小: %1x%2").arg(m_lastWindowedSize.width()).arg(m_lastWindowedSize.height()));
+    } else {
+        // 保存当前窗口大小
+        m_lastWindowedSize = this->size();
+        
+        // 从窗口切换到全屏模式
+        this->showFullScreen();
+        LOG_INFO(QString("MainWindow: 已切换到全屏模式 - 保存窗口大小: %1x%2").arg(m_lastWindowedSize.width()).arg(m_lastWindowedSize.height()));
+    }
+    
+    m_isFullScreen = !m_isFullScreen;
+}
+
+// 重置窗口大小限制
+void MainWindow::resetWindowSizeConstraints()
+{
+    // 设置最小大小为理想大小的一部分，允许用户调整窗口大小
+    this->setMinimumSize(m_idealSize.width() * 0.8, m_idealSize.height() * 0.8);
+    this->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+}
+
+// 强制重新计算并调整窗口大小以适应内容
+void MainWindow::forceContentAdaptation()
+{
+    // 重置窗口大小约束，允许自由调整
+    setMinimumSize(0, 0);
+    setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    
+    // 调整所有子部件大小
+    for (int i = 0; i < children().size(); i++) {
+        QWidget *widget = qobject_cast<QWidget*>(children().at(i));
+        if (widget) {
+            widget->adjustSize();
+        }
+    }
+    
+    // 先隐藏再显示主内容区域，确保布局完全重新计算
+    m_mainContent->hide();
+    m_mainContent->show();
+    
+    // 调整主窗口大小
+    adjustSize();
+    
+    // 更新理想大小
+    m_idealSize = size();
+    if (!m_isFullScreen) {
+        m_lastWindowedSize = m_idealSize;
+        // 设置合理的窗口大小限制
+        resetWindowSizeConstraints();
+    }
+    
+    LOG_INFO(QString("MainWindow: 内容自适应调整后窗口大小 - 宽度: %1, 高度: %2").arg(width()).arg(height()));
+}
+
+// 处理全屏/窗口切换按钮点击
+void MainWindow::onFullScreenButtonClicked()
+{
+    toggleFullScreen();
 }
 
 void MainWindow::updateGunStatus(int gunId, ChargerDataTypes::GunState state)

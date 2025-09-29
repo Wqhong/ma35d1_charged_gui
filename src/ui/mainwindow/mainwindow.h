@@ -12,6 +12,8 @@
 #include <QDateTime>
 #include <QEvent>
 #include <QTabWidget>
+#include <QScreen>
+#include <QDesktopWidget>
 
 #include "../components/standbystatuswidget.h"
 #include "../components/startingstatuswidget.h"
@@ -46,13 +48,28 @@ public:
     // 重置IPC连接
     void resetIPCConnection();
 
-private slots:
+public slots:
     // 更新时间显示
     void updateTime();
+    
+    // 处理全屏/窗口切换按钮点击
+    void onFullScreenButtonClicked();
 
 private:
     // 创建顶部状态栏
     void createTopBar();
+    
+    // 检查并适配屏幕分辨率
+    void checkAndAdaptScreenResolution();
+    
+    // 切换全屏/窗口模式
+    void toggleFullScreen();
+    
+    // 重置窗口大小限制
+    void resetWindowSizeConstraints();
+    
+    // 强制重新计算并调整窗口大小以适应内容
+    void forceContentAdaptation();
 
     // 创建充电枪选择区域
     void createGunSelection();
@@ -96,6 +113,15 @@ private:
 
     // 定时器用于更新时间
     QTimer *m_timeTimer;
+    
+    // 全屏状态标志
+    bool m_isFullScreen;
+    
+    // 理想的窗口大小
+    QSize m_idealSize;
+    
+    // 上次窗口大小（在进入全屏前）
+    QSize m_lastWindowedSize;
 
     // 充电管理器
     ChargerBusiness *m_chargeManager;
