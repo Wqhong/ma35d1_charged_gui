@@ -498,18 +498,45 @@ void MainWindow::forceContentAdaptation()
     adjustSize();
     
     // 宽度标准化处理 - 确保所有界面保持一致的宽度
-    // 使用类静态变量存储首次初始化时的基准宽度
+    // 使用成员变量存储基准宽度，确保在对象生命周期内有效
     static int baseWidth = 0;
+    
+    // 计算所有充电枪界面的最大宽度作为基准
     if (baseWidth == 0) {
-        // 首次初始化时，保存当前计算的宽度作为基准
-        baseWidth = width();
-        LOG_INFO(QString("MainWindow: 设置基准宽度: %1").arg(baseWidth));
-    } else {
-        // 后续调整时，保持基准宽度不变，只调整高度
-        if (width() != baseWidth) {
-            LOG_INFO(QString("MainWindow: 标准化窗口宽度 - 从 %1 调整到 %2").arg(width()).arg(baseWidth));
-            resize(baseWidth, height());
+        // 首次初始化时，确保两个充电枪界面都被正确计算
+        int maxWidth = width();
+        
+        // 临时显示两个充电枪界面以计算其大小
+        for (int gunId = 1; gunId <= 2; gunId++) {
+            // 保存当前选中的充电枪ID
+            int originalGunId = m_currentGunId;
+            
+            // 临时切换到另一个充电枪
+            if (gunId != originalGunId) {
+                // 临时显示对应充电枪的界面
+                if (QWidget *stackWidget = m_mainContent->findChild<QWidget*>(QString("gun%1Stack").arg(gunId))) {
+                    stackWidget->setVisible(true);
+                    stackWidget->adjustSize();
+                    
+                    // 获取该充电枪界面所需的最小宽度
+                    QSize sizeHint = stackWidget->sizeHint();
+                    maxWidth = qMax(maxWidth, sizeHint.width());
+                    
+                    // 恢复原来的显示状态
+                    stackWidget->setVisible(gunId == originalGunId);
+                }
+            }
         }
+        
+        // 设置基准宽度为最大宽度
+        baseWidth = maxWidth;
+        LOG_INFO(QString("MainWindow: 设置基准宽度(考虑所有充电枪界面): %1").arg(baseWidth));
+    }
+    
+    // 后续调整时，保持基准宽度不变，只调整高度
+    if (width() != baseWidth) {
+        LOG_INFO(QString("MainWindow: 标准化窗口宽度 - 从 %1 调整到 %2").arg(width()).arg(baseWidth));
+        resize(baseWidth, height());
     }
     
     // 更新理想大小
