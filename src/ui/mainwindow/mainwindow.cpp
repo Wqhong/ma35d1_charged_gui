@@ -417,16 +417,13 @@ void MainWindow::setCurrentGunId(int gunId)
         stackWidget->setVisible(true);
     }
 
-    // 窗口大小应该根据内容自适应，而不是硬编码固定值
-    // 只设置最小尺寸以确保基本可用性，不限制最大尺寸
-    // 这样可以保证各种状态的界面都能完整显示
-    this->setMinimumSize(800, 480); // 设置最小窗口大小，确保不会太小
-    this->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX); // 不限制最大窗口大小，允许根据内容自适应
+    // 保持窗口大小固定为屏幕分辨率
+    // 不根据内容自适应大小，确保用户体验一致性
+    this->setMinimumSize(this->size()); // 锁定当前窗口大小作为最小值
+    this->setMaximumSize(this->size()); // 锁定当前窗口大小作为最大值
 
-    // 强制布局更新并调整窗口大小
+    // 仅强制布局更新，不调整窗口大小
     this->layout()->update();
-    this->adjustSize(); // 让窗口根据当前内容重新计算合适的大小
-    this->adjustSize(); // 再次调用以确保完全适应
 
     LOG_DEBUG("MainWindow: Switched to gun %d", m_currentGunId);
 }
