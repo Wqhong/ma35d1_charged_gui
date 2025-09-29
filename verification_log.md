@@ -118,3 +118,13 @@ QString unselectedBorder = "border: 2px solid #BDBDBD;"; // 浅灰色边框，�
 
 **验证结果**：
 使用CMake构建Linux GUI版本成功，生成了可执行文件`LinuxChargerGUI`（大小5530944字节）。
+
+### 界面刷新频率提升至30Hz
+
+**问题描述**：原界面刷新频率设置为1Hz（1次/秒），刷新速度较慢，可能影响用户体验和动画流畅度。
+
+**修复内容**：
+在`src/statemanagement/uistatemanager.cpp`文件中，修改`initialize`方法中的`refreshInterval`变量值，将其从1000毫秒（1Hz）改为33毫秒（约30Hz）。
+
+**验证结果**：
+通过CMake构建工具成功构建了Linux GUI版本，生成了可执行文件`LinuxChargerGUI`。构建过程没有出现任何错误，界面刷新频率已提升至30Hz。

@@ -60,10 +60,10 @@ void UIStateManager::initialize()
     m_autoSwitchTimer = new QTimer(this);
     connect(m_autoSwitchTimer, &QTimer::timeout, this, &UIStateManager::refreshUI);
 
-    int refreshInterval = 1000; // 1000毫秒 = 1次/秒，降低频率以避免闪屏
+    int refreshInterval = 33; // 约33毫秒 = 30次/秒 (30Hz)，提高界面刷新率
     m_autoSwitchTimer->start(refreshInterval);
 
-    LOG_DEBUG("UIStateManager: UI refresh timer started, interval: 1000 ms (1 time per second)");
+    LOG_DEBUG("UIStateManager: UI refresh timer started, interval: %d ms (30 times per second)", refreshInterval);
 }
 
 
