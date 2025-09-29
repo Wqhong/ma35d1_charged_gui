@@ -497,14 +497,16 @@ void MainWindow::forceContentAdaptation()
     // 调整主窗口大小
     adjustSize();
     
-    // 宽度标准化处理 - 确保所有界面保持一致的宽度
-    // 使用成员变量存储基准宽度，确保在对象生命周期内有效
+    // 窗口大小标准化处理 - 确保所有界面保持一致的宽度和高度
+    // 使用静态变量存储基准宽度和高度，确保在对象生命周期内有效
     static int baseWidth = 0;
+    static int baseHeight = 0;
     
-    // 计算所有充电枪界面的最大宽度作为基准
-    if (baseWidth == 0) {
+    // 计算所有充电枪界面的最大宽度和高度作为基准
+    if (baseWidth == 0 || baseHeight == 0) {
         // 首次初始化时，确保两个充电枪界面都被正确计算
         int maxWidth = width();
+        int maxHeight = height();
         
         // 临时显示两个充电枪界面以计算其大小
         for (int gunId = 1; gunId <= 2; gunId++) {
@@ -518,9 +520,10 @@ void MainWindow::forceContentAdaptation()
                     stackWidget->setVisible(true);
                     stackWidget->adjustSize();
                     
-                    // 获取该充电枪界面所需的最小宽度
+                    // 获取该充电枪界面所需的最小大小
                     QSize sizeHint = stackWidget->sizeHint();
                     maxWidth = qMax(maxWidth, sizeHint.width());
+                    maxHeight = qMax(maxHeight, sizeHint.height());
                     
                     // 恢复原来的显示状态
                     stackWidget->setVisible(gunId == originalGunId);
@@ -528,15 +531,16 @@ void MainWindow::forceContentAdaptation()
             }
         }
         
-        // 设置基准宽度为最大宽度
+        // 设置基准宽度和高度为最大值
         baseWidth = maxWidth;
-        LOG_INFO(QString("MainWindow: 设置基准宽度(考虑所有充电枪界面): %1").arg(baseWidth));
+        baseHeight = maxHeight;
+        LOG_INFO(QString("MainWindow: 设置基准窗口大小(考虑所有充电枪界面): 宽度=%1, 高度=%2").arg(baseWidth).arg(baseHeight));
     }
     
-    // 后续调整时，保持基准宽度不变，只调整高度
-    if (width() != baseWidth) {
-        LOG_INFO(QString("MainWindow: 标准化窗口宽度 - 从 %1 调整到 %2").arg(width()).arg(baseWidth));
-        resize(baseWidth, height());
+    // 后续调整时，保持基准大小不变
+    if (width() != baseWidth || height() != baseHeight) {
+        LOG_INFO(QString("MainWindow: 标准化窗口大小 - 从(宽度=%1, 高度=%2) 调整到(宽度=%3, 高度=%4)").arg(width()).arg(height()).arg(baseWidth).arg(baseHeight));
+        resize(baseWidth, baseHeight);
     }
     
     // 更新理想大小
