@@ -199,7 +199,7 @@ void MainWindow::createTopBar()
     m_networkButton = new QPushButton(tr("网络"));
     m_networkButton->setFixedSize(60, 30);
     layout->addWidget(m_networkButton);
-    
+
     // 全屏切换按钮
     QPushButton *fullScreenButton = new QPushButton(tr("全屏"));
     fullScreenButton->setFixedSize(60, 30);
@@ -458,12 +458,12 @@ void MainWindow::toggleFullScreen()
     } else {
         // 保存当前窗口大小
         m_lastWindowedSize = this->size();
-        
+
         // 从窗口切换到全屏模式
         this->showFullScreen();
         LOG_INFO(QString("MainWindow: 已切换到全屏模式 - 保存窗口大小: %1x%2").arg(m_lastWindowedSize.width()).arg(m_lastWindowedSize.height()));
     }
-    
+
     m_isFullScreen = !m_isFullScreen;
 }
 
@@ -496,6 +496,21 @@ void MainWindow::forceContentAdaptation()
     
     // 调整主窗口大小
     adjustSize();
+    
+    // 宽度标准化处理 - 确保所有界面保持一致的宽度
+    // 使用类静态变量存储首次初始化时的基准宽度
+    static int baseWidth = 0;
+    if (baseWidth == 0) {
+        // 首次初始化时，保存当前计算的宽度作为基准
+        baseWidth = width();
+        LOG_INFO(QString("MainWindow: 设置基准宽度: %1").arg(baseWidth));
+    } else {
+        // 后续调整时，保持基准宽度不变，只调整高度
+        if (width() != baseWidth) {
+            LOG_INFO(QString("MainWindow: 标准化窗口宽度 - 从 %1 调整到 %2").arg(width()).arg(baseWidth));
+            resize(baseWidth, height());
+        }
+    }
     
     // 更新理想大小
     m_idealSize = size();
