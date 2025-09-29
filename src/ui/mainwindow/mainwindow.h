@@ -122,6 +122,10 @@ private:
     
     // 上次窗口大小（在进入全屏前）
     QSize m_lastWindowedSize;
+    
+    // 基准窗口大小（考虑所有充电枪界面的最大尺寸）
+    int m_baseWidth;     // 基准宽度
+    int m_baseHeight;    // 基准高度
 
     // 充电管理器
     ChargerBusiness *m_chargeManager;

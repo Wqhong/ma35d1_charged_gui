@@ -31,6 +31,8 @@ MainWindow::MainWindow(QWidget *parent)
     , m_isFullScreen(false)
     , m_idealSize(QSize()) // 初始化为无效大小，稍后通过自适应计算
     , m_lastWindowedSize(QSize())
+    , m_baseWidth(0) // 初始化为0，表示尚未计算基准宽度
+    , m_baseHeight(0) // 初始化为0，表示尚未计算基准高度
 {
     // 初始化充电枪UI组件
     for (int i = 0; i < 2; i++) {
@@ -402,6 +404,12 @@ void MainWindow::setCurrentGunId(int gunId)
         stackWidget->setVisible(true);
     }
 
+    // 立即强制应用基准大小，避免窗口大小先自适应再调整导致的高度异常
+    if (m_baseWidth > 0 && m_baseHeight > 0) {
+        LOG_INFO(QString("MainWindow: 切换充电枪后立即应用基准窗口大小: 宽度=%1, 高度=%2").arg(m_baseWidth).arg(m_baseHeight));
+        resize(m_baseWidth, m_baseHeight);
+    }
+
     // 在切换充电枪后进行内容自适应调整
     if (m_isFullScreen) {
         // 全屏模式下，确保内容正确适应全屏
@@ -409,7 +417,7 @@ void MainWindow::setCurrentGunId(int gunId)
         forceContentAdaptation();
         showFullScreen(); // 确保仍保持全屏状态
     } else {
-        // 窗口模式下，允许窗口根据新内容调整大小
+        // 窗口模式下，调整窗口适应内容
         LOG_INFO(QString("MainWindow: 窗口模式下切换充电枪ID: %1，调整窗口适应内容").arg(gunId));
         resetWindowSizeConstraints();
         forceContentAdaptation();
@@ -498,12 +506,10 @@ void MainWindow::forceContentAdaptation()
     adjustSize();
     
     // 窗口大小标准化处理 - 确保所有界面保持一致的宽度和高度
-    // 使用静态变量存储基准宽度和高度，确保在对象生命周期内有效
-    static int baseWidth = 0;
-    static int baseHeight = 0;
+    // 使用类成员变量存储基准宽度和高度，确保在对象生命周期内有效
     
     // 计算所有充电枪界面的最大宽度和高度作为基准
-    if (baseWidth == 0 || baseHeight == 0) {
+    if (m_baseWidth == 0 || m_baseHeight == 0) {
         // 首次初始化时，确保两个充电枪界面都被正确计算
         int maxWidth = width();
         int maxHeight = height();
@@ -532,15 +538,15 @@ void MainWindow::forceContentAdaptation()
         }
         
         // 设置基准宽度和高度为最大值
-        baseWidth = maxWidth;
-        baseHeight = maxHeight;
-        LOG_INFO(QString("MainWindow: 设置基准窗口大小(考虑所有充电枪界面): 宽度=%1, 高度=%2").arg(baseWidth).arg(baseHeight));
+        m_baseWidth = maxWidth;
+        m_baseHeight = maxHeight;
+        LOG_INFO(QString("MainWindow: 设置基准窗口大小(考虑所有充电枪界面): 宽度=%1, 高度=%2").arg(m_baseWidth).arg(m_baseHeight));
     }
     
     // 后续调整时，保持基准大小不变
-    if (width() != baseWidth || height() != baseHeight) {
-        LOG_INFO(QString("MainWindow: 标准化窗口大小 - 从(宽度=%1, 高度=%2) 调整到(宽度=%3, 高度=%4)").arg(width()).arg(height()).arg(baseWidth).arg(baseHeight));
-        resize(baseWidth, baseHeight);
+    if (width() != m_baseWidth || height() != m_baseHeight) {
+        LOG_INFO(QString("MainWindow: 标准化窗口大小 - 从(宽度=%1, 高度=%2) 调整到(宽度=%3, 高度=%4)").arg(width()).arg(height()).arg(m_baseWidth).arg(m_baseHeight));
+        resize(m_baseWidth, m_baseHeight);
     }
     
     // 更新理想大小
