@@ -8,6 +8,8 @@
 #include <QApplication>
 #include <QStyleFactory>
 #include <QKeyEvent>
+#include <QScreen>
+#include <QDesktopWidget>
 #include "../../log/logmanager.h"
 
 MainWindow::MainWindow(QWidget *parent)
@@ -37,8 +39,40 @@ MainWindow::MainWindow(QWidget *parent)
         m_gunUIs[i].maintenanceWidget = nullptr;
     }
 
-    // 设置窗口大小
-    resize(800, 480);
+    // 自动获取屏幕分辨率并设置窗口大小
+    // 优先使用QScreen类(Qt 5+)获取分辨率
+    int screenWidth = 800;
+    int screenHeight = 480;
+
+#if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
+    // 使用Qt 5及以上版本的QScreen API
+    QScreen *primaryScreen = QGuiApplication::primaryScreen();
+    if (primaryScreen) {
+        QRect screenGeometry = primaryScreen->geometry();
+        screenWidth = screenGeometry.width();
+        screenHeight = screenGeometry.height();
+        LOG_INFO(QString("MainWindow: 使用QScreen获取屏幕分辨率成功 - 宽度: %1, 高度: %2").arg(screenWidth).arg(screenHeight));
+    } else {
+        LOG_WARNING("MainWindow: 无法获取主屏幕信息，使用默认分辨率");
+    }
+#else
+    // 兼容Qt 4版本使用QDesktopWidget
+    QDesktopWidget *desktopWidget = QApplication::desktop();
+    if (desktopWidget) {
+        QRect screenGeometry = desktopWidget->screenGeometry();
+        screenWidth = screenGeometry.width();
+        screenHeight = screenGeometry.height();
+        LOG_INFO(QString("MainWindow: 使用QDesktopWidget获取屏幕分辨率成功 - 宽度: %1, 高度: %2").arg(screenWidth).arg(screenHeight));
+    } else {
+        LOG_WARNING("MainWindow: 无法获取桌面信息，使用默认分辨率");
+    }
+#endif
+
+    // 设置窗口大小为屏幕分辨率
+    resize(screenWidth, screenHeight);
+
+    // 输出设置后的窗口大小日志
+    LOG_INFO(QString("MainWindow: 窗口大小已设置为 - 宽度: %1, 高度: %2").arg(screenWidth).arg(screenHeight));
 
     // 创建中心部件
     QWidget *centralWidget = new QWidget(this);

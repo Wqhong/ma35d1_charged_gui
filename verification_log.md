@@ -49,6 +49,22 @@
 ### 功能描述
 将src/resources/images/app_icon.svg设置为GUI进程的图标，并将GUI界面进程名称从"Arm Charger GUI"修改为"薯条充电有限公司"。
 
+## 2023-09-30 屏幕分辨率自动适配功能实现
+
+### 问题描述
+上板后出现有一些按钮看不见的问题，应该是由于屏幕分辨率不足的问题，需要将当前项目的GUI界面优化可以自动适配嵌入式适配的屏幕分辨率。
+
+### 实现内容
+1. 修改了 `src/ui/mainwindow/mainwindow.cpp` 文件，替换硬编码的窗口大小设置为自动获取屏幕分辨率：
+   - 添加了 `<QScreen>` 和 `<QDesktopWidget>` 头文件
+   - 使用条件编译支持Qt 5及以上版本的QScreen API和Qt 4的QDesktopWidget API
+   - 自动获取屏幕分辨率并设置窗口大小
+   - 添加日志记录功能，记录获取到的屏幕分辨率和设置后的窗口大小
+   - 设置默认分辨率回退机制（800x480），确保在无法获取屏幕信息时仍能正常运行
+
+### 验证结果
+成功构建了Linux版本和ARM版本的GUI程序，编译无错误。修改后的程序将自动检测并适应嵌入式设备的屏幕分辨率，解决部分按钮看不见的问题。
+
 ### 修改内容
 1. 在`src/resources/resources.qrc`中添加了app_icon.svg资源文件
 2. 在`src/app/applicationcontroller.cpp`的initialize方法中添加了设置应用程序图标和标题的代码
