@@ -182,6 +182,9 @@ QString unselectedBorder = "border: 2px solid #BDBDBD;"; // 浅灰色边框，�
   - 将静态变量`baseWidth`和`baseHeight`替换为类成员变量`m_baseWidth`和`m_baseHeight`
   - 确保`setCurrentGunId`和`forceContentAdaptation`方法使用相同的基准大小值
   - 在构造函数中初始化这些成员变量，并在充电枪切换时立即应用基准大小
+- 进一步优化（2023-09-30）：优化基准尺寸计算逻辑，确保首次初始化时就计算所有充电枪界面的最大尺寸作为基准
+- 改进setCurrentGunId方法，在切换前检查并计算基准尺寸，切换后立即强制应用基准尺寸
+- 在MainWindow构造函数中提前调用forceContentAdaptation()方法，确保窗口初始化时就计算基准尺寸
 - 添加详细的日志记录，便于追踪窗口大小标准化过程
 
 **验证结果**：
@@ -191,3 +194,4 @@ QString unselectedBorder = "border: 2px solid #BDBDBD;"; // 浅灰色边框，�
 - 充电枪切换时界面宽度和高度均保持一致，彻底解决了充电枪B窗口高度被拉长的问题
 - 进一步优化基准尺寸计算逻辑，确保在首次切换充电枪前就已正确计算所有充电枪界面的最大尺寸
 - 改进setCurrentGunId方法，确保在切换充电枪后立即强制应用基准尺寸，防止首次切换到充电枪B时界面超出屏幕边界
+- 在构造函数中提前计算基准尺寸，彻底解决首次切换充电枪B时界面超出屏幕边界的问题

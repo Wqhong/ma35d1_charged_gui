@@ -76,6 +76,9 @@ MainWindow::MainWindow(QWidget *parent)
     m_idealSize = size();
     m_lastWindowedSize = m_idealSize;
 
+    // 在初始化窗口时就计算基准尺寸，避免首次切换充电枪时出现界面异常
+    forceContentAdaptation();
+
     // 检查并适配屏幕分辨率
     checkAndAdaptScreenResolution();
 
