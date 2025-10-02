@@ -175,6 +175,15 @@ public:
     // 切换到待机界面
     void switchToStandbyInterface();
     
+    // 切换到启动界面
+    void switchToStartingInterface();
+    
+    // 切换到充电界面
+    void switchToChargingInterface();
+    
+    // 切换到维护界面
+    void switchToMaintenanceInterface();
+    
     // 显示错误消息
     void showErrorMessage(const QString& message);
     

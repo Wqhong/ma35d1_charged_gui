@@ -216,18 +216,18 @@ private:
 };
 
 // 方便使用的宏定义
-#define LOG_DEBUG(format, ...) LogManager::getInstance()->debug(format, ##__VA_ARGS__)
-#define LOG_INFO(format, ...) LogManager::getInstance()->info(format, ##__VA_ARGS__)
-#define LOG_WARNING(format, ...) LogManager::getInstance()->warning(format, ##__VA_ARGS__)
-#define LOG_ERROR(format, ...) LogManager::getInstance()->error(format, ##__VA_ARGS__)
-#define LOG_FATAL(format, ...) LogManager::getInstance()->fatal(format, ##__VA_ARGS__)
+#define LOG_DEBUG(format, ...) LogManager::getInstance()->debug("[%s:%d] " format, __func__, __LINE__, ##__VA_ARGS__)
+#define LOG_INFO(format, ...) LogManager::getInstance()->info("[%s:%d] " format, __func__, __LINE__, ##__VA_ARGS__)
+#define LOG_WARNING(format, ...) LogManager::getInstance()->warning("[%s:%d] " format, __func__, __LINE__, ##__VA_ARGS__)
+#define LOG_ERROR(format, ...) LogManager::getInstance()->error("[%s:%d] " format, __func__, __LINE__, ##__VA_ARGS__)
+#define LOG_FATAL(format, ...) LogManager::getInstance()->fatal("[%s:%d] " format, __func__, __LINE__, ##__VA_ARGS__)
 
 #ifdef QT_CORE_LIB
-#define LOG_QDEBUG(message) LogManager::getInstance()->debug(message)
-#define LOG_QINFO(message) LogManager::getInstance()->info(message)
-#define LOG_QWARNING(message) LogManager::getInstance()->warning(message)
-#define LOG_QERROR(message) LogManager::getInstance()->error(message)
-#define LOG_QFATAL(message) LogManager::getInstance()->fatal(message)
+#define LOG_QDEBUG(message) LogManager::getInstance()->debug(QString("[%1:%2] %3").arg(__func__).arg(__LINE__).arg(message))
+#define LOG_QINFO(message) LogManager::getInstance()->info(QString("[%1:%2] %3").arg(__func__).arg(__LINE__).arg(message))
+#define LOG_QWARNING(message) LogManager::getInstance()->warning(QString("[%1:%2] %3").arg(__func__).arg(__LINE__).arg(message))
+#define LOG_QERROR(message) LogManager::getInstance()->error(QString("[%1:%2] %3").arg(__func__).arg(__LINE__).arg(message))
+#define LOG_QFATAL(message) LogManager::getInstance()->fatal(QString("[%1:%2] %3").arg(__func__).arg(__LINE__).arg(message))
 #endif
 
 #endif // LOGMANAGER_H

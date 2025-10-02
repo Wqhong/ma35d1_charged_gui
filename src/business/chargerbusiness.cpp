@@ -204,25 +204,25 @@ void ChargerBusiness::onDisconnected()
 
         // 确保信号槽连接正确
         if (!connect(m_reconnectTimer, &QTimer::timeout, this, &ChargerBusiness::attemptReconnect, Qt::DirectConnection)) {
-            qWarning() << "警告：重连定时器信号槽连接失败！";
+            LOG_WARNING("警告：重连定时器信号槽连接失败！");
         } else {
-            qInfo() << "确认重连定时器信号槽连接成功";
+            LOG_INFO("确认重连定时器信号槽连接成功");
         }
 
         m_reconnectTimer->start();
-        qInfo() << "重连定时器已启动，间隔=" << m_reconnectTimer->interval() << "ms";
-        qInfo() << "重连定时器状态: 活动=" << m_reconnectTimer->isActive();
+        LOG_INFO("重连定时器已启动，间隔=%d ms", m_reconnectTimer->interval());
+        LOG_INFO("重连定时器状态: 活动=%d", m_reconnectTimer->isActive());
     }
 
     // 添加一个单触发定时器进行额外的重连尝试
-    qInfo() << "设置1秒后通过单触发定时器再次尝试重连";
+    LOG_INFO("设置1秒后通过单触发定时器再次尝试重连");
     QTimer::singleShot(1000, this, [this]() {
-        qInfo() << "单触发定时器触发，执行重连尝试";
+        LOG_INFO("单触发定时器触发，执行重连尝试");
         attemptReconnect();
     });
 
-    qInfo() << "onDisconnected()方法执行完成";
-    qInfo() << "=======================================";
+    LOG_INFO("onDisconnected()方法执行完成");
+    LOG_INFO("=======================================");
 }
 
 void ChargerBusiness::onStatusReceived(const StatusMessage &status)
@@ -237,7 +237,7 @@ void ChargerBusiness::onStatusReceived(const StatusMessage &status)
 
 void ChargerBusiness::onErrorOccurred(const QString &errorMsg)
 {
-    qWarning() << "IPC错误: " << errorMsg;
+    LOG_WARNING("IPC错误: %s", qPrintable(errorMsg));
 
     // 连接相关的错误
     if (errorMsg.contains("连接失败") || errorMsg.contains("连接已关闭") || errorMsg.contains("读取数据错误") ||
@@ -246,8 +246,8 @@ void ChargerBusiness::onErrorOccurred(const QString &errorMsg)
 
         // 检查当前是否已经是维护状态，如果不是则切换
         if (m_businessInterface->getCurrentState() != AppState::Maintenance) {
-            qInfo() << "连接错误";
-            qInfo() << "切换到维护状态";
+            LOG_INFO("连接错误");
+            LOG_INFO("切换到维护状态");
 
             // 切换到维护状态
             BusinessData maintenanceData;
@@ -257,7 +257,7 @@ void ChargerBusiness::onErrorOccurred(const QString &errorMsg)
 
         // 维护状态切换完成后，确保自动重连机制已启动
         if (m_isRunning && !m_reconnectTimer->isActive()) {
-            qInfo() << "启动自动重连机制";
+            LOG_INFO("启动自动重连机制");
 
             // 根据错误类型动态调整重连间隔
             if (errorMsg.contains("No such file or directory")) {
@@ -405,6 +405,7 @@ void ChargerBusiness::onOperationRequested(const QString &operation, int gunId, 
 
 BusinessData ChargerBusiness::convertToBusinessData(const StatusMessage &status)
 {
+    LOG_DEBUG("ChargerBusiness: 开始转换状态消息到业务数据");
     BusinessData data;
 
     // 填充业务数据
@@ -414,19 +415,26 @@ BusinessData ChargerBusiness::convertToBusinessData(const StatusMessage &status)
     data.power = status.current * status.voltage / 1000.0;  // 转换为kW
     data.chargingTime = status.chargingTime;
     data.gunId = status.gunId;
+    
+    LOG_DEBUG("ChargerBusiness: 转换数据 - 充电枪ID: %d, 电量: %.2f%%, 电流: %.2fA, 电压: %.2fV", 
+             data.gunId, data.soc, data.current, data.voltage);
+              
     // 将接收到的int类型gunState转换回ChargerDataTypes::GunState枚举类型
     // 添加验证逻辑，确保转换后的值在枚举的有效范围内
     int gunStateValue = status.gunState;
     if (gunStateValue >= static_cast<int>(ChargerDataTypes::GunState::OFFLINE) &&
         gunStateValue <= static_cast<int>(ChargerDataTypes::GunState::UNRETURNED)) {
         data.gunState = static_cast<ChargerDataTypes::GunState>(gunStateValue);
+        LOG_DEBUG("ChargerBusiness: 转换充电枪状态成功 - 原状态值: %d, 转换后状态: %d", 
+                 gunStateValue, static_cast<int>(data.gunState));
     } else {
         // 如果值不在有效范围内，默认为未连接状态
-        LOG_WARNING("接收到无效的gunState值: %d，将使用默认值DISCONNECTED", gunStateValue);
+        LOG_WARNING("ChargerBusiness: 接收到无效的gunState值: %d，将使用默认值DISCONNECTED", gunStateValue);
         data.gunState = ChargerDataTypes::GunState::DISCONNECTED;
     }
 
     // 根据状态设置消息
+    LOG_DEBUG("ChargerBusiness: 应用状态: %d", static_cast<int>(status.state));
     switch (status.state) {
     case AppState::Standby:
         data.message = "待机状态，等待充电请求";
@@ -438,16 +446,25 @@ BusinessData ChargerBusiness::convertToBusinessData(const StatusMessage &status)
         data.message = "充电中，请不要断开连接";
         data.energy = data.power * status.chargingTime / 60.0;  // 计算能量
         data.chargedAmount = data.energy * 1.5;  // 假设电价为1.5元/kWh
+        LOG_DEBUG("ChargerBusiness: 充电中 - 功率: %.2fkW, 充电时间: %d分钟, 能量: %.2fkWh, 金额: %.2f元", 
+                 data.power, data.chargingTime, data.energy, data.chargedAmount);
         break;
     case AppState::Charged:
         data.message = "充电完成，感谢使用";
         data.energy = data.power * status.chargingTime / 60.0;
         data.chargedAmount = data.energy * 1.5;
+        LOG_DEBUG("ChargerBusiness: 充电完成 - 总能量: %.2fkWh, 总金额: %.2f元", 
+                 data.energy, data.chargedAmount);
         break;
     case AppState::Maintenance:
         data.message = "系统维护中，请稍后再试";
         break;
+    default:
+        LOG_WARNING("ChargerBusiness: 接收到未知的应用状态: %d", static_cast<int>(status.state));
+        data.message = "系统运行中";
+        break;
     }
 
+    LOG_DEBUG("ChargerBusiness: 状态消息转换完成，返回业务数据");
     return data;
 }

@@ -161,7 +161,7 @@ void LogManager::log(LogLevel level, const char* format, va_list args) {
     const size_t bufferSize = 2048;
     char buffer[bufferSize];
     
-    // 先格式化用户提供的消息
+    // 先格式化用户提供的消息（已经包含了函数名和行号）
     vsnprintf(buffer, bufferSize, format, args);
     
     // 获取当前时间

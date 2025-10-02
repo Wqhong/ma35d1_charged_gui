@@ -354,7 +354,7 @@ void UIStateManager::handleStateChangedEvent(const StateChangedEvent& event)
         // 更新UI数据
         updateUIData(event.data);
     } else {
-        LOG_ERROR("UIStateManager: Invalid gun ID %d in StateChangedEvent", event.data.gunId);
+        LOG_ERROR("UIStateManager: Invalid gun ID %d in StateChangedEvent - valid range is 1-2", event.data.gunId);
     }
 }
 
@@ -368,34 +368,42 @@ void UIStateManager::handleUserActionEvent(const UserActionEvent& event)
         return;
     }
     
+    // 验证充电枪ID的有效性
+    if (event.action != UserActionEvent::ResetIPCConnection && event.action != UserActionEvent::ToggleFullScreen && 
+        (event.gunId < 1 || event.gunId > 2)) {
+        LOG_ERROR("UIStateManager: Invalid gun ID %d for user action %d", 
+                 event.gunId, static_cast<int>(event.action));
+        return;
+    }
+    
     // 根据用户操作执行相应的UI操作
     switch (event.action) {
     case UserActionEvent::ScanCodeCharging:
-        if (event.gunId >= 1 && event.gunId <= 2) {
-            m_mainWindow->setCurrentGunId(event.gunId);
-            m_mainWindow->switchToScanCodeInterface();
-        }
+        LOG_INFO("UIStateManager: User requested scan code charging for gun %d", event.gunId);
+        m_mainWindow->setCurrentGunId(event.gunId);
+        m_mainWindow->switchToScanCodeInterface();
         break;
     case UserActionEvent::ContinueCharging:
-        if (event.gunId >= 1 && event.gunId <= 2) {
-            m_mainWindow->setCurrentGunId(event.gunId);
-            m_mainWindow->switchToState(event.gunId, MainWindow::Status::Starting);
-        }
+        LOG_INFO("UIStateManager: User requested continue charging for gun %d", event.gunId);
+        m_mainWindow->setCurrentGunId(event.gunId);
+        m_mainWindow->switchToState(event.gunId, MainWindow::Status::Starting);
         break;
     case UserActionEvent::ReturnToStandby:
-        if (event.gunId >= 1 && event.gunId <= 2) {
-            m_mainWindow->setCurrentGunId(event.gunId);
-            m_mainWindow->switchToStandbyInterface();
-        }
+        LOG_INFO("UIStateManager: User requested return to standby for gun %d", event.gunId);
+        m_mainWindow->setCurrentGunId(event.gunId);
+        m_mainWindow->switchToStandbyInterface();
         break;
     case UserActionEvent::ResetIPCConnection:
+        LOG_INFO("UIStateManager: User requested reset IPC connection");
         m_mainWindow->resetIPCConnection();
         break;
     case UserActionEvent::ToggleFullScreen:
+        LOG_INFO("UIStateManager: User requested toggle full screen");
         m_mainWindow->toggleFullScreen();
         break;
     default:
-        LOG_WARNING("UIStateManager: Unknown user action: %d", static_cast<int>(event.action));
+        LOG_WARNING("UIStateManager: Unknown user action: %d with gunId: %d", 
+                   static_cast<int>(event.action), event.gunId);
         break;
     }
 }

@@ -204,6 +204,17 @@ void IPCClient::checkConnectionHealth()
         return;
     }
     
-    // 尝试发送心跳包或检查套接字状态
-    // 这里可以添加更多的健康检查逻辑
+    // 尝试发送心跳包以验证连接状态
+    char heartbeat = 'H';
+    ssize_t sentBytes = send(m_socketFd, &heartbeat, sizeof(heartbeat), MSG_DONTWAIT | MSG_NOSIGNAL);
+    if (sentBytes < 0) {
+        // 判断错误类型是否是EWOULDBLOCK/EAGAIN（表示非阻塞模式下暂时无法发送）
+        if (errno != EWOULDBLOCK && errno != EAGAIN) {
+            // 其他错误表示连接可能已断开
+            QString errorMsg = QString("连接健康检查失败: %1").arg(strerror(errno));
+            LOG_WARNING("IPCClient: %s", qPrintable(errorMsg));
+            emit errorOccurred(errorMsg);
+            disconnectFromServer();
+        }
+    }
 }
