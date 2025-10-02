@@ -44,31 +44,50 @@ public:
     // 连接到服务器
     bool connectToServer();
 
-    // 断开连接
+    // 断开与服务器的连接
     void disconnectFromServer();
 
-    // 发送消息给服务器
+    // 发送消息
     bool sendMessage(const char *message, size_t length);
-    
-    // 检查连接状态
+
+    // 检查是否已连接
     bool isConnected() const;
 
+    // 设置自动重连功能
+    void setAutoReconnectEnabled(bool enable);
+    
+    // 获取自动重连功能状态
+    bool autoReconnectEnabled() const;
+
+    // 设置重连间隔
+    void setReconnectInterval(int interval);
+
+    // 设置最大重连尝试次数
+    void setMaxReconnectAttempts(int attempts);
 
 signals:
-    // 连接状态变化信号
+    // 连接成功信号
     void connected();
+
+    // 断开连接信号
     void disconnected();
 
-    // 接收到状态信息信号
+    // 接收到状态消息信号
     void statusReceived(const StatusMessage &status);
 
-    // 错误信号
+    // 错误发生信号
     void errorOccurred(const QString &errorMsg);
 
+    // 达到最大重连尝试次数信号
+    void maxReconnectAttemptsReached();
+
 private slots:
-    // 处理套接字数据
+    // 处理套接字可读事件
     void onSocketReadyRead();
-    
+
+    // 处理重连定时器
+    void onReconnectTimer();
+
     // 检查连接健康状态
     void checkConnectionHealth();
 
@@ -79,14 +98,29 @@ private:
     // 套接字通知器
     QSocketNotifier *m_socketNotifier;
 
-    // 互斥锁，保护共享数据
-    QMutex m_mutex;
-
     // 连接状态
-    std::atomic<bool> m_isConnected;
-    
+    bool m_isConnected;
+
+    // 是否启用自动重连
+    bool m_autoReconnectEnabled;
+
+    // 重连间隔（毫秒）
+    int m_reconnectInterval;
+
+    // 最大重连尝试次数
+    int m_maxReconnectAttempts;
+
+    // 当前重连尝试次数
+    int m_reconnectAttempts;
+
+    // 重连定时器
+    QTimer *m_reconnectTimer;
+
     // 连接健康检查定时器
     QTimer *m_healthCheckTimer;
+
+    // 互斥锁，保护共享资源
+    QMutex m_mutex;
 };
 
 #endif // IPCCLIENT_H

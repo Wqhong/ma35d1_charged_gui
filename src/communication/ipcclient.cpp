@@ -11,15 +11,28 @@ IPCClient::IPCClient(QObject *parent)
     , m_socketFd(-1)
     , m_socketNotifier(nullptr)
     , m_isConnected(false)
+    , m_autoReconnectEnabled(true)
+    , m_reconnectInterval(3000) // 默认3秒后重连
+    , m_maxReconnectAttempts(5) // 默认最大重连次数
+    , m_reconnectAttempts(0)
 {
     // 创建连接健康检查定时器
     m_healthCheckTimer = new QTimer(this);
     m_healthCheckTimer->setInterval(5000); // 每5秒检查一次
     connect(m_healthCheckTimer, &QTimer::timeout, this, &IPCClient::checkConnectionHealth);
+    
+    // 创建自动重连定时器
+    m_reconnectTimer = new QTimer(this);
+    m_reconnectTimer->setSingleShot(true);
+    connect(m_reconnectTimer, &QTimer::timeout, this, &IPCClient::onReconnectTimer);
 }
 
 IPCClient::~IPCClient()
 {
+    // 停止所有定时器
+    m_healthCheckTimer->stop();
+    m_reconnectTimer->stop();
+    
     disconnectFromServer();
 }
 
@@ -86,6 +99,9 @@ bool IPCClient::connectToServer()
     LOG_INFO("IPCClient: 成功连接到服务器");
     emit connected();
 
+    // 重置重连计数器
+    m_reconnectAttempts = 0;
+    
     // 启动连接健康检查
     m_healthCheckTimer->start();
 
@@ -102,6 +118,9 @@ void IPCClient::disconnectFromServer()
 
     // 停止健康检查定时器
     m_healthCheckTimer->stop();
+    
+    // 停止重连定时器（避免在断开连接过程中触发重连）
+    m_reconnectTimer->stop();
 
     // 移除套接字通知器
     if (m_socketNotifier) {
@@ -119,6 +138,15 @@ void IPCClient::disconnectFromServer()
     m_isConnected = false;
     LOG_INFO("IPCClient: 已从服务器断开连接");
     emit disconnected();
+    
+    // 如果启用了自动重连且未达到最大重连次数，启动重连定时器
+    if (m_autoReconnectEnabled && m_reconnectAttempts < m_maxReconnectAttempts) {
+        m_reconnectAttempts++;
+        // 计算重连间隔：首次使用默认间隔，之后每次翻倍但不超过60秒
+        int nextInterval = (m_reconnectAttempts == 1) ? m_reconnectInterval : std::min(m_reconnectInterval * (1 << (m_reconnectAttempts - 1)), 60000);
+        LOG_INFO("IPCClient: 计划在 %dms 后进行第 %d 次重连", nextInterval, m_reconnectAttempts);
+        m_reconnectTimer->start(nextInterval);
+    }
 }
 
 bool IPCClient::sendMessage(const char *message, size_t length)
@@ -143,6 +171,55 @@ bool IPCClient::sendMessage(const char *message, size_t length)
 bool IPCClient::isConnected() const
 {
     return m_isConnected;
+}
+
+void IPCClient::setAutoReconnectEnabled(bool enable)
+{
+    QMutexLocker locker(&m_mutex);
+    m_autoReconnectEnabled = enable;
+    
+    if (!enable) {
+        // 如果禁用自动重连，停止当前的重连定时器
+        m_reconnectTimer->stop();
+    }
+    
+    LOG_INFO("IPCClient: 自动重连功能已%s", enable ? "启用" : "禁用");
+}
+
+bool IPCClient::autoReconnectEnabled() const
+{
+    return m_autoReconnectEnabled;
+}
+
+void IPCClient::setReconnectInterval(int interval)
+{
+    QMutexLocker locker(&m_mutex);
+    
+    if (interval < 500) { // 最小间隔为500毫秒
+        interval = 500;
+    } else if (interval > 60000) { // 最大间隔为60秒
+        interval = 60000;
+    }
+    
+    m_reconnectInterval = interval;
+    m_reconnectTimer->setInterval(interval);
+    
+    LOG_INFO("IPCClient: 重连间隔已设置为 %d 毫秒", interval);
+}
+
+void IPCClient::setMaxReconnectAttempts(int attempts)
+{
+    QMutexLocker locker(&m_mutex);
+    
+    if (attempts < 0) {
+        attempts = 0;
+    } else if (attempts > 10) { // 最大重连次数为10次
+        attempts = 10;
+    }
+    
+    m_maxReconnectAttempts = attempts;
+    
+    LOG_INFO("IPCClient: 最大重连次数已设置为 %d 次", attempts);
 }
 
 void IPCClient::onSocketReadyRead()
@@ -182,7 +259,38 @@ void IPCClient::onSocketReadyRead()
     } else {
         // 收到不完整的消息，可能是连接出现问题
         LOG_WARNING("IPCClient: 收到不完整的消息，字节数: %zd", bytesRead);
-        // 不立即断开连接，但记录警告
+        QString errorMsg = QString("收到不完整的消息，字节数: %1")
+                            .arg(static_cast<int>(bytesRead));
+        emit errorOccurred(errorMsg);
+        disconnectFromServer();
+    }
+}
+
+void IPCClient::onReconnectTimer()
+{
+    if (!m_autoReconnectEnabled) {
+        return;
+    }
+    
+    LOG_INFO("IPCClient: 执行第 %d 次自动重连尝试", m_reconnectAttempts);
+    
+    // 尝试重新连接
+    if (connectToServer()) {
+        LOG_INFO("IPCClient: 自动重连成功");
+    } else {
+        LOG_WARNING("IPCClient: 自动重连失败，剩余重连次数: %d", 
+                   m_maxReconnectAttempts - m_reconnectAttempts);
+        
+        // 如果未达到最大重连次数，继续安排下一次重连
+        if (m_reconnectAttempts < m_maxReconnectAttempts) {
+            // 计算重连间隔：首次使用默认间隔，之后每次翻倍但不超过60秒
+            int nextInterval = (m_reconnectAttempts == 1) ? m_reconnectInterval : std::min(m_reconnectInterval * (1 << (m_reconnectAttempts - 1)), 60000);
+            LOG_INFO("IPCClient: 计划在 %dms 后进行下一次重连", nextInterval);
+            m_reconnectTimer->start(nextInterval);
+        } else {
+            LOG_ERROR("IPCClient: 已达到最大重连次数 %d 次，停止自动重连", m_maxReconnectAttempts);
+            emit maxReconnectAttemptsReached();
+        }
     }
 }
 

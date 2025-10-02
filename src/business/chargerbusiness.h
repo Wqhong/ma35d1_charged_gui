@@ -42,9 +42,6 @@ private slots:
 
     // 处理业务操作请求
     void onOperationRequested(const QString &operation, int gunId, const QString &param);
-    
-    // 执行重连尝试
-    void attemptReconnect();
 
 public slots:
     // 重置IPC连接
@@ -63,12 +60,6 @@ private:
 
     // 连接状态
     bool m_isRunning;
-    
-    // 重连定时器
-    QTimer *m_reconnectTimer;
-    
-    // 重连尝试次数计数
-    int m_reconnectAttempts;
 };
 
 #endif // CHARGERBUSINESS_H
