@@ -46,6 +46,10 @@ set(GUI_SOURCES
     ui/components/maintenancewidget.cpp
     common/eventbus.cpp
     common/applicationevents.h
+    domain/models/charginggun.cpp
+    domain/models/chargingsession.cpp
+    domain/services/chargingservice.cpp
+    domain/repositories/memorysessionrepository.cpp
 )
 
 # 添加头文件
@@ -68,6 +72,11 @@ set(GUI_HEADERS
     data/charginginterface.h
     data/chargedinterface.h
     data/maintenanceinterface.h
+    domain/models/charginggun.h
+    domain/models/chargingsession.h
+    domain/services/chargingservice.h
+    domain/repositories/sessionrepository.h
+    domain/repositories/memorysessionrepository.h
 )
 
 # 添加UI文件
@@ -94,6 +103,10 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/common
     ${CMAKE_CURRENT_SOURCE_DIR}/communication
     ${CMAKE_CURRENT_SOURCE_DIR}/data
+    ${CMAKE_CURRENT_SOURCE_DIR}/domain
+    ${CMAKE_CURRENT_SOURCE_DIR}/domain/models
+    ${CMAKE_CURRENT_SOURCE_DIR}/domain/repositories
+    ${CMAKE_CURRENT_SOURCE_DIR}/domain/services
     ${CMAKE_CURRENT_SOURCE_DIR}/interface
     ${CMAKE_CURRENT_SOURCE_DIR}/statemanagement
     ${CMAKE_CURRENT_SOURCE_DIR}/ui
