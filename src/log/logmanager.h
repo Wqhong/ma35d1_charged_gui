@@ -69,6 +69,18 @@ public:
     LogLevel getLogLevel() const;
 
     /**
+     * @brief 设置是否启用控制台输出
+     * @param enable 是否启用控制台输出
+     */
+    void setConsoleOutputEnabled(bool enable);
+
+    /**
+     * @brief 获取控制台输出是否启用
+     * @return 控制台输出是否启用
+     */
+    bool isConsoleOutputEnabled() const;
+
+    /**
      * @brief 关闭日志系统
      */
     void shutdown();
@@ -200,6 +212,7 @@ private:
     std::string m_logFilePath;             // 日志文件路径
     size_t m_maxFileSize;                  // 日志文件最大大小
     bool m_isInitialized;                  // 是否已初始化
+    std::atomic<bool> m_enableConsoleOutput; // 是否启用控制台输出
 };
 
 // 方便使用的宏定义

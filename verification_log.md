@@ -2,6 +2,24 @@
 
 此日志用于记录项目的验证过程和结果。
 
+## 2023-10-02 日志模块优化
+
+### 优化内容
+1. **添加控制台输出开关**：
+   - 在`LogManager`类中添加了`setConsoleOutputEnabled(bool enable)`和`isConsoleOutputEnabled()`方法
+   - 添加了`m_enableConsoleOutput`成员变量用于控制控制台输出状态
+   - 默认将控制台输出设置为关闭状态
+
+2. **优化日志输出逻辑**：
+   - 修改了`log()`方法，在输出到控制台和Qt调试控制台前检查开关状态
+   - 确保无论是否启用控制台输出，日志仍然会写入文件
+
+### 验证结果
+- 成功构建Linux GUI版本、Linux测试版本、ARM GUI版本和ARM测试版本
+- 所有可执行文件（LinuxChargerGUI、LinuxControlTest、ArmChargerGUI、ArmControlTest）均成功生成
+- 日志系统继续正常工作，日志仍会记录到文件中
+- 控制台输出默认关闭，不会在终端显示日志信息
+
 ## 2023-xx-xx 系统架构优化及功能完整性验证
 
 ### 优化内容

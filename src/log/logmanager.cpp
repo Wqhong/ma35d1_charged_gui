@@ -12,7 +12,8 @@ static std::mutex g_instanceMutex;
 LogManager::LogManager()
     : m_logLevel(LogLevel::INFO),
       m_maxFileSize(1024 * 1024),
-      m_isInitialized(false) {
+      m_isInitialized(false),
+      m_enableConsoleOutput(false) {  // 默认关闭控制台输出
 }
 
 // 析构函数实现
@@ -69,6 +70,16 @@ void LogManager::setLogLevel(LogLevel level) {
 // 获取当前日志级别实现
 LogLevel LogManager::getLogLevel() const {
     return m_logLevel;
+}
+
+// 设置是否启用控制台输出实现
+void LogManager::setConsoleOutputEnabled(bool enable) {
+    m_enableConsoleOutput = enable;
+}
+
+// 获取控制台输出是否启用实现
+bool LogManager::isConsoleOutputEnabled() const {
+    return m_enableConsoleOutput;
 }
 
 // 关闭日志系统实现
@@ -164,14 +175,16 @@ void LogManager::log(LogLevel level, const char* format, va_list args) {
     snprintf(logBuffer, sizeof(logBuffer), "[%s] [%s] %s\n", 
              timeStr.c_str(), levelStr, buffer);
     
-    // 输出到控制台
-    if (level >= LogLevel::ERROR) {
-        fputs(logBuffer, stderr);
-    } else {
-        fputs(logBuffer, stdout);
+    // 输出到控制台（如果启用）
+    if (m_enableConsoleOutput) {
+        if (level >= LogLevel::ERROR) {
+            fputs(logBuffer, stderr);
+        } else {
+            fputs(logBuffer, stdout);
+        }
+        fflush(stdout);
+        fflush(stderr);
     }
-    fflush(stdout);
-    fflush(stderr);
     
     // 输出到文件（如果文件已打开）
     if (m_logFile.is_open()) {
@@ -301,38 +314,41 @@ void LogManager::log(LogLevel level, const QString& message) {
     // 构建完整的日志消息
     QString logMessage = QString("[%1] [%2] %3\n").arg(timeStr).arg(levelStr).arg(message);
     
-    // 输出到控制台
-    QByteArray byteArray = logMessage.toLocal8Bit();
-    if (level >= LogLevel::ERROR) {
-        fputs(byteArray.constData(), stderr);
-    } else {
-        fputs(byteArray.constData(), stdout);
-    }
-    fflush(stdout);
-    fflush(stderr);
-    
-    // 输出到Qt调试控制台
-    switch (level) {
-        case LogLevel::DEBUG:
-            qDebug().noquote() << logMessage.trimmed();
-            break;
-        case LogLevel::INFO:
-            qInfo().noquote() << logMessage.trimmed();
-            break;
-        case LogLevel::WARNING:
-            qWarning().noquote() << logMessage.trimmed();
-            break;
-        case LogLevel::ERROR:
-        case LogLevel::FATAL:
-            qCritical().noquote() << logMessage.trimmed();
-            break;
-        default:
-            break;
+    // 输出到控制台和Qt调试控制台（如果启用）
+    if (m_enableConsoleOutput) {
+        QByteArray byteArray = logMessage.toLocal8Bit();
+        if (level >= LogLevel::ERROR) {
+            fputs(byteArray.constData(), stderr);
+        } else {
+            fputs(byteArray.constData(), stdout);
+        }
+        fflush(stdout);
+        fflush(stderr);
+        
+        // 输出到Qt调试控制台
+        switch (level) {
+            case LogLevel::DEBUG:
+                qDebug().noquote() << logMessage.trimmed();
+                break;
+            case LogLevel::INFO:
+                qInfo().noquote() << logMessage.trimmed();
+                break;
+            case LogLevel::WARNING:
+                qWarning().noquote() << logMessage.trimmed();
+                break;
+            case LogLevel::ERROR:
+            case LogLevel::FATAL:
+                qCritical().noquote() << logMessage.trimmed();
+                break;
+            default:
+                break;
+        }
     }
     
     // 输出到文件（如果文件已打开）
     if (m_logFile.is_open()) {
-        m_logFile << byteArray.constData();
+        QByteArray fileByteArray = logMessage.toLocal8Bit();
+        m_logFile << fileByteArray.constData();
         m_logFile.flush();
         
         // 检查并滚动日志文件
