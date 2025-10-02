@@ -26,6 +26,8 @@ set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/custom_charger_control.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/charger_control_base.cpp
     ${ROOT_DIR}/src/log/logmanager.cpp
+    ${ROOT_DIR}/src/log/logconfig.cpp
+    ${ROOT_DIR}/src/log/logutils.cpp
 )
 
 if(BUILD_FOR_ARM)

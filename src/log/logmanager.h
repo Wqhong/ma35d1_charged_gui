@@ -7,17 +7,12 @@
 #include <memory>
 #include <fstream>
 #include <atomic>
+#include <unordered_map>
 
-// 检查是否定义了QT宏，判断是否在Qt环境下
-#ifdef QT_CORE_LIB
-    #include <QString>
-    #include <QDateTime>
-    #include <QDebug>
-#endif
+// 前向声明LogConfig类
+class LogConfig;
 
-/**
- * @brief 日志级别枚举
- */
+// 日志级别枚举
 enum class LogLevel {
     DEBUG = 0,   // 调试信息，仅在开发环境使用
     INFO = 1,    // 普通信息，记录正常运行状态
@@ -25,6 +20,13 @@ enum class LogLevel {
     ERROR = 3,   // 错误信息，发生了错误但程序仍能继续运行
     FATAL = 4    // 致命错误，程序无法继续运行
 };
+
+// 检查是否定义了QT宏，判断是否在Qt环境下
+#ifdef QT_CORE_LIB
+    #include <QString>
+    #include <QDateTime>
+    #include <QDebug>
+#endif
 
 /**
  * @brief 日志管理器类 - 轻量级日志系统，适合MA35D1芯片
@@ -47,13 +49,20 @@ public:
 
     /**
      * @brief 初始化日志系统
+     * @param config 日志配置对象指针，为空则使用默认配置
+     * @return 是否初始化成功
+     */
+    bool initialize(LogConfig* config = nullptr);
+
+    /**
+     * @brief 使用默认配置初始化日志系统
      * @param level 默认日志级别
      * @param logFilePath 日志文件路径，为空则只输出到控制台
      * @param maxFileSize 日志文件最大大小（字节），超过后会滚动
      * @return 是否初始化成功
      */
     bool initialize(LogLevel level = LogLevel::INFO, 
-                   const std::string& logFilePath = "", 
+                   const std::string& logFilePath = "/tmp/charger_gui.log", 
                    size_t maxFileSize = 1024 * 1024); // 默认1MB
 
     /**
@@ -126,6 +135,12 @@ public:
      * @return 是否启用
      */
     bool isLevelEnabled(LogLevel level) const;
+    
+    // 检查是否启用了指定模块和级别的日志
+    bool isLevelEnabled(const std::string& moduleName, LogLevel level) const;
+    
+    // 获取当前线程ID的字符串表示
+    std::string getThreadIdString() const;
 
 #ifdef QT_CORE_LIB
     /**
@@ -213,6 +228,7 @@ private:
     size_t m_maxFileSize;                  // 日志文件最大大小
     bool m_isInitialized;                  // 是否已初始化
     std::atomic<bool> m_enableConsoleOutput; // 是否启用控制台输出
+    LogConfig* m_config;                   // 日志配置对象指针
 };
 
 // 方便使用的宏定义

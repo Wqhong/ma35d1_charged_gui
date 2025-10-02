@@ -1,4 +1,5 @@
 #include "logmanager.h"
+#include "logconfig.h"
 #include <cstring>
 #include <cstdio>
 #include <ctime>
@@ -13,7 +14,8 @@ LogManager::LogManager()
     : m_logLevel(LogLevel::INFO),
       m_maxFileSize(1024 * 1024),
       m_isInitialized(false),
-      m_enableConsoleOutput(false) {  // 默认关闭控制台输出
+      m_enableConsoleOutput(false),
+      m_config(nullptr) {
 }
 
 // 析构函数实现
@@ -33,8 +35,8 @@ LogManager* LogManager::getInstance() {
     return g_instance;
 }
 
-// 初始化日志系统实现
-bool LogManager::initialize(LogLevel level, const std::string& logFilePath, size_t maxFileSize) {
+// 初始化日志系统实现（使用LogConfig）
+bool LogManager::initialize(LogConfig* config) {
     std::lock_guard<std::mutex> lock(m_mutex);
 
     if (m_isInitialized) {
@@ -42,15 +44,25 @@ bool LogManager::initialize(LogLevel level, const std::string& logFilePath, size
         shutdown();
     }
 
+    // 如果没有提供配置，使用默认配置
+    if (config == nullptr) {
+        config = LogConfig::getInstance();
+    }
+    
+    m_config = config;
+    
     // 设置日志级别
-    m_logLevel = level;
+    m_logLevel = config->getGlobalLogLevel();
+    
+    // 设置控制台输出
+    m_enableConsoleOutput = config->isConsoleOutputEnabled();
     
     // 设置日志文件路径和最大大小
-    m_logFilePath = logFilePath;
-    m_maxFileSize = maxFileSize;
-
-    // 打开日志文件（如果指定了路径）
-    if (!m_logFilePath.empty()) {
+    if (config->isFileOutputEnabled()) {
+        m_logFilePath = config->getLogFilePath();
+        m_maxFileSize = config->getMaxFileSize();
+        
+        // 打开日志文件
         m_logFile.open(m_logFilePath, std::ios::out | std::ios::app);
         if (!m_logFile.is_open()) {
             // 文件打开失败，只输出到控制台
@@ -60,6 +72,25 @@ bool LogManager::initialize(LogLevel level, const std::string& logFilePath, size
 
     m_isInitialized = true;
     return true;
+}
+
+// 初始化日志系统实现（兼容旧接口）
+bool LogManager::initialize(LogLevel level, const std::string& logFilePath, size_t maxFileSize) {
+    // 使用单例获取配置实例
+    LogConfig* config = LogConfig::getInstance();
+    config->initializeDefaultConfig();
+    config->setGlobalLogLevel(level);
+    
+    if (!logFilePath.empty()) {
+        config->setFileOutputEnabled(true);
+        config->setLogFilePath(logFilePath);
+        config->setMaxFileSize(maxFileSize);
+    } else {
+        config->setFileOutputEnabled(false);
+    }
+    
+    // 调用新的初始化方法
+    return initialize(config);
 }
 
 // 设置日志级别实现
@@ -96,6 +127,29 @@ void LogManager::shutdown() {
 // 检查是否启用了指定级别的日志实现
 bool LogManager::isLevelEnabled(LogLevel level) const {
     return level >= m_logLevel;
+}
+
+// 检查是否启用了指定模块和级别的日志实现
+bool LogManager::isLevelEnabled(const std::string& moduleName, LogLevel level) const {
+    if (m_config == nullptr) {
+        return isLevelEnabled(level);
+    }
+    
+    LogLevel moduleLevel = m_config->getModuleLogLevel(moduleName);
+    return level >= moduleLevel;
+}
+
+// 获取当前线程ID的字符串表示实现
+std::string LogManager::getThreadIdString() const {
+    #ifdef _WIN32
+    DWORD threadId = GetCurrentThreadId();
+    #else
+    pthread_t threadId = pthread_self();
+    #endif
+    
+    std::stringstream ss;
+    ss << threadId;
+    return ss.str();
 }
 
 // 调试日志实现
@@ -161,7 +215,7 @@ void LogManager::log(LogLevel level, const char* format, va_list args) {
     const size_t bufferSize = 2048;
     char buffer[bufferSize];
     
-    // 先格式化用户提供的消息（已经包含了函数名和行号）
+    // 先格式化用户提供的消息
     vsnprintf(buffer, bufferSize, format, args);
     
     // 获取当前时间
@@ -171,9 +225,22 @@ void LogManager::log(LogLevel level, const char* format, va_list args) {
     const char* levelStr = getLevelString(level);
     
     // 构建完整的日志消息
-    char logBuffer[bufferSize + 128]; // 额外空间用于时间戳和日志级别
-    snprintf(logBuffer, sizeof(logBuffer), "[%s] [%s] %s\n", 
-             timeStr.c_str(), levelStr, buffer);
+    char logBuffer[bufferSize + 256]; // 额外空间用于时间戳、日志级别、函数名、行号和线程ID
+    
+    // 开始构建日志消息
+    std::string messagePrefix = "[" + timeStr + "] [" + levelStr + "]";
+    
+    // 如果启用了线程ID显示，添加线程ID
+    if (m_config != nullptr && m_config->isThreadIdEnabled()) {
+        messagePrefix += " [tid:" + getThreadIdString() + "]";
+    }
+    
+    // 添加消息内容
+    messagePrefix += " ";
+    
+    // 组合完整的日志消息
+    snprintf(logBuffer, sizeof(logBuffer), "%s%s\n", 
+             messagePrefix.c_str(), buffer);
     
     // 输出到控制台（如果启用控制台输出或日志级别为FATAL）
     if (m_enableConsoleOutput || level == LogLevel::FATAL) {
@@ -312,7 +379,16 @@ void LogManager::log(LogLevel level, const QString& message) {
     const char* levelStr = getLevelString(level);
     
     // 构建完整的日志消息
-    QString logMessage = QString("[%1] [%2] %3\n").arg(timeStr).arg(levelStr).arg(message);
+    QString logMessage;
+    logMessage = QString("[%1] [%2]").arg(timeStr).arg(levelStr);
+    
+    // 如果启用了线程ID显示，添加线程ID
+    if (m_config != nullptr && m_config->isThreadIdEnabled()) {
+        logMessage += " [tid:" + QString::fromStdString(getThreadIdString()) + "]";
+    }
+    
+    // 添加消息内容
+    logMessage += " " + message + "\n";
     
     // 输出到控制台和Qt调试控制台（如果启用控制台输出或日志级别为FATAL）
     if (m_enableConsoleOutput || level == LogLevel::FATAL) {

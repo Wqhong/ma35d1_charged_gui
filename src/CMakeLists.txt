@@ -44,7 +44,6 @@ set(GUI_SOURCES
     ui/components/chargingstatuswidget.cpp
     ui/components/chargedstatuswidget.cpp
     ui/components/maintenancewidget.cpp
-    log/logmanager.cpp
     common/eventbus.cpp
     common/applicationevents.h
 )
@@ -69,7 +68,6 @@ set(GUI_HEADERS
     data/charginginterface.h
     data/chargedinterface.h
     data/maintenanceinterface.h
-    log/logmanager.h
 )
 
 # 添加UI文件
@@ -116,11 +114,15 @@ set_target_properties(${GUI_TARGET_NAME} PROPERTIES
     AUTORCC ON
 )
 
-# 链接Qt库
+# 添加日志库目录
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/log)
+
+# 链接Qt库和日志库
 target_link_libraries(${GUI_TARGET_NAME} PRIVATE
     Qt5::Core
     Qt5::Gui
     Qt5::Widgets
+    log_manager
 )
 
 # 设置定义
@@ -175,6 +177,7 @@ if(BUILD_DEBUG_VERSION)
         Qt5::Core
         Qt5::Gui
         Qt5::Widgets
+        log_manager
     )
     set_target_properties(ChargerGUIDebug PROPERTIES
         AUTOMOC ON

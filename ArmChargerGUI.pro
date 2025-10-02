@@ -95,7 +95,9 @@ SOURCES += \
     src/ui/components/chargingstatuswidget.cpp \
     src/ui/components/chargedstatuswidget.cpp \
     src/ui/components/maintenancewidget.cpp \
-    src/log/logmanager.cpp
+    src/log/logmanager.cpp \
+    src/log/logconfig.cpp \
+    src/log/logutils.cpp
 
 HEADERS += \
     src/communication/ipcclient.h \
@@ -117,7 +119,9 @@ HEADERS += \
     src/data/charginginterface.h \
     src/data/chargedinterface.h \
     src/data/maintenanceinterface.h \
-    src/log/logmanager.h
+    src/log/logmanager.h \
+    src/log/logconfig.h \
+    src/log/logmacros.h
 
 FORMS += \
     src/ui/mainwindow/mainwindow.ui \
