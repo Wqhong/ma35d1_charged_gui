@@ -16,6 +16,11 @@ Makefile.*
 # Build directory and intermediate files
 build/
 
+# CMake generated files in root directory
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+
 # tmp test
 test/
 
