@@ -45,6 +45,8 @@ set(GUI_SOURCES
     ui/components/chargedstatuswidget.cpp
     ui/components/maintenancewidget.cpp
     log/logmanager.cpp
+    common/eventbus.cpp
+    common/applicationevents.h
 )
 
 # 添加头文件
@@ -91,6 +93,7 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/app
     ${CMAKE_CURRENT_SOURCE_DIR}/business
+    ${CMAKE_CURRENT_SOURCE_DIR}/common
     ${CMAKE_CURRENT_SOURCE_DIR}/communication
     ${CMAKE_CURRENT_SOURCE_DIR}/data
     ${CMAKE_CURRENT_SOURCE_DIR}/interface

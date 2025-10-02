@@ -7,6 +7,8 @@
 #include "../interface/businessinterface.h"
 #include "../statemanagement/uistatemanager.h"
 #include "../business/chargerbusiness.h"
+#include "../common/eventbus.h"     // 包含事件总线
+#include "../common/applicationevents.h" // 包含应用事件类型
 
 /**
  * @brief 应用程序控制器
@@ -17,35 +19,38 @@
 class ApplicationController : public QObject
 {
     Q_OBJECT
-
 public:
-    explicit ApplicationController(QApplication *app, QObject *parent = nullptr);
+    // 构造函数 - 支持依赖注入
+    explicit ApplicationController(QApplication *app, 
+                                  MainWindow *mainWindow = nullptr,
+                                  BusinessInterface *businessInterface = nullptr,
+                                  UIStateManager *uiStateManager = nullptr,
+                                  ChargerBusiness *chargerBusiness = nullptr,
+                                  QObject *parent = nullptr);
+    
     ~ApplicationController();
 
-    /**
-     * @brief 初始化应用程序
-     * @return 是否初始化成功
-     */
+    // 初始化应用程序组件
     bool initialize();
-
-    /**
-     * @brief 启动应用程序
-     * @return 应用程序退出码
-     */
-    int start();
     
-    /**
-     * @brief 重置IPC连接
-     * 
-     * 允许在不重启应用程序的情况下重置与测试进程的连接
-     * 用于实现GUI进程的独立复位功能
-     */
+    // 启动应用程序
+    int start();
+
+public slots:
+    // 重置IPC连接
     void resetIPCConnection();
+    
+    // 事件处理方法
+    void handleUserActionEvent(const UserActionEvent& event);
+    void handleSystemMessageEvent(const SystemMessageEvent& event);
 
 private:
-    // 设置应用程序字体和编码
+    // 设置字体和编码
     void setupFontAndEncoding();
-
+    
+    // 创建默认依赖项
+    void createDefaultDependencies();
+    
     // 应用程序实例
     QApplication *m_application;
     
@@ -60,6 +65,12 @@ private:
     
     // 充电桩业务逻辑
     ChargerBusiness *m_chargerBusiness;
+    
+    // 标记是否需要清理依赖（如果是外部注入的则不清理）
+    bool m_shouldCleanupMainWindow;
+    bool m_shouldCleanupBusinessInterface;
+    bool m_shouldCleanupUIStateManager;
+    bool m_shouldCleanupChargerBusiness;
 };
 
 #endif // APPLICATIONCONTROLLER_H

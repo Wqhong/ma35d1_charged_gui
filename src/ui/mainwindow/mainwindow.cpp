@@ -10,6 +10,7 @@
 #include <QKeyEvent>
 #include <QScreen>
 #include <QDesktopWidget>
+#include <QMessageBox>
 #include "../../log/logmanager.h"
 
 MainWindow::MainWindow(QWidget *parent)
@@ -761,4 +762,16 @@ void MainWindow::switchToStandbyInterface()
 {
     // 切换到当前选中充电枪的待机界面
     switchToState(m_currentGunId, Status::Standby);
+}
+
+void MainWindow::showErrorMessage(const QString& message)
+{
+    LOG_ERROR(QString("MainWindow: 显示错误消息: %1").arg(message));
+    QMessageBox::critical(this, tr("错误"), message);
+}
+
+void MainWindow::showNotification(const QString& message)
+{
+    LOG_INFO(QString("MainWindow: 显示通知消息: %1").arg(message));
+    QMessageBox::information(this, tr("通知"), message);
 }

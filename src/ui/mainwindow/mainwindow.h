@@ -62,11 +62,12 @@ private:
     // 检查并适配屏幕分辨率
     void checkAndAdaptScreenResolution();
     
-    // 切换全屏/窗口模式
-    void toggleFullScreen();
-    
     // 重置窗口大小限制
     void resetWindowSizeConstraints();
+    
+public:
+    // 切换全屏/窗口模式
+    void toggleFullScreen();
     
     // 强制重新计算并调整窗口大小以适应内容
     void forceContentAdaptation();
@@ -173,6 +174,12 @@ public:
 
     // 切换到待机界面
     void switchToStandbyInterface();
+    
+    // 显示错误消息
+    void showErrorMessage(const QString& message);
+    
+    // 显示通知消息
+    void showNotification(const QString& message);
 };
 
 #endif // MAINWINDOW_H
