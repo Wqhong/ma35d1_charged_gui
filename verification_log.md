@@ -34,6 +34,9 @@
 5. 实现SessionRepository接口和内存实现
 6. 更新CMakeLists.txt文件，添加领域层文件到构建系统
 7. 构建Linux GUI版本，验证代码编译和链接是否成功
+8. 修复构建过程中发现的编译错误：
+   - 修复chargingservice.h中头文件包含路径错误
+   - 移除chargerbusiness.cpp中对已不存在的m_reconnectTimer成员变量的引用
 
 #### 验证结果
 1. 编译成功，无错误警告

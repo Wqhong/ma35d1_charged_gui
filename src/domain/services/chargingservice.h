@@ -8,7 +8,7 @@
 #include "../models/chargingsession.h"
 #include "../../api/appstates.h"
 #include "../../api/interfacedefinitions.h"
-#include "../../src/communication/ipcclient.h"
+#include "../../communication/ipcclient.h"
 
 /**
  * @brief 充电服务类

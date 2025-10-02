@@ -9,7 +9,6 @@ ChargerBusiness::ChargerBusiness(BusinessInterface *businessInterface, QObject *
     : QObject(parent)
     , m_businessInterface(businessInterface)
     , m_isRunning(false)
-    , m_reconnectTimer(nullptr)
 {
     // 创建IPC客户端
     m_ipcClient = new IPCClient(this);
