@@ -1,6 +1,7 @@
 #include "chargingservice.h"
 #include "../../log/logmanager.h"
 #include <stdexcept>
+#include "../interface/businessinterface.h"
 
 ChargingService::ChargingService(QObject *parent) 
     : QObject(parent),
@@ -55,8 +56,10 @@ void ChargingService::start()
     // 在这里可以添加服务启动时需要执行的初始化操作
     
     // 更新所有充电枪为待机状态
-    for (auto &[id, gun] : m_guns) {
-        gun->setState(ChargerDataTypes::GunState::STANDBY);
+    for (auto &pair : m_guns) {
+        int id = pair.first;
+        ChargingGunPtr &gun = pair.second;
+        gun->setState(ChargerDataTypes::GunState::DISCONNECTED);
         updateAppState(id, AppState::Standby);
     }
 }
@@ -70,7 +73,9 @@ void ChargingService::stop()
     LOG_INFO("停止充电服务");
     
     // 停止所有活跃会话
-    for (auto &[id, session] : m_activeSessions) {
+    for (auto &pair : m_activeSessions) {
+        int id = pair.first;
+        ChargingSessionPtr &session = pair.second;
         if (session->isActive()) {
             session->stop();
             LOG_INFO("停止充电会话: 枪ID=%d", id);
@@ -149,19 +154,19 @@ void ChargingService::processStatusUpdate(const StatusMessage &status)
             BusinessData data = convertToBusinessData(session);
             emit stateChanged(AppState::Charging, data);
         }
-    } else if (newState == ChargerDataTypes::GunState::CHARGING_COMPLETED) {
+    } else if (newState == ChargerDataTypes::GunState::CHARGED) {
         // 充电完成，停止会话
         if (session && session->isActive()) {
             session->stop();
             
             // 发送状态变化信号
             BusinessData data = convertToBusinessData(session);
-            emit stateChanged(AppState::ChargingCompleted, data);
+            emit stateChanged(AppState::Charged, data);
             
             // 从活跃会话中移除
             m_activeSessions.erase(gunId);
         }
-    } else if (newState == ChargerDataTypes::GunState::STANDBY) {
+    } else if (newState == ChargerDataTypes::GunState::DISCONNECTED) {
         // 待机状态
         if (session && session->isActive()) {
             session->stop();
@@ -169,7 +174,7 @@ void ChargingService::processStatusUpdate(const StatusMessage &status)
         }
         
         updateAppState(gunId, AppState::Standby);
-    } else if (newState == ChargerDataTypes::GunState::FAULT) {
+    } else if (newState == ChargerDataTypes::GunState::OFFLINE) {
         // 故障状态
         if (session && session->isActive()) {
             session->stop();
@@ -253,7 +258,7 @@ bool ChargingService::attemptStopCharging(int gunId)
     
     // 从活跃会话中移除
     m_activeSessions.erase(gunId);
-    updateAppState(gunId, AppState::ChargingCompleted);
+    updateAppState(gunId, AppState::Charged);
     
     LOG_INFO("成功停止充电枪 %d 的充电会话", gunId);
     return true;
@@ -264,7 +269,9 @@ void ChargingService::resetAll()
     LOG_INFO("重置所有充电枪和会话");
     
     // 停止所有活跃会话
-    for (auto &[id, session] : m_activeSessions) {
+    for (auto &session_pair : m_activeSessions) {
+        int id = session_pair.first;
+        ChargingSessionPtr session = session_pair.second;
         if (session->isActive()) {
             session->stop();
         }
@@ -273,7 +280,9 @@ void ChargingService::resetAll()
     m_activeSessions.clear();
     
     // 重置所有充电枪
-    for (auto &[id, gun] : m_guns) {
+    for (auto &gun_pair : m_guns) {
+        int id = gun_pair.first;
+        ChargingGunPtr gun = gun_pair.second;
         gun->reset();
         updateAppState(id, AppState::Standby);
     }
@@ -305,11 +314,10 @@ BusinessData ChargingService::convertToBusinessData(const ChargingSessionPtr &se
     data.gunId = session->getGunId();
     data.current = session->getCurrent();
     data.voltage = session->getVoltage();
-    data.batteryLevel = session->getBatteryLevel();
+    data.soc = session->getBatteryLevel();
     data.chargingTime = session->getChargingTime();
     data.energy = session->getEnergy();
-    data.amount = session->getChargedAmount();
-    data.isActive = session->isActive();
+    data.chargedAmount = session->getChargedAmount();
     
     return data;
 }
@@ -323,7 +331,9 @@ void ChargingService::updateAppState(int gunId, AppState newState)
         data = convertToBusinessData(session);
     } else {
         data.gunId = gunId;
-        data.isActive = false;
+        data.soc = 0;
+        data.current = 0;
+        data.voltage = 0;
     }
     
     emit stateChanged(newState, data);

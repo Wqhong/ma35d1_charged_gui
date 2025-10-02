@@ -9,6 +9,7 @@
 #include "../../api/appstates.h"
 #include "../../api/interfacedefinitions.h"
 #include "../../communication/ipcclient.h"
+#include "../interface/businessinterface.h"
 
 /**
  * @brief 充电服务类
