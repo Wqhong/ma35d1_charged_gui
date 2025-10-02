@@ -175,8 +175,8 @@ void LogManager::log(LogLevel level, const char* format, va_list args) {
     snprintf(logBuffer, sizeof(logBuffer), "[%s] [%s] %s\n", 
              timeStr.c_str(), levelStr, buffer);
     
-    // 输出到控制台（如果启用）
-    if (m_enableConsoleOutput) {
+    // 输出到控制台（如果启用控制台输出或日志级别为FATAL）
+    if (m_enableConsoleOutput || level == LogLevel::FATAL) {
         if (level >= LogLevel::ERROR) {
             fputs(logBuffer, stderr);
         } else {
@@ -314,8 +314,8 @@ void LogManager::log(LogLevel level, const QString& message) {
     // 构建完整的日志消息
     QString logMessage = QString("[%1] [%2] %3\n").arg(timeStr).arg(levelStr).arg(message);
     
-    // 输出到控制台和Qt调试控制台（如果启用）
-    if (m_enableConsoleOutput) {
+    // 输出到控制台和Qt调试控制台（如果启用控制台输出或日志级别为FATAL）
+    if (m_enableConsoleOutput || level == LogLevel::FATAL) {
         QByteArray byteArray = logMessage.toLocal8Bit();
         if (level >= LogLevel::ERROR) {
             fputs(byteArray.constData(), stderr);
