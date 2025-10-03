@@ -87,13 +87,16 @@ display_results() {
 # 运行测试
 run_tests() {
     echo_info "正在运行配置管理系统测试..."
+    # 确保日志目录存在
+    mkdir -p "${PROJECT_ROOT}/logs/tests"
     cd "${PROJECT_ROOT}/bin"
-    ./config_system_tests
+    ./config_system_tests > "${PROJECT_ROOT}/logs/tests/config_tests.log" 2>&1
     if [ $? -ne 0 ]; then
         echo_error "配置管理系统测试执行失败！"
         return 1
     fi
     echo_info "配置管理系统测试执行完成！"
+    echo_info "测试日志已保存至: ${PROJECT_ROOT}/logs/tests/config_tests.log"
     return 0
 }
 

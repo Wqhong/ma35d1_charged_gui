@@ -23,6 +23,7 @@ cmake_install.cmake
 
 # tmp test
 test/
+logs/
 
 # Build output directories
 bin/

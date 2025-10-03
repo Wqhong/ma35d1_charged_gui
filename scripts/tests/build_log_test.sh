@@ -84,6 +84,22 @@ display_results() {
     ls -la "${PROJECT_ROOT}/bin" | grep log_system_tests || echo_warn "无生成的可执行文件"
 }
 
+# 运行测试
+run_tests() {
+    echo_info "正在运行Log系统测试..."
+    # 确保日志目录存在
+    mkdir -p "${PROJECT_ROOT}/logs/tests"
+    cd "${PROJECT_ROOT}/bin"
+    ./log_system_tests > "${PROJECT_ROOT}/logs/tests/log_system_tests.log" 2>&1
+    if [ $? -ne 0 ]; then
+        echo_error "Log系统测试执行失败！"
+        return 1
+    fi
+    echo_info "Log系统测试执行完成！"
+    echo_info "测试日志已保存至: ${PROJECT_ROOT}/logs/tests/log_system_tests.log"
+    return 0
+}
+
 # 主函数
 main() {
     # 确保目录存在
@@ -99,7 +115,7 @@ main() {
     while [ $# -gt 0 ]; do
         case "$1" in
             --linux)
-                build_linux_log_test && display_results
+                build_linux_log_test && display_results && run_tests
                 shift
                 ;;
             --clean)

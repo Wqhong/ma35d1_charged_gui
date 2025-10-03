@@ -138,6 +138,22 @@ display_results() {
     ls -la "${PROJECT_ROOT}/bin" | grep -v '\.\.' || echo_warn "无生成的可执行文件"
 }
 
+# 运行测试
+run_tests() {
+    echo_info "正在运行共享内存测试..."
+    # 确保日志目录存在
+    mkdir -p "${PROJECT_ROOT}/logs/tests"
+    cd "${PROJECT_ROOT}/bin"
+    ./LinuxShmTest > "${PROJECT_ROOT}/logs/tests/shm_test.log" 2>&1
+    if [ $? -ne 0 ]; then
+        echo_error "共享内存测试执行失败！"
+        return 1
+    fi
+    echo_info "共享内存测试执行完成！"
+    echo_info "测试日志已保存至: ${PROJECT_ROOT}/logs/tests/shm_test.log"
+    return 0
+}
+
 # 主函数
 main() {
     # 确保目录存在
@@ -153,7 +169,7 @@ main() {
     while [ $# -gt 0 ]; do
         case "$1" in
             --linux)
-                build_linux_shm_test && display_results
+                build_linux_shm_test && display_results && run_tests
                 shift
                 ;;
             --clean)
