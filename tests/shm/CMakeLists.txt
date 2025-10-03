@@ -10,6 +10,24 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # 构建选项 - 是否为ARM平台构建
 option(BUILD_FOR_ARM "Build for ARM platform" OFF)
 
+# 输出目录设置
+get_filename_component(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
+
+# 根据构建平台确定目标文件名
+if(BUILD_FOR_ARM)
+    set(TARGET_NAME ArmShmTest)
+else()
+    set(TARGET_NAME LinuxShmTest)
+endif()
+
+# 添加自定义目标，在构建开始时删除旧的可执行文件
+add_custom_target(
+    clean_old_target
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${TARGET_NAME}"
+    COMMENT "Removing old executable: ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${TARGET_NAME}"
+)
+
 # 检查是否跳过测试
 option(SKIP_TESTS "跳过测试构建，仅编译共享内存管理器" OFF)
 
@@ -53,6 +71,7 @@ if(BUILD_FOR_ARM)
         ${ROOT_DIR}/src/log/logconfig.cpp
         ${ROOT_DIR}/src/log/logutils.cpp
     )
+    add_dependencies(ArmShmTest clean_old_target)
     
     if(NOT SKIP_TESTS)
         # 如果不跳过测试，添加测试文件
@@ -70,6 +89,7 @@ else()
         ${ROOT_DIR}/src/log/logconfig.cpp
         ${ROOT_DIR}/src/log/logutils.cpp
     )
+    add_dependencies(LinuxShmTest clean_old_target)
 endif()
 
 # 链接库

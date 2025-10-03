@@ -14,6 +14,24 @@ option(BUILD_FOR_ARM "Build for ARM platform" OFF)
 get_filename_component(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 
+# 根据构建平台确定目标文件名
+if(BUILD_FOR_ARM)
+    set(TARGET_NAME ArmInfraTest)
+else()
+    set(TARGET_NAME LinuxInfraTest)
+endif()
+
+# 添加自定义目标，在构建开始时删除旧的可执行文件
+add_custom_target(
+    clean_old_target
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${TARGET_NAME}"
+    COMMENT "Removing old executable: ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${TARGET_NAME}"
+)
+
+# 输出目录设置
+get_filename_component(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
+
 # 设置包含目录
 include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
@@ -59,6 +77,7 @@ if(BUILD_FOR_ARM)
         ${ROOT_DIR}/src/log/logconfig.cpp
         ${ROOT_DIR}/src/log/logutils.cpp
     )
+    add_dependencies(ArmInfraTest clean_old_target)
 else()
     add_executable(LinuxInfraTest
         ${CMAKE_CURRENT_SOURCE_DIR}/infra_test.cpp
@@ -69,6 +88,7 @@ else()
         ${ROOT_DIR}/src/log/logconfig.cpp
         ${ROOT_DIR}/src/log/logutils.cpp
     )
+    add_dependencies(LinuxInfraTest clean_old_target)
 endif()
 
 # 链接库

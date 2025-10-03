@@ -26,6 +26,13 @@ else()
     set(GUI_TARGET_NAME LinuxChargerGUI)
 endif()
 
+# 添加自定义目标，在构建开始时删除旧的可执行文件
+add_custom_target(
+    clean_old_target
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${GUI_TARGET_NAME}"
+    COMMENT "Removing old executable: ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${GUI_TARGET_NAME}"
+)
+
 # 查找Qt包
 find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets)
 
@@ -119,6 +126,7 @@ include_directories(
 
 # 创建GUI可执行文件
 add_executable(${GUI_TARGET_NAME} ${GUI_SOURCES} ${GUI_HEADERS} ${GUI_FORMS} ${GUI_RESOURCES})
+add_dependencies(${GUI_TARGET_NAME} clean_old_target)
 
 # 使用Qt的自动MOC、UIC、RCC
 set_target_properties(${GUI_TARGET_NAME} PROPERTIES
@@ -160,6 +168,7 @@ if(BUILD_LINUX_TEST)
         ${ROOT_DIR}/simu_test
         ${ROOT_DIR}/api
     )
+    add_dependencies(LinuxControlTest clean_old_target)
     target_link_libraries(LinuxControlTest PRIVATE pthread)
 endif()
 
@@ -174,6 +183,7 @@ if(BUILD_ARM_TEST)
         ${ROOT_DIR}/simu_test
         ${ROOT_DIR}/api
     )
+    add_dependencies(ArmControlTest clean_old_target)
     target_link_libraries(ArmControlTest PRIVATE pthread)
 endif()
 
@@ -186,6 +196,7 @@ if(BUILD_DEBUG_VERSION)
         DEBUG_MODE=1
     )
     target_compile_options(ChargerGUIDebug PRIVATE -g -O0)
+    add_dependencies(ChargerGUIDebug clean_old_target)
     target_link_libraries(ChargerGUIDebug PRIVATE
         Qt5::Core
         Qt5::Gui

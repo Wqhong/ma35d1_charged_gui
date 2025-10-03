@@ -12,6 +12,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 get_filename_component(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 
+# 目标文件名
+set(TARGET_NAME event_bus_tests)
+
+# 添加自定义目标，在构建开始时删除旧的可执行文件
+add_custom_target(
+    clean_old_target
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${TARGET_NAME}"
+    COMMENT "Removing old executable: ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${TARGET_NAME}"
+)
+
 # 查找Qt库
 find_package(Qt5 COMPONENTS Core REQUIRED)
 
@@ -44,6 +54,7 @@ add_executable(event_bus_tests
     ${TEST_SOURCES}
     ${EVENT_BUS_SOURCES}
 )
+add_dependencies(event_bus_tests clean_old_target)
 
 # 链接GTest库、Qt库和线程库
 target_link_libraries(event_bus_tests

@@ -14,6 +14,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 get_filename_component(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 
+# 目标文件名
+set(TARGET_NAME log_system_tests)
+
+# 添加自定义目标，在构建开始时删除旧的可执行文件
+add_custom_target(
+    clean_old_target
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${TARGET_NAME}"
+    COMMENT "Removing old executable: ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${TARGET_NAME}"
+)
+
 # 查找Google Test库
 find_package(GTest REQUIRED)
 
@@ -31,6 +41,7 @@ list(FILTER LOG_SOURCES EXCLUDE REGEX ".*logexample\.cpp$")
 
 # 创建测试可执行文件
 add_executable(log_system_tests ${TEST_SOURCES} ${LOG_SOURCES})
+add_dependencies(log_system_tests clean_old_target)
 
 # 链接Google Test库
 target_link_libraries(log_system_tests GTest::GTest GTest::Main pthread)

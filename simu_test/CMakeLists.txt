@@ -15,6 +15,20 @@ option(BUILD_FOR_ARM "Build for ARM platform" OFF)
 get_filename_component(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 
+# 根据构建平台确定目标文件名
+if(BUILD_FOR_ARM)
+    set(TARGET_NAME ArmControlTest)
+else()
+    set(TARGET_NAME LinuxControlTest)
+endif()
+
+# 添加自定义目标，在构建开始时删除旧的可执行文件
+add_custom_target(
+    clean_old_target
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${TARGET_NAME}"
+    COMMENT "Removing old executable: ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${TARGET_NAME}"
+)
+
 # 设置包含目录
 include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
@@ -32,8 +46,10 @@ set(TEST_SOURCES
 
 if(BUILD_FOR_ARM)
     add_executable(ArmControlTest ${TEST_SOURCES})
+    add_dependencies(ArmControlTest clean_old_target)
 else()
     add_executable(LinuxControlTest ${TEST_SOURCES})
+    add_dependencies(LinuxControlTest clean_old_target)
 endif()
 
 # 链接 pthread 库
