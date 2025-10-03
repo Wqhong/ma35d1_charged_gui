@@ -237,6 +237,12 @@ private:
     ConfigManager(const ConfigManager&) = delete;
     ConfigManager& operator=(const ConfigManager&) = delete;
 
+    // 确保配置已初始化
+    void ensureInitialized();
+    
+    // 安全的ensureInitialized版本，适用于const方法
+    void ensureInitializedSafe() const;
+
     // 配置存储
     std::unordered_map<std::string, Any> m_configValues;
     
@@ -250,6 +256,9 @@ private:
     };
     std::unordered_map<int, Listener> m_listeners;
     int m_nextListenerId = 1;
+    
+    // 初始化标记
+    bool m_initialized;
     
     // 通知配置变更
     void notifyConfigChanged(const std::string& key, const Any& value);
