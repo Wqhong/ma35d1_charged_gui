@@ -132,7 +132,7 @@ void MA35CommunicationManager::shutdown()
     LOG_INFO("MA35CommunicationManager: Shutdown completed");
 }
 
-bool MA35CommunicationManager::sendCommand(MA35_CommandType command, const uint8_t *data, uint8_t dataLen)
+bool MA35CommunicationManager::sendCommand(ControlCommand command, const uint8_t *data, uint8_t dataLen)
 {
     QMutexLocker locker(&m_mutex);
     
@@ -144,20 +144,18 @@ bool MA35CommunicationManager::sendCommand(MA35_CommandType command, const uint8
     // 创建命令帧
     MA35_Frame frame;
     frame.seq = 0; // 序列号可以根据需要设置
-    frame.type = MA35_TYPE_COMMAND;
-    frame.cmd = command;
+    frame.type = FRAME_TYPE_CONTROL;
     
-    // 复制数据
-    frame.len = (dataLen > MA35_MAX_DATA_SIZE) ? MA35_MAX_DATA_SIZE : dataLen;
+    // 复制数据，将命令放入data[0]位置
+    frame.len = (dataLen > 31) ? 31 : dataLen + 1; // +1 用于存储命令
+    frame.data[0] = static_cast<uint8_t>(command); // 将命令存储在第一个字节
+    
     if (data && dataLen > 0) {
-        memcpy(frame.data, data, frame.len);
+        memcpy(frame.data + 1, data, frame.len - 1); // 从第二个字节开始复制数据
     }
     
-    // 转换为字节数组
-    QByteArray buffer(reinterpret_cast<const char*>(&frame), sizeof(MA35_Frame));
-    
     // 发送数据
-    bool success = m_ipcClient->sendMessage(buffer);
+    bool success = m_ipcClient->sendMessage(reinterpret_cast<const char*>(&frame), sizeof(MA35_Frame));
     if (!success) {
         LOG_WARNING("MA35CommunicationManager: Failed to send command");
     }
@@ -198,7 +196,7 @@ bool MA35CommunicationManager::connectToServer()
         return false;
     }
     
-    return m_ipcClient->connectToServer(m_serverAddress);
+    return m_ipcClient->connectToServer();
 }
 
 void MA35CommunicationManager::disconnectFromServer()
@@ -306,7 +304,7 @@ void MA35CommunicationManager::onConnectionStateChanged(bool connected)
 void MA35CommunicationManager::onDataReceived(const QByteArray &data)
 {
     // 检查数据长度是否足够
-    if (data.size() < sizeof(MA35_Frame)) {
+    if (data.size() < static_cast<int>(sizeof(MA35_Frame))) {
         LOG_WARNING("MA35CommunicationManager: Received data too short for MA35_Frame");
         return;
     }
@@ -384,8 +382,27 @@ bool MA35CommunicationManager::initializeIpcClient()
     m_ipcClient = new IPCClient(this);
     
     // 连接信号和槽
-    connect(m_ipcClient, &IPCClient::connectionStateChanged, this, &MA35CommunicationManager::onConnectionStateChanged);
-    connect(m_ipcClient, &IPCClient::dataReceived, this, &MA35CommunicationManager::onDataReceived);
+    connect(m_ipcClient, &IPCClient::connected, this, [this]() { onConnectionStateChanged(true); });
+    connect(m_ipcClient, &IPCClient::disconnected, this, [this]() { onConnectionStateChanged(false); });
+    connect(m_ipcClient, &IPCClient::statusReceived, this, [this](const StatusMessage &status) {
+        // 将StatusMessage转换为MA35_Frame并发出信号
+        MA35_Frame frame;
+        frame.seq = 0;
+        frame.type = FRAME_TYPE_STATUS;
+        
+        // 这里需要将StatusMessage转换为MA35_Frame的data格式
+        // 为了简化，我们只传递充电枪ID和电池电量作为示例
+        if (sizeof(status) <= sizeof(frame.data)) {
+            memcpy(frame.data, &status, sizeof(status));
+            frame.len = static_cast<uint8_t>(sizeof(status));
+        } else {
+            // 如果数据太大，只复制部分数据
+            memcpy(frame.data, &status, sizeof(frame.data));
+            frame.len = static_cast<uint8_t>(sizeof(frame.data));
+        }
+        
+        emit commandReceived(frame);
+    });
     
     return true;
 }
