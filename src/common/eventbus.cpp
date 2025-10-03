@@ -129,7 +129,13 @@ void EventBus::cleanExpiredSubscriptions() {
         auto subIt = std::remove_if(subscriptions.begin(), subscriptions.end(),
                                    [](const Subscription& sub) {
                                        // 如果订阅关联了对象，但该对象已被销毁
-                                       return sub.receiver && !QCoreApplication::instance()->thread();
+                                       if (sub.receiver) {
+                                           // 检查对象是否仍然有效（通过检查其线程状态和对象是否仍然在事件循环中）
+                                           // 在Qt中，被销毁的QObject不会有有效的线程关联
+                                           // 注意：这不是一个完全可靠的检查方法，但可以捕获大多数情况
+                                           return !sub.receiver->thread();
+                                       }
+                                       return false;
                                    });
         
         if (subIt != subscriptions.end()) {
@@ -167,7 +173,7 @@ void EventBus::handleEventInMainThread(const QVariant& eventVariant, const QStri
             
             // 分发事件到所有监听器
             for (const auto& subscription : subscriptions) {
-                subscription.listener(eventVariant);
+                subscription.listenerFunc(subscription.listenerData, eventVariant);
             }
             
             return;

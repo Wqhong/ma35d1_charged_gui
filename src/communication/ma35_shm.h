@@ -18,7 +18,8 @@ struct shm_pool {
     uint64_t timestamp;       // 时间戳（用于数据同步）
     uint8_t  data[SHM_BLOCK_SIZE * SHM_BLOCK_COUNT]; // 数据区域
     uint8_t  checksum;        // 简单校验和
-};#pragma pack(pop)
+};
+#pragma pack(pop)
 
 /**
  * @brief 共享内存管理器类

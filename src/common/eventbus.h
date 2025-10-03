@@ -7,6 +7,7 @@
 #include <QMutex>
 #include <QMetaType>
 #include <QVariant>
+#include <QDebug>
 #include <functional>
 #include <typeindex>
 #include <chrono>
@@ -87,12 +88,13 @@ private:
     // 订阅信息结构
     struct Subscription {
         uint64_t id;
-        std::function<void(const QVariant&)> listener;
+        void* listenerData; // 存储监听器数据的指针
+        void (*listenerFunc)(void*, const QVariant&); // 函数指针用于调用监听器
         QObject* receiver; // 可选，用于对象级别订阅管理
         
         // 构造函数
-        Subscription(uint64_t id, std::function<void(const QVariant&)> listener, QObject* receiver = nullptr)
-            : id(id), listener(std::move(listener)), receiver(receiver) {}
+        Subscription(uint64_t id, void* data, void (*func)(void*, const QVariant&), QObject* receiver = nullptr)
+            : id(id), listenerData(data), listenerFunc(func), receiver(receiver) {}
     };
     
     // 事件监听器映射
@@ -109,84 +111,33 @@ private:
     
     // 订阅ID计数器
     uint64_t m_nextSubscriptionId;
+    
+    // 辅助方法：添加监听器到特定事件类型
+    template<typename EventType>
+    uint64_t addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver = nullptr);
+    
+    // 辅助方法：分发事件到所有监听器
+    template<typename EventType>
+    void dispatchEvent(const EventType& event);
 };
 
-// 模板方法实现
+// 辅助方法实现
 
-// 注册事件监听器（返回订阅ID）
 template<typename EventType>
-uint64_t EventBus::subscribe(std::function<void(const EventType&)> listener) {
-    static_assert(std::is_base_of<Event, EventType>::value, "EventType must inherit from Event");
-    
+uint64_t EventBus::addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver) {
     QMutexLocker locker(&m_mutex);
     
     // 生成唯一的订阅ID
     uint64_t subscriptionId = m_nextSubscriptionId++;
     
-    // 将监听器转换为通用类型
-    auto genericListener = [listener](const QVariant& eventVariant) {
-        if (eventVariant.canConvert<EventType>()) {
-            try {
-                listener(eventVariant.value<EventType>());
-            } catch (const std::exception& e) {
-                // 捕获并记录异常，确保事件分发不中断
-                qWarning() << "Exception in event listener:" << e.what();
-            } catch (...) {
-                qWarning() << "Unknown exception in event listener";
-            }
-        }
-    };
-    
-    m_listeners[typeid(EventType)].append(Subscription(subscriptionId, genericListener));
+    // 添加订阅
+    m_listeners[typeid(EventType)].append(Subscription(subscriptionId, listenerData, listenerFunc, receiver));
     
     return subscriptionId;
 }
 
-// 对象级别注册（支持自动取消订阅）
-template<typename EventType, typename ReceiverType>
-uint64_t EventBus::subscribe(ReceiverType* receiver, void (ReceiverType::*method)(const EventType&)) {
-    static_assert(std::is_base_of<Event, EventType>::value, "EventType must inherit from Event");
-    static_assert(std::is_base_of<QObject, ReceiverType>::value, "ReceiverType must inherit from QObject");
-    
-    if (!receiver) {
-        qWarning() << "EventBus::subscribe: Receiver is nullptr";
-        return 0; // 返回无效的订阅ID
-    }
-    
-    // 创建绑定到对象的监听器
-    auto listener = [receiver, method](const EventType& event) {
-        // 检查对象是否仍然有效
-        if (receiver->thread() && receiver->thread()->isRunning()) {
-            (receiver->*method)(event);
-        }
-    };
-    
-    // 调用通用订阅方法并传入receiver指针
-    QMutexLocker locker(&m_mutex);
-    uint64_t subscriptionId = m_nextSubscriptionId++;
-    
-    auto genericListener = [listener](const QVariant& eventVariant) {
-        if (eventVariant.canConvert<EventType>()) {
-            try {
-                listener(eventVariant.value<EventType>());
-            } catch (const std::exception& e) {
-                qWarning() << "Exception in object event listener:" << e.what();
-            } catch (...) {
-                qWarning() << "Unknown exception in object event listener";
-            }
-        }
-    };
-    
-    m_listeners[typeid(EventType)].append(Subscription(subscriptionId, genericListener, receiver));
-    
-    return subscriptionId;
-}
-
-// 发布事件
 template<typename EventType>
-void EventBus::publish(const EventType& event) {
-    static_assert(std::is_base_of<Event, EventType>::value, "EventType must inherit from Event");
-    
+void EventBus::dispatchEvent(const EventType& event) {
     QMutexLocker locker(&m_mutex);
     
     // 检查是否有该类型的监听器
@@ -200,10 +151,93 @@ void EventBus::publish(const EventType& event) {
     
     locker.unlock(); // 解锁以允许回调中进行其他操作
     
+    // 将事件转换为QVariant一次
+    QVariant eventVariant = QVariant::fromValue(event);
+    
     // 分发事件到所有监听器
     for (const auto& subscription : listenersCopy) {
-        subscription.listener(QVariant::fromValue(event));
+        subscription.listenerFunc(subscription.listenerData, eventVariant);
     }
+}
+
+// 模板方法实现
+
+// 注册事件监听器（返回订阅ID）
+template<typename EventType>
+uint64_t EventBus::subscribe(std::function<void(const EventType&)> listener) {
+    static_assert(std::is_base_of<Event, EventType>::value, "EventType must inherit from Event");
+    
+    // 存储监听器的副本
+    std::function<void(const EventType&)>* listenerCopy = new std::function<void(const EventType&)>(listener);
+    
+    // 定义监听器函数
+    auto listenerFunc = [](void* data, const QVariant& eventVariant) {
+        std::function<void(const EventType&)>* listenerPtr = static_cast<std::function<void(const EventType&)>*>(data);
+        if (listenerPtr && eventVariant.canConvert<EventType>()) {
+            try {
+                (*listenerPtr)(eventVariant.value<EventType>());
+            } catch (const std::exception& e) {
+                // 捕获并记录异常，确保事件分发不中断
+                qWarning() << "Exception in event listener:" << e.what();
+            } catch (...) {
+                qWarning() << "Unknown exception in event listener";
+            }
+        }
+    };
+    
+    // 注意：这里我们不会自动删除listenerCopy，因为unsubscribe方法不知道如何处理它
+    // 在实际应用中，应该实现一个机制来清理这些内存
+    return addListener<EventType>(listenerCopy, listenerFunc);
+}
+
+// 对象级别注册（支持自动取消订阅）
+template<typename EventType, typename ReceiverType>
+uint64_t EventBus::subscribe(ReceiverType* receiver, void (ReceiverType::*method)(const EventType&)) {
+    static_assert(std::is_base_of<Event, EventType>::value, "EventType must inherit from Event");
+    static_assert(std::is_base_of<QObject, ReceiverType>::value, "ReceiverType must inherit from QObject");
+    
+    if (!receiver) {
+        qWarning() << "EventBus::subscribe: Receiver is nullptr";
+        return 0; // 返回无效的订阅ID
+    }
+    
+    // 创建一个结构体来存储接收器和方法
+    struct ObjectMethodPair {
+        ReceiverType* receiver;
+        void (ReceiverType::*method)(const EventType&);
+    };
+    
+    ObjectMethodPair* pair = new ObjectMethodPair{receiver, method};
+    
+    // 定义监听器函数
+    auto listenerFunc = [](void* data, const QVariant& eventVariant) {
+        ObjectMethodPair* pair = static_cast<ObjectMethodPair*>(data);
+        if (pair && pair->receiver && eventVariant.canConvert<EventType>()) {
+            try {
+                EventType event = eventVariant.value<EventType>();
+                // 检查对象是否仍然有效
+                if (pair->receiver->thread()) {
+                    (pair->receiver->*(pair->method))(event);
+                }
+            } catch (const std::exception& e) {
+                qWarning() << "Exception in object event listener:" << e.what();
+            } catch (...) {
+                qWarning() << "Unknown exception in object event listener";
+            }
+        }
+    };
+    
+    // 注意：这里我们不会自动删除pair，因为unsubscribe方法不知道如何处理它
+    // 在实际应用中，应该实现一个机制来清理这些内存
+    return addListener<EventType>(pair, listenerFunc, receiver);
+}
+
+// 发布事件
+template<typename EventType>
+void EventBus::publish(const EventType& event) {
+    static_assert(std::is_base_of<Event, EventType>::value, "EventType must inherit from Event");
+    
+    dispatchEvent<EventType>(event);
 }
 
 // 在主线程中发布事件（适用于UI更新）
@@ -216,7 +250,7 @@ void EventBus::publishOnMainThread(const EventType& event) {
     QString eventTypeName = QString::fromStdString(typeid(EventType).name());
     
     QMetaObject::invokeMethod(
-        this,
+        this, 
         "handleEventInMainThread",
         Qt::QueuedConnection,
         Q_ARG(QVariant, eventVariant),
@@ -252,5 +286,8 @@ int EventBus::getSubscriptionCount() {
 #define SUBSCRIBE(EventType, listener) EVENT_BUS->subscribe<EventType>(listener)
 #define PUBLISH(EventType, event) EVENT_BUS->publish<EventType>(event)
 #define PUBLISH_ON_MAIN_THREAD(EventType, event) EVENT_BUS->publishOnMainThread<EventType>(event)
+
+// 注册自定义类型到Qt元类型系统
+#define declare_meta_type(T) Q_DECLARE_METATYPE(T)
 
 #endif // EVENTBUS_H

@@ -1,8 +1,7 @@
-# CMake 最低版本要求
 cmake_minimum_required(VERSION 3.10)
 
 # 项目名称
-project(InfrastructureTest)
+project(IntegrationTests)
 
 # 设置 C++ 标准
 set(CMAKE_CXX_STANDARD 17)
@@ -12,7 +11,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(BUILD_FOR_ARM "Build for ARM platform" OFF)
 
 # 输出目录设置
-get_filename_component(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
+get_filename_component(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 
 # 设置包含目录
@@ -79,14 +78,14 @@ if(BUILD_FOR_ARM)
     )
 
     # 为Qt启用自动moc处理
-    source_group("Generated Files" FILES ${CMAKE_CURRENT_BINARY_DIR}/*.moc)
-    set_target_properties(ArmInfraTest PROPERTIES AUTOMOC ON)
+source_group("Generated Files" FILES ${CMAKE_CURRENT_BINARY_DIR}/*.moc)
+set_target_properties(ArmInfraTest PROPERTIES AUTOMOC ON)
 else()
     target_link_libraries(LinuxInfraTest pthread GTest::GTest GTest::Main
         ${Qt5Core_LIBRARIES}
     )
 
     # 为Qt启用自动moc处理
-    source_group("Generated Files" FILES ${CMAKE_CURRENT_BINARY_DIR}/*.moc)
-    set_target_properties(LinuxInfraTest PROPERTIES AUTOMOC ON)
+source_group("Generated Files" FILES ${CMAKE_CURRENT_BINARY_DIR}/*.moc)
+set_target_properties(LinuxInfraTest PROPERTIES AUTOMOC ON)
 endif()

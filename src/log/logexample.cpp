@@ -42,12 +42,12 @@ int main() {
     config.setLogFilePath("/tmp/charger_gui_example.log");
     config.setMaxLogFileSize(1024 * 1024); // 1MB
     config.setMaxLogFiles(5);
-    config.enableFunctionName(true);
-    config.enableLineNumber(true);
-    config.enableThreadId(true);
+    config.setFunctionNameEnabled(true);
+    config.setLineNumberEnabled(true);
+    config.setThreadIdEnabled(true);
     
     // 初始化日志管理器
-    if (!LogManager::getInstance()->initialize(config)) {
+    if (!LogManager::getInstance()->initialize(&config)) {
         std::cerr << "Failed to initialize log system!" << std::endl;
         return -1;
     }
@@ -127,12 +127,12 @@ void demonstrateQtLogging() {
     if (!LogManager::getInstance()->isInitialized()) {
         LogConfig config;
         config.setGlobalLogLevel(LogLevel::DEBUG);
-        config.enableConsoleOutput(true);
-        config.enableFileOutput(true);
-        config.enableFunctionName(true);
-        config.enableLineNumber(true);
-        config.enableThreadId(true);
-        LogManager::getInstance()->initialize(config);
+        config.setConsoleOutputEnabled(true);
+        config.setFileOutputEnabled(true);
+        config.setFunctionNameEnabled(true);
+        config.setLineNumberEnabled(true);
+        config.setThreadIdEnabled(true);
+        LogManager::getInstance()->initialize(&config);
     }
     
     // 使用Qt特有的日志宏

@@ -1,0 +1,126 @@
+cmake_minimum_required(VERSION 3.10)
+
+# 设置项目名称
+project(SharedMemoryTests)
+
+# 设置 C++ 标准
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# 构建选项 - 是否为ARM平台构建
+option(BUILD_FOR_ARM "Build for ARM platform" OFF)
+
+# 检查是否跳过测试
+option(SKIP_TESTS "跳过测试构建，仅编译共享内存管理器" OFF)
+
+# 输出目录设置
+get_filename_component(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
+
+# 设置包含目录
+include_directories(
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${ROOT_DIR}/src/common
+    ${ROOT_DIR}/src/log
+    ${ROOT_DIR}/src/communication
+)
+
+# 查找所需的库
+find_package(GTest REQUIRED)
+
+# 测试源文件
+source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES
+    ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_manager_test.cpp
+)
+
+# 共享内存相关源文件
+source_group(TREE ${ROOT_DIR}/src/communication FILES
+    ${ROOT_DIR}/src/communication/ma35_shm.cpp
+)
+
+# 日志系统源文件
+source_group(TREE ${ROOT_DIR}/src/log FILES
+    ${ROOT_DIR}/src/log/logmanager.cpp
+    ${ROOT_DIR}/src/log/logconfig.cpp
+    ${ROOT_DIR}/src/log/logutils.cpp
+)
+
+# 创建测试可执行文件
+if(BUILD_FOR_ARM)
+    add_executable(ArmShmTest
+        ${ROOT_DIR}/src/communication/ma35_shm.cpp
+        ${ROOT_DIR}/src/log/logmanager.cpp
+        ${ROOT_DIR}/src/log/logconfig.cpp
+        ${ROOT_DIR}/src/log/logutils.cpp
+    )
+    
+    if(NOT SKIP_TESTS)
+        # 如果不跳过测试，添加测试文件
+        target_sources(ArmShmTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_manager_test.cpp)
+        find_package(GTest QUIET)
+        if(GTest_FOUND)
+            target_link_libraries(ArmShmTest GTest::GTest GTest::Main)
+        endif()
+    endif()
+else()
+    add_executable(LinuxShmTest
+        ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_manager_test.cpp
+        ${ROOT_DIR}/src/communication/ma35_shm.cpp
+        ${ROOT_DIR}/src/log/logmanager.cpp
+        ${ROOT_DIR}/src/log/logconfig.cpp
+        ${ROOT_DIR}/src/log/logutils.cpp
+    )
+endif()
+
+# 链接库
+if(BUILD_FOR_ARM)
+    target_link_libraries(ArmShmTest pthread rt)
+    
+    # 如果找到Qt
+    if(Qt5Core_FOUND)
+        target_link_libraries(ArmShmTest ${Qt5Core_LIBRARIES})
+    endif()
+else()
+    target_link_libraries(LinuxShmTest pthread GTest::GTest GTest::Main rt)
+    
+    # 如果找到Qt
+    if(Qt5Core_FOUND)
+        target_link_libraries(LinuxShmTest ${Qt5Core_LIBRARIES})
+    endif()
+endif()
+
+# 添加测试
+if(NOT SKIP_TESTS)
+    if(BUILD_FOR_ARM)
+        add_test(NAME ArmShmTest COMMAND ArmShmTest)
+    else()
+        add_test(NAME LinuxShmTest COMMAND LinuxShmTest)
+    endif()
+endif()
+
+# 设置编译选项
+if(BUILD_FOR_ARM)
+    target_compile_options(ArmShmTest PRIVATE 
+        -Wall 
+        -Wextra 
+        -pedantic 
+        -Werror 
+    )
+    
+    # 如果是Debug模式，添加调试符号
+    target_compile_definitions(ArmShmTest PRIVATE
+        $<$<CONFIG:Debug>:DEBUG>
+    )
+else()
+    target_compile_options(LinuxShmTest PRIVATE 
+        -Wall 
+        -Wextra 
+        -pedantic 
+        -Werror 
+    )
+    
+    # 如果是Debug模式，添加调试符号
+    target_compile_definitions(LinuxShmTest PRIVATE
+        $<$<CONFIG:Debug>:DEBUG>
+    )
+endif()

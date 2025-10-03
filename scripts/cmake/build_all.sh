@@ -1,15 +1,11 @@
 #!/bin/bash
 
-# 构建脚本 - 用于生成不同的可执行文件
+# 构建脚本 - 用于生成GUI相关的可执行文件
 # 用法: ./build_all.sh [options]
 # 选项:
 #   --linux-gui       构建Linux GUI版本
 #   --arm-gui         构建ARM GUI版本
-#   --linux-test      构建Linux测试版本
-#   --arm-test        构建ARM测试版本
-#   --linux-infra-test 构建Linux基础设施层测试
-#   --arm-infra-test   构建ARM基础设施层测试
-#   --all             构建所有版本
+#   --all             构建所有GUI版本
 #   --clean           清理所有构建目录
 #   --help            显示帮助信息
 
@@ -30,10 +26,6 @@ PROJECT_ROOT=$(dirname "$PROJECT_ROOT")
 BUILD_DIR="${PROJECT_ROOT}/build"
 LINUX_GUI_BUILD_DIR="${BUILD_DIR}/linux_gui"
 ARM_GUI_BUILD_DIR="${BUILD_DIR}/arm_gui"
-LINUX_TEST_BUILD_DIR="${BUILD_DIR}/linux_test"
-ARM_TEST_BUILD_DIR="${BUILD_DIR}/arm_test"
-LINUX_INFRA_TEST_BUILD_DIR="${BUILD_DIR}/linux_infra_test"
-ARM_INFRA_TEST_BUILD_DIR="${BUILD_DIR}/arm_infra_test"
 
 # 输出目录
 BIN_DIR="${PROJECT_ROOT}/bin"
@@ -57,16 +49,14 @@ show_help() {
     echo -e "${yellow}选项:${reset}"
     echo -e "  ${green}--linux-gui${reset}       构建Linux GUI版本"
     echo -e "  ${green}--arm-gui${reset}         构建ARM GUI版本"
-    echo -e "  ${green}--linux-test${reset}      构建Linux测试版本"
-    echo -e "  ${green}--arm-test${reset}        构建ARM测试版本"
-    echo -e "  ${green}--linux-infra-test${reset} 构建Linux基础设施层测试"
-    echo -e "  ${green}--arm-infra-test${reset}   构建ARM基础设施层测试"
-    echo -e "  ${green}--all${reset}             构建所有版本"
+    echo -e "  ${green}--all${reset}             构建所有GUI版本"
     echo -e "  ${green}--clean${reset}           清理所有构建目录"
     echo -e "  ${green}--help${reset}            显示帮助信息"
     echo -e "\n${yellow}环境变量:${reset}"
     echo -e "  ${green}SDK_PATH${reset}       指定ARM工具链路径 (默认: /opt/aarch64-nuvoton-linux-gnu_sdk-buildroot)"
     echo -e "  ${green}CROSS_COMPILE${reset}  指定交叉编译工具链前缀 (默认: aarch64-nuvoton-linux-gnu-)"
+    echo -e "\n${yellow}注意:${reset}"
+    echo -e "  单元测试相关构建请使用scripts/tests目录下的测试脚本"
 }
 
 # 检查编译器是否存在
@@ -177,11 +167,11 @@ build_arm_gui() {
     
     # 检查ARM编译器是否存在
     local gcc_path
-    gcc_path=$(check_compiler "${CROSS_COMPILE}gcc")
+gcc_path=$(check_compiler "${CROSS_COMPILE}gcc")
     local gcc_status=$?
     
     local gpp_path
-    gpp_path=$(check_compiler "${CROSS_COMPILE}g++")
+gpp_path=$(check_compiler "${CROSS_COMPILE}g++")
     local gpp_status=$?
     
     # 如果工具链不存在，无法进行ARM构建
@@ -236,210 +226,12 @@ build_arm_gui() {
     return 0
 }
 
-# 构建Linux测试版本
-build_linux_test() {
-    echo_info "正在构建Linux测试版本..."
-    mkdir -p "${LINUX_TEST_BUILD_DIR}"
-    cd "${LINUX_TEST_BUILD_DIR}"
-    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/simu_test"
-    if [ $? -ne 0 ]; then
-        echo_error "Linux测试版本配置失败！"
-        return 1
-    fi
-    cmake --build . -j$(nproc)
-    if [ $? -ne 0 ]; then
-        echo_error "Linux测试版本构建失败！"
-        return 1
-    fi
-    echo_info "Linux测试版本构建完成！"
-    return 0
-}
-
-# 构建ARM测试版本
-build_arm_test() {
-    echo_info "正在构建ARM测试版本..."
-    
-    # 保存原始PATH环境变量
-    local original_path="$PATH"
-    
-    # 初始化ARM构建环境
-    init_arm_env
-    local env_status=$?
-    
-    # 检查ARM构建环境是否初始化成功
-    if [ $env_status -ne 0 ]; then
-        echo_error "ARM构建环境初始化失败，跳过ARM测试版本构建。"
-        return 0  # 返回成功以便继续构建其他版本
-    fi
-    
-    # 检查ARM编译器是否存在
-    local gcc_path
-    gcc_path=$(check_compiler "${CROSS_COMPILE}gcc")
-    local gcc_status=$?
-    
-    local gpp_path
-    gpp_path=$(check_compiler "${CROSS_COMPILE}g++")
-    local gpp_status=$?
-    
-    # 如果工具链不存在，无法进行ARM构建
-    if [ $gcc_status -ne 0 ] || [ $gpp_status -ne 0 ]; then
-        echo_error "ARM测试版本构建需要${CROSS_COMPILE}工具链。"
-        echo_error "跳过ARM测试版本构建。"
-        # 恢复原始PATH环境变量
-        export PATH="$original_path"
-        return 0  # 返回成功以便继续构建其他版本
-    fi
-    
-    mkdir -p "${ARM_TEST_BUILD_DIR}"
-    cd "${ARM_TEST_BUILD_DIR}"
-    
-    # 配置CMake参数，使用绝对路径指定编译器
-    CMAKE_ARGS="-DCMAKE_C_COMPILER=${gcc_path} -DCMAKE_CXX_COMPILER=${gpp_path} \
-                -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=ON"
-    
-    # 添加sysroot参数
-    SYSROOT="${SDK_PATH}/aarch64-nuvoton-linux-gnu/sysroot"
-    if [ -d "${SYSROOT}" ]; then
-        CMAKE_ARGS="${CMAKE_ARGS} -DCMAKE_SYSROOT=${SYSROOT}"
-        echo_info "使用SYSROOT: ${SYSROOT}"
-    fi
-    
-    # 添加CMAKE_FIND_ROOT_PATH_MODE参数确保正确查找库文件
-    CMAKE_ARGS="${CMAKE_ARGS} \
-                -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER \
-                -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
-                -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY"
-    
-    echo_info "执行CMake配置: cmake ${CMAKE_ARGS} ${PROJECT_ROOT}/simu_test"
-    eval cmake ${CMAKE_ARGS} "${PROJECT_ROOT}/simu_test"
-    if [ $? -ne 0 ]; then
-        echo_error "ARM测试版本配置失败！"
-        # 恢复原始PATH环境变量
-        export PATH="$original_path"
-        return 1
-    fi
-    
-    cmake --build . -j$(nproc)
-    if [ $? -ne 0 ]; then
-        echo_error "ARM测试版本构建失败！"
-        # 恢复原始PATH环境变量
-        export PATH="$original_path"
-        return 1
-    fi
-    
-    echo_info "ARM测试版本构建完成！"
-    # 恢复原始PATH环境变量
-    export PATH="$original_path"
-    return 0
-}
-
-# 构建Linux基础设施层测试
-build_linux_infra_test() {
-    echo_info "正在构建Linux基础设施层测试..."
-    mkdir -p "${LINUX_INFRA_TEST_BUILD_DIR}"
-    cd "${LINUX_INFRA_TEST_BUILD_DIR}"
-    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/infra_test"
-    if [ $? -ne 0 ]; then
-        echo_error "Linux基础设施层测试配置失败！"
-        return 1
-    fi
-    cmake --build . -j$(nproc)
-    if [ $? -ne 0 ]; then
-        echo_error "Linux基础设施层测试构建失败！"
-        return 1
-    fi
-    echo_info "Linux基础设施层测试构建完成！"
-    return 0
-}
-
-# 构建ARM基础设施层测试
-build_arm_infra_test() {
-    echo_info "正在构建ARM基础设施层测试..."
-    
-    # 保存原始PATH环境变量
-    local original_path="$PATH"
-    
-    # 初始化ARM构建环境
-    init_arm_env
-    local env_status=$?
-    
-    # 检查ARM构建环境是否初始化成功
-    if [ $env_status -ne 0 ]; then
-        echo_error "ARM构建环境初始化失败，跳过ARM基础设施层测试构建。"
-        return 0  # 返回成功以便继续构建其他版本
-    fi
-    
-    # 检查ARM编译器是否存在
-    local gcc_path
-    gcc_path=$(check_compiler "${CROSS_COMPILE}gcc")
-    local gcc_status=$?
-    
-    local gpp_path
-    gpp_path=$(check_compiler "${CROSS_COMPILE}g++")
-    local gpp_status=$?
-    
-    # 如果工具链不存在，无法进行ARM构建
-    if [ $gcc_status -ne 0 ] || [ $gpp_status -ne 0 ]; then
-        echo_error "ARM基础设施层测试构建需要${CROSS_COMPILE}工具链。"
-        echo_error "跳过ARM基础设施层测试构建。"
-        # 恢复原始PATH环境变量
-        export PATH="$original_path"
-        return 0  # 返回成功以便继续构建其他版本
-    fi
-    
-    mkdir -p "${ARM_INFRA_TEST_BUILD_DIR}"
-    cd "${ARM_INFRA_TEST_BUILD_DIR}"
-    
-    # 配置CMake参数，使用绝对路径指定编译器
-    CMAKE_ARGS="-DCMAKE_C_COMPILER=${gcc_path} -DCMAKE_CXX_COMPILER=${gpp_path} \
-                -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=ON"
-    
-    # 添加sysroot参数
-    SYSROOT="${SDK_PATH}/aarch64-nuvoton-linux-gnu/sysroot"
-    if [ -d "${SYSROOT}" ]; then
-        CMAKE_ARGS="${CMAKE_ARGS} -DCMAKE_SYSROOT=${SYSROOT}"
-        echo_info "使用SYSROOT: ${SYSROOT}"
-    fi
-    
-    # 添加CMAKE_FIND_ROOT_PATH_MODE参数确保正确查找库文件
-    CMAKE_ARGS="${CMAKE_ARGS} \
-                -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER \
-                -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
-                -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY"
-    
-    echo_info "执行CMake配置: cmake ${CMAKE_ARGS} ${PROJECT_ROOT}/infra_test"
-    eval cmake ${CMAKE_ARGS} "${PROJECT_ROOT}/infra_test"
-    if [ $? -ne 0 ]; then
-        echo_error "ARM基础设施层测试配置失败！"
-        # 恢复原始PATH环境变量
-        export PATH="$original_path"
-        return 1
-    fi
-    
-    cmake --build . -j$(nproc)
-    if [ $? -ne 0 ]; then
-        echo_error "ARM基础设施层测试构建失败！"
-        # 恢复原始PATH环境变量
-        export PATH="$original_path"
-        return 1
-    fi
-    
-    echo_info "ARM基础设施层测试构建完成！"
-    # 恢复原始PATH环境变量
-    export PATH="$original_path"
-    return 0
-}
-
-# 构建所有版本
+# 构建所有GUI版本
 build_all() {
-    echo_info "正在构建所有版本..."
+    echo_info "正在构建所有GUI版本..."
     build_linux_gui || return 1
     build_arm_gui || return 1
-    build_linux_test || return 1
-    build_arm_test || return 1
-    build_linux_infra_test || return 1
-    build_arm_infra_test || return 1
-    echo_info "所有版本构建完成！"
+    echo_info "所有GUI版本构建完成！"
     return 0
 }
 
@@ -470,22 +262,6 @@ main() {
                 ;;
             --arm-gui)
                 build_arm_gui && display_results
-                shift
-                ;;
-            --linux-test)
-                build_linux_test && display_results
-                shift
-                ;;
-            --arm-test)
-                build_arm_test && display_results
-                shift
-                ;;
-            --linux-infra-test)
-                build_linux_infra_test && display_results
-                shift
-                ;;
-            --arm-infra-test)
-                build_arm_infra_test && display_results
                 shift
                 ;;
             --all)
