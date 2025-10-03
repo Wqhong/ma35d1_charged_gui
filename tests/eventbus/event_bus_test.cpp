@@ -204,4 +204,43 @@ TEST(EventBusTest, ApplicationEvents) {
     EventBus::instance()->unsubscribe(subscriptionId);
 }
 
+// 资源清理测试
+TEST(EventBusTest, ResourceCleanup) {
+    // 创建一个共享的计数器来跟踪资源是否被清理
+    std::atomic<bool> resourceCleaned(false);
+    
+    // 创建一个需要管理的资源
+    struct TestResource {
+        int id;
+        std::string name;
+    };
+    
+    TestResource* resource = new TestResource{42, "test_resource"};
+    
+    // 创建一个自定义的清理函数
+    auto cleanupFunc = [&resourceCleaned](void* data) {
+        if (data) {
+            delete static_cast<TestResource*>(data);
+            resourceCleaned = true;
+        }
+    };
+    
+    // 订阅事件并关联资源
+    uint64_t subscriptionId = EventBus::instance()->subscribe<TestEvent>(
+        [](const TestEvent&) { /* 空实现 */ },
+        nullptr,  // 无接收对象
+        resource, // 关联资源
+        cleanupFunc // 资源清理函数
+    );
+    
+    // 验证初始状态
+    EXPECT_FALSE(resourceCleaned);
+    
+    // 取消订阅，这应该触发资源清理
+    EventBus::instance()->unsubscribe(subscriptionId);
+    
+    // 验证资源是否被正确清理
+    EXPECT_TRUE(resourceCleaned);
+}
+
 #include "event_bus_test.moc"

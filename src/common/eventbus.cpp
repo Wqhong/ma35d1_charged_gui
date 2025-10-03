@@ -48,6 +48,9 @@ void EventBus::unsubscribe(uint64_t subscriptionId) {
     
     QMutexLocker locker(&m_mutex);
     
+    // 用于存储需要清理的资源
+    QList<std::pair<void*, std::function<void(void*)>>> resourcesToClean;
+    
     // 遍历所有事件类型的监听器列表
     for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it) {
         const std::type_index& eventType = it.key();
@@ -55,7 +58,10 @@ void EventBus::unsubscribe(uint64_t subscriptionId) {
         
         // 查找并移除匹配的订阅
         auto subIt = std::remove_if(subscriptions.begin(), subscriptions.end(),
-                                   [subscriptionId](const Subscription& sub) {
+                                   [subscriptionId, &resourcesToClean](const Subscription& sub) {
+                                       if (sub.id == subscriptionId && sub.listenerData && sub.cleanupFunc) {
+                                           resourcesToClean.append({sub.listenerData, sub.cleanupFunc});
+                                       }
                                        return sub.id == subscriptionId;
                                    });
         
@@ -65,6 +71,17 @@ void EventBus::unsubscribe(uint64_t subscriptionId) {
             if (subscriptions.isEmpty()) {
                 m_listeners.remove(eventType);
             }
+            
+            // 解锁后再清理资源，避免死锁
+            locker.unlock();
+            
+            // 清理资源
+            for (const auto& resource : resourcesToClean) {
+                if (resource.first && resource.second) {
+                    resource.second(resource.first);
+                }
+            }
+            
             return;
         }
     }
@@ -82,6 +99,8 @@ void EventBus::unsubscribeAllForObject(QObject* object) {
     
     // 标记需要删除的事件类型
     QList<std::type_index> typesToRemove;
+    // 用于存储需要清理的资源
+    QList<std::pair<void*, std::function<void(void*)>>> resourcesToClean;
     
     // 遍历所有事件类型的监听器列表
     for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it) {
@@ -90,7 +109,10 @@ void EventBus::unsubscribeAllForObject(QObject* object) {
         
         // 查找并移除与指定对象关联的订阅
         auto subIt = std::remove_if(subscriptions.begin(), subscriptions.end(),
-                                   [object](const Subscription& sub) {
+                                   [object, &resourcesToClean](const Subscription& sub) {
+                                       if (sub.receiver == object && sub.listenerData && sub.cleanupFunc) {
+                                           resourcesToClean.append({sub.listenerData, sub.cleanupFunc});
+                                       }
                                        return sub.receiver == object;
                                    });
         
@@ -107,11 +129,45 @@ void EventBus::unsubscribeAllForObject(QObject* object) {
     for (const auto& type : typesToRemove) {
         m_listeners.remove(type);
     }
+    
+    // 解锁后再清理资源，避免死锁
+    locker.unlock();
+    
+    // 清理资源
+    for (const auto& resource : resourcesToClean) {
+        if (resource.first && resource.second) {
+            resource.second(resource.first);
+        }
+    }
 }
 
 void EventBus::unsubscribeAll() {
     QMutexLocker locker(&m_mutex);
+    
+    // 收集需要清理的资源
+    QList<std::pair<void*, std::function<void(void*)>>> resourcesToClean;
+    
+    for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it) {
+        const QList<Subscription>& subscriptions = it.value();
+        for (const auto& sub : subscriptions) {
+            if (sub.listenerData && sub.cleanupFunc) {
+                resourcesToClean.append({sub.listenerData, sub.cleanupFunc});
+            }
+        }
+    }
+    
+    // 清空监听器列表
     m_listeners.clear();
+    
+    // 解锁后再清理资源，避免死锁
+    locker.unlock();
+    
+    // 清理资源
+    for (const auto& resource : resourcesToClean) {
+        if (resource.first && resource.second) {
+            resource.second(resource.first);
+        }
+    }
 }
 
 void EventBus::cleanExpiredSubscriptions() {
@@ -119,6 +175,8 @@ void EventBus::cleanExpiredSubscriptions() {
     
     // 标记需要删除的事件类型
     QList<std::type_index> typesToRemove;
+    // 用于存储需要清理的资源
+    QList<std::pair<void*, std::function<void(void*)>>> resourcesToClean;
     
     // 遍历所有事件类型的监听器列表
     for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it) {
@@ -127,13 +185,17 @@ void EventBus::cleanExpiredSubscriptions() {
         
         // 查找并移除与已销毁对象关联的订阅
         auto subIt = std::remove_if(subscriptions.begin(), subscriptions.end(),
-                                   [](const Subscription& sub) {
+                                   [&resourcesToClean](const Subscription& sub) {
                                        // 如果订阅关联了对象，但该对象已被销毁
                                        if (sub.receiver) {
                                            // 检查对象是否仍然有效（通过检查其线程状态和对象是否仍然在事件循环中）
                                            // 在Qt中，被销毁的QObject不会有有效的线程关联
                                            // 注意：这不是一个完全可靠的检查方法，但可以捕获大多数情况
-                                           return !sub.receiver->thread();
+                                           bool isExpired = !sub.receiver->thread();
+                                           if (isExpired && sub.listenerData && sub.cleanupFunc) {
+                                               resourcesToClean.append({sub.listenerData, sub.cleanupFunc});
+                                           }
+                                           return isExpired;
                                        }
                                        return false;
                                    });
@@ -150,6 +212,16 @@ void EventBus::cleanExpiredSubscriptions() {
     // 删除空的事件类型条目
     for (const auto& type : typesToRemove) {
         m_listeners.remove(type);
+    }
+    
+    // 解锁后再清理资源，避免死锁
+    locker.unlock();
+    
+    // 清理资源
+    for (const auto& resource : resourcesToClean) {
+        if (resource.first && resource.second) {
+            resource.second(resource.first);
+        }
     }
 }
 

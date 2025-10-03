@@ -42,6 +42,10 @@ public:
     template<typename EventType>
     uint64_t subscribe(std::function<void(const EventType&)> listener);
     
+    // 带资源管理的subscribe重载版本
+    template<typename EventType>
+    uint64_t subscribe(std::function<void(const EventType&)> listener, QObject* receiver, void* resourceData, std::function<void(void*)> cleanupFunc);
+    
     // 对象级别注册（支持自动取消订阅）
     template<typename EventType, typename ReceiverType>
     uint64_t subscribe(ReceiverType* receiver, void (ReceiverType::*method)(const EventType&));
@@ -90,11 +94,12 @@ private:
         uint64_t id;
         void* listenerData; // 存储监听器数据的指针
         void (*listenerFunc)(void*, const QVariant&); // 函数指针用于调用监听器
+        std::function<void(void*)> cleanupFunc; // 清理函数，用于释放listenerData
         QObject* receiver; // 可选，用于对象级别订阅管理
         
         // 构造函数
-        Subscription(uint64_t id, void* data, void (*func)(void*, const QVariant&), QObject* receiver = nullptr)
-            : id(id), listenerData(data), listenerFunc(func), receiver(receiver) {}
+        Subscription(uint64_t id, void* data, void (*func)(void*, const QVariant&), std::function<void(void*)> cleanup = nullptr, QObject* receiver = nullptr)
+            : id(id), listenerData(data), listenerFunc(func), cleanupFunc(cleanup), receiver(receiver) {}
     };
     
     // 事件监听器映射
@@ -116,6 +121,10 @@ private:
     template<typename EventType>
     uint64_t addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver = nullptr);
     
+    // 辅助方法：带清理函数的监听器添加
+    template<typename EventType>
+    uint64_t addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver, std::function<void(void*)> cleanupFunc);
+
     // 辅助方法：分发事件到所有监听器
     template<typename EventType>
     void dispatchEvent(const EventType& event);
@@ -124,16 +133,22 @@ private:
 // 辅助方法实现
 
 template<typename EventType>
-uint64_t EventBus::addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver) {
+uint64_t EventBus::addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver, std::function<void(void*)> cleanupFunc) {
     QMutexLocker locker(&m_mutex);
     
     // 生成唯一的订阅ID
     uint64_t subscriptionId = m_nextSubscriptionId++;
     
     // 添加订阅
-    m_listeners[typeid(EventType)].append(Subscription(subscriptionId, listenerData, listenerFunc, receiver));
+    m_listeners[typeid(EventType)].append(Subscription(subscriptionId, listenerData, listenerFunc, cleanupFunc, receiver));
     
     return subscriptionId;
+}
+
+// 不带清理函数的重载版本（向后兼容）
+template<typename EventType>
+uint64_t EventBus::addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver) {
+    return addListener<EventType>(listenerData, listenerFunc, receiver, std::function<void(void*)>());
 }
 
 template<typename EventType>
@@ -165,14 +180,34 @@ void EventBus::dispatchEvent(const EventType& event) {
 // 注册事件监听器（返回订阅ID）
 template<typename EventType>
 uint64_t EventBus::subscribe(std::function<void(const EventType&)> listener) {
+    return subscribe<EventType>(listener, nullptr, nullptr, nullptr);
+}
+
+// 带资源管理的subscribe重载版本
+template<typename EventType>
+uint64_t EventBus::subscribe(std::function<void(const EventType&)> listener, QObject* receiver, void* resourceData, std::function<void(void*)> cleanupFunc) {
     static_assert(std::is_base_of<Event, EventType>::value, "EventType must inherit from Event");
     
-    // 存储监听器的副本
+    if (!listener) {
+        qWarning() << "EventBus::subscribe: Listener is nullptr";
+        return 0; // 返回无效的订阅ID
+    }
+    
+    // 创建一个结构体来存储所有需要的数据
+    struct SubscriptionData {
+        std::function<void(const EventType&)>* listenerCopy;
+        void* resourceData;
+        std::function<void(void*)> cleanupFunc;
+    };
+    
+    // 创建监听器和数据的副本
     std::function<void(const EventType&)>* listenerCopy = new std::function<void(const EventType&)>(listener);
+    SubscriptionData* subscriptionData = new SubscriptionData{listenerCopy, resourceData, cleanupFunc};
     
     // 定义监听器函数
     auto listenerFunc = [](void* data, const QVariant& eventVariant) {
-        std::function<void(const EventType&)>* listenerPtr = static_cast<std::function<void(const EventType&)>*>(data);
+        SubscriptionData* subscriptionData = static_cast<SubscriptionData*>(data);
+        std::function<void(const EventType&)>* listenerPtr = subscriptionData->listenerCopy;
         if (listenerPtr && eventVariant.canConvert<EventType>()) {
             try {
                 (*listenerPtr)(eventVariant.value<EventType>());
@@ -185,9 +220,22 @@ uint64_t EventBus::subscribe(std::function<void(const EventType&)> listener) {
         }
     };
     
-    // 注意：这里我们不会自动删除listenerCopy，因为unsubscribe方法不知道如何处理它
-    // 在实际应用中，应该实现一个机制来清理这些内存
-    return addListener<EventType>(listenerCopy, listenerFunc);
+    // 定义无捕获的清理函数
+    auto combinedCleanup = [](void* data) {
+        if (data) {
+            SubscriptionData* subscriptionData = static_cast<SubscriptionData*>(data);
+            // 清理用户资源
+            if (subscriptionData->resourceData && subscriptionData->cleanupFunc) {
+                subscriptionData->cleanupFunc(subscriptionData->resourceData);
+            }
+            // 清理监听器
+            delete subscriptionData->listenerCopy;
+            // 清理数据结构
+            delete subscriptionData;
+        }
+    };
+    
+    return addListener<EventType>(subscriptionData, listenerFunc, receiver, combinedCleanup);
 }
 
 // 对象级别注册（支持自动取消订阅）
@@ -227,9 +275,14 @@ uint64_t EventBus::subscribe(ReceiverType* receiver, void (ReceiverType::*method
         }
     };
     
-    // 注意：这里我们不会自动删除pair，因为unsubscribe方法不知道如何处理它
-    // 在实际应用中，应该实现一个机制来清理这些内存
-    return addListener<EventType>(pair, listenerFunc, receiver);
+    // 定义清理函数
+    auto cleanupFunc = [](void* data) {
+        if (data) {
+            delete static_cast<ObjectMethodPair*>(data);
+        }
+    };
+    
+    return addListener<EventType>(pair, listenerFunc, receiver, cleanupFunc);
 }
 
 // 发布事件
