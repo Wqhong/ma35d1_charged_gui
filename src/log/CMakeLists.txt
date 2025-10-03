@@ -32,27 +32,8 @@ if(Qt5Core_FOUND)
     target_compile_definitions(log_manager PRIVATE QT_CORE_LIB)
 endif()
 
-# 添加日志示例程序
-add_executable(log_example
-    logexample.cpp
-)
-
-# 链接日志库
-target_link_libraries(log_example PRIVATE log_manager)
-
-# 如果有Qt，也链接Qt库
-if(Qt5Core_FOUND)
-    target_link_libraries(log_example PRIVATE Qt5::Core)
-endif()
-
 # 设置编译选项
 target_compile_options(log_manager PRIVATE
-    -Wall
-    -Wextra
-    -pedantic
-)
-
-target_compile_options(log_example PRIVATE
     -Wall
     -Wextra
     -pedantic
