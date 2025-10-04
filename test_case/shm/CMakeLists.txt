@@ -18,7 +18,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 if(BUILD_FOR_ARM)
     set(TARGET_NAME ArmShmTest)
 else()
-    set(TARGET_NAME LinuxShmTest)
+    set(TARGET_NAME shm_test)
 endif()
 
 # 添加自定义目标，在构建开始时删除旧的可执行文件
@@ -82,14 +82,14 @@ if(BUILD_FOR_ARM)
         endif()
     endif()
 else()
-    add_executable(LinuxShmTest
+    add_executable(shm_test
         ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_manager_test.cpp
         ${ROOT_DIR}/src/communication/ma35_shm.cpp
         ${ROOT_DIR}/src/infrastructure/logging/logmanager.cpp
         ${ROOT_DIR}/src/infrastructure/logging/logconfig.cpp
         ${ROOT_DIR}/src/infrastructure/logging/logutils.cpp
     )
-    add_dependencies(LinuxShmTest clean_old_target)
+    add_dependencies(shm_test clean_old_target)
 endif()
 
 # 链接库
@@ -101,11 +101,11 @@ if(BUILD_FOR_ARM)
         target_link_libraries(ArmShmTest ${Qt5Core_LIBRARIES})
     endif()
 else()
-    target_link_libraries(LinuxShmTest pthread GTest::GTest GTest::Main rt)
+    target_link_libraries(shm_test pthread GTest::GTest GTest::Main rt)
     
     # 如果找到Qt
     if(Qt5Core_FOUND)
-        target_link_libraries(LinuxShmTest ${Qt5Core_LIBRARIES})
+        target_link_libraries(shm_test ${Qt5Core_LIBRARIES})
     endif()
 endif()
 
@@ -114,7 +114,7 @@ if(NOT SKIP_TESTS)
     if(BUILD_FOR_ARM)
         add_test(NAME ArmShmTest COMMAND ArmShmTest)
     else()
-        add_test(NAME LinuxShmTest COMMAND LinuxShmTest)
+        add_test(NAME shm_test COMMAND shm_test)
     endif()
 endif()
 
@@ -132,7 +132,7 @@ if(BUILD_FOR_ARM)
         $<$<CONFIG:Debug>:DEBUG>
     )
 else()
-    target_compile_options(LinuxShmTest PRIVATE 
+    target_compile_options(shm_test PRIVATE 
         -Wall 
         -Wextra 
         -pedantic 
@@ -140,7 +140,7 @@ else()
     )
     
     # 如果是Debug模式，添加调试符号
-    target_compile_definitions(LinuxShmTest PRIVATE
+    target_compile_definitions(shm_test PRIVATE
         $<$<CONFIG:Debug>:DEBUG>
     )
 endif()

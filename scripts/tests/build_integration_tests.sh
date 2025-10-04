@@ -72,7 +72,7 @@ build_linux_integration_test() {
 display_results() {
     echo -e "\n${yellow}构建结果：${reset}"
     echo -e "${blue}可执行文件列表：${reset}"
-    ls -la "${PROJECT_ROOT}/bin" | grep LinuxInfraTest || echo_warn "无生成的可执行文件"
+    ls -la "${PROJECT_ROOT}/bin" | grep infra_test || echo_warn "无生成的可执行文件"
 }
 
 # 运行测试
@@ -81,7 +81,7 @@ run_tests() {
     # 确保日志目录存在
     mkdir -p "${PROJECT_ROOT}/logs/tests"
     cd "${PROJECT_ROOT}/bin"
-    ./LinuxInfraTest > "${PROJECT_ROOT}/logs/tests/integration_tests.log" 2>&1
+    ./infra_test > "${PROJECT_ROOT}/logs/tests/integration_tests.log" 2>&1
     if [ $? -ne 0 ]; then
         echo_error "集成测试执行失败！"
         return 1

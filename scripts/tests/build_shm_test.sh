@@ -91,7 +91,7 @@ run_tests() {
     # 确保日志目录存在
     mkdir -p "${PROJECT_ROOT}/logs/tests"
     cd "${PROJECT_ROOT}/bin"
-    ./LinuxShmTest > "${PROJECT_ROOT}/logs/tests/shm_test.log" 2>&1
+    ./shm_test > "${PROJECT_ROOT}/logs/tests/shm_test.log" 2>&1
     if [ $? -ne 0 ]; then
         echo_error "共享内存测试执行失败！"
         return 1

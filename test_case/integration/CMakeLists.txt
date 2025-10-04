@@ -18,7 +18,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 if(BUILD_FOR_ARM)
     set(TARGET_NAME ArmInfraTest)
 else()
-    set(TARGET_NAME LinuxInfraTest)
+    set(TARGET_NAME infra_test)
 endif()
 
 # 添加自定义目标，在构建开始时删除旧的可执行文件
@@ -79,7 +79,7 @@ if(BUILD_FOR_ARM)
     )
     add_dependencies(ArmInfraTest clean_old_target)
 else()
-    add_executable(LinuxInfraTest
+    add_executable(infra_test
         ${CMAKE_CURRENT_SOURCE_DIR}/infra_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/event_bus_integration_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/log_system_integration_test.cpp
@@ -88,7 +88,7 @@ else()
         ${ROOT_DIR}/src/infrastructure/logging/logconfig.cpp
         ${ROOT_DIR}/src/infrastructure/logging/logutils.cpp
     )
-    add_dependencies(LinuxInfraTest clean_old_target)
+    add_dependencies(infra_test clean_old_target)
 endif()
 
 # 链接库
@@ -101,11 +101,11 @@ if(BUILD_FOR_ARM)
 source_group("Generated Files" FILES ${CMAKE_CURRENT_BINARY_DIR}/*.moc)
 set_target_properties(ArmInfraTest PROPERTIES AUTOMOC ON)
 else()
-    target_link_libraries(LinuxInfraTest pthread GTest::GTest GTest::Main
+    target_link_libraries(infra_test pthread GTest::GTest GTest::Main
         ${Qt5Core_LIBRARIES}
     )
 
     # 为Qt启用自动moc处理
 source_group("Generated Files" FILES ${CMAKE_CURRENT_BINARY_DIR}/*.moc)
-set_target_properties(LinuxInfraTest PROPERTIES AUTOMOC ON)
+set_target_properties(infra_test PROPERTIES AUTOMOC ON)
 endif()

@@ -32,16 +32,16 @@ add_custom_target(
 # 设置包含目录
 include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${ROOT_DIR}/src/log
+    ${ROOT_DIR}/src/infrastructure/logging
 )
 
 # 创建测试程序可执行文件 (使用自定义实现)
 set(TEST_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/custom_charger_control.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/charger_control_base.cpp
-    ${ROOT_DIR}/src/log/logmanager.cpp
-    ${ROOT_DIR}/src/log/logconfig.cpp
-    ${ROOT_DIR}/src/log/logutils.cpp
+    ${ROOT_DIR}/src/infrastructure/logging/logmanager.cpp
+    ${ROOT_DIR}/src/infrastructure/logging/logconfig.cpp
+    ${ROOT_DIR}/src/infrastructure/logging/logutils.cpp
 )
 
 if(BUILD_FOR_ARM)
