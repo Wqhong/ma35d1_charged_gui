@@ -69,12 +69,32 @@ build_all_linux_tests() {
         failed_tests=$((failed_tests + 1))
     fi
     
+    build_test "ErrorHandling测试" "${SCRIPT_DIR}/build_errorhandling_test.sh"
+    if [ $? -ne 0 ]; then
+        failed_tests=$((failed_tests + 1))
+    fi
+    
     build_test "Log系统测试" "${SCRIPT_DIR}/build_log_test.sh"
     if [ $? -ne 0 ]; then
         failed_tests=$((failed_tests + 1))
     fi
     
     build_test "共享内存测试" "${SCRIPT_DIR}/build_shm_test.sh"
+    if [ $? -ne 0 ]; then
+        failed_tests=$((failed_tests + 1))
+    fi
+    
+    build_test "配置系统测试" "${SCRIPT_DIR}/build_config_test.sh"
+    if [ $? -ne 0 ]; then
+        failed_tests=$((failed_tests + 1))
+    fi
+    
+    build_test "基础设施覆盖率测试" "${SCRIPT_DIR}/build_infra_coverage_test.sh"
+    if [ $? -ne 0 ]; then
+        failed_tests=$((failed_tests + 1))
+    fi
+    
+    build_test "集成测试" "${SCRIPT_DIR}/build_integration_tests.sh"
     if [ $? -ne 0 ]; then
         failed_tests=$((failed_tests + 1))
     fi
@@ -98,11 +118,23 @@ clean_all_builds() {
     echo_info "清理EventBus测试构建目录..."
     "${SCRIPT_DIR}/build_eventbus_test.sh" --clean
     
+    echo_info "清理ErrorHandling测试构建目录..."
+    "${SCRIPT_DIR}/build_errorhandling_test.sh" --clean
+    
     echo_info "清理Log系统测试构建目录..."
     "${SCRIPT_DIR}/build_log_test.sh" --clean
     
     echo_info "清理共享内存测试构建目录..."
     "${SCRIPT_DIR}/build_shm_test.sh" --clean
+    
+    echo_info "清理配置系统测试构建目录..."
+    "${SCRIPT_DIR}/build_config_test.sh" --clean
+    
+    echo_info "清理基础设施覆盖率测试构建目录..."
+    "${SCRIPT_DIR}/build_infra_coverage_test.sh" --clean
+    
+    echo_info "清理集成测试构建目录..."
+    "${SCRIPT_DIR}/build_integration_tests.sh" --clean
     
     echo_info "所有单元测试构建目录清理完成！"
 }

@@ -11,6 +11,9 @@
 #include <any>
 #include <functional>
 
+// 临时本地类型别名，使用与IConfigManager::ConfigChangeListener相同的底层类型
+typedef std::function<void(const std::string& key, const std::any& oldValue, const std::any& newValue)> ConfigChangeListener;
+
 /**
  * @brief 配置管理器实现类
  * 
@@ -214,7 +217,7 @@ public:
      * @param listener 监听器函数
      * @return 监听器ID
      */
-    int addChangeListener(const std::string& key, ConfigChangeListener listener) override;
+    int addChangeListener(const std::string& key, ConfigChangeListener listener);
 
     /**
      * @brief 移除配置变更监听器

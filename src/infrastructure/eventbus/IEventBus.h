@@ -34,7 +34,7 @@ public:
      * @return 订阅ID，用于取消订阅
      */
     template<typename EventType>
-    SubscriptionId subscribe(EventHandler<EventType> handler) {
+    SubscriptionId subscribe(EventHandler<EventType> handler, const void* source = nullptr) {
         // 包装特定类型的处理函数为通用处理函数
         auto genericHandler = [handler](const IEvent& event) {
             try {
@@ -46,7 +46,7 @@ public:
         };
         
         // 调用通用订阅方法
-        return subscribeImpl(typeid(EventType), genericHandler);
+        return subscribeImpl(typeid(EventType), genericHandler, source);
     }
 
     /**
@@ -64,8 +64,8 @@ public:
             (object->*memberFunction)(event);
         };
         
-        // 调用通用订阅方法
-        return subscribe(handler);
+        // 调用通用订阅方法，并传递对象指针作为source
+        return subscribe(handler, object);
     }
 
     /**
@@ -148,7 +148,7 @@ public:
 
 protected:
     // 实现订阅的纯虚函数
-    virtual SubscriptionId subscribeImpl(const std::type_index& eventType, GenericEventHandler handler) = 0;
+    virtual SubscriptionId subscribeImpl(const std::type_index& eventType, GenericEventHandler handler, const void* source = nullptr) = 0;
     // 实现取消特定类型所有订阅的纯虚函数
     virtual size_t unsubscribeAllImpl(const std::type_index& eventType) = 0;
     // 实现发布事件的纯虚函数

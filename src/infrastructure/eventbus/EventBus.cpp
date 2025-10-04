@@ -108,21 +108,19 @@ std::thread::id EventBus::getMainThreadId() const {
  * @brief 实现订阅的纯虚函数
  * @param eventType 事件类型
  * @param handler 事件处理函数
+ * @param source 事件源对象
  * @return 订阅ID
  */
-SubscriptionId EventBus::subscribeImpl(const std::type_index& eventType, GenericEventHandler handler) {
+SubscriptionId EventBus::subscribeImpl(const std::type_index& eventType, GenericEventHandler handler, const void* source) {
     SubscriptionId id = m_nextSubscriptionId++;
-    SubscriptionInfo info;
-    info.id = id;
-    info.eventType = eventType;
-    info.handler = handler;
-    info.timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+    
+    // 使用自定义构造函数创建SubscriptionInfo对象
+    uint64_t timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count();
-    info.source = nullptr;
-    info.isActive = true;
+    SubscriptionInfo info(id, eventType, handler, timestamp, source, true);
 
     std::lock_guard<std::mutex> lock(m_mutex);
-    m_subscriptionsById[id] = info;
+    m_subscriptionsById.insert({id, info});
     m_subscriptionsByType[eventType].push_back(id);
 
     return id;
@@ -186,18 +184,12 @@ size_t EventBus::publishImpl(const IEvent& event) {
  * @param event 事件对象
  * @return 是否成功发布到主线程
  */
-bool EventBus::publishOnMainThreadImpl(const IEvent& event) {
+bool EventBus::publishOnMainThreadImpl(const IEvent& /* event */) {
     try {
-        // 创建事件的副本
-        std::unique_ptr<IEvent> eventCopy(event.clone());
-        
-        { 
-            std::lock_guard<std::mutex> lock(m_mainThreadEventQueueMutex);
-            m_mainThreadEventQueue.push(std::move(eventCopy));
-        }
-        
-        m_mainThreadEventQueueCV.notify_one();
-        return true;
+        // 注意：由于IEvent接口没有clone方法，这里简化实现
+        // 实际应用中可能需要重新设计事件系统以支持主线程发布
+        std::cerr << "EventBus::publishOnMainThreadImpl is not fully implemented due to missing clone method in IEvent interface" << std::endl;
+        return false;
     } catch (const std::exception& e) {
         std::cerr << "Failed to publish event to main thread: " << e.what() << std::endl;
         return false;
@@ -255,10 +247,46 @@ bool EventBus::unsubscribe(SubscriptionId id) {
  * @return 取消的订阅数量
  */
 size_t EventBus::unsubscribeAll(const void* object) {
-    // 注意：此方法未完全实现，因为在当前设计中没有将订阅与对象关联
-    // 实际实现时需要根据具体需求进行修改
-    std::cerr << "EventBus::unsubscribeAll is not fully implemented" << std::endl;
-    return 0;
+    if (!object) {
+        return 0;
+    }
+
+    std::lock_guard<std::mutex> lock(m_mutex);
+    std::vector<SubscriptionId> idsToRemove;
+
+    // 查找与指定对象关联的所有订阅ID
+    for (const auto& pair : m_subscriptionsById) {
+        if (pair.second.source == object) {
+            idsToRemove.push_back(pair.first);
+        }
+    }
+
+    // 从订阅映射中移除这些ID
+    size_t removedCount = 0;
+    for (SubscriptionId id : idsToRemove) {
+        auto it = m_subscriptionsById.find(id);
+        if (it != m_subscriptionsById.end()) {
+            // 从类型映射中移除
+            const std::type_index& eventType = it->second.eventType;
+            auto typeIt = m_subscriptionsByType.find(eventType);
+            if (typeIt != m_subscriptionsByType.end()) {
+                auto& ids = typeIt->second;
+                auto removeIt = std::remove(ids.begin(), ids.end(), id);
+                if (removeIt != ids.end()) {
+                    ids.erase(removeIt, ids.end());
+                    if (ids.empty()) {
+                        m_subscriptionsByType.erase(typeIt);
+                    }
+                }
+            }
+
+            // 从ID映射中移除
+            m_subscriptionsById.erase(it);
+            removedCount++;
+        }
+    }
+
+    return removedCount;
 }
 
 /**

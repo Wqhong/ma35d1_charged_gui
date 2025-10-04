@@ -47,3 +47,9 @@ GUI进程的问题分析，优先通过log模块记录的log进行分析，记�
 - 测试过程中生成的临时文件也应遵循相同的原则，存放在专门的目录中
 - 推荐的日志文件路径：${PROJECT_ROOT}/logs/tests/
 - 单元测试代码存放在${PROJECT_ROOT}/test_case/目录中
+
+## 10. 测试脚本使用规范
+- **统一入口原则**：scripts/tests目录下的build_all_tests.sh是单元测试构建的统一对外入口
+- **调用关系**：其他特定测试用例的构建脚本（如build_eventbus_test.sh、build_errorhandling_test.sh等）应由build_all_tests.sh统一调用
+- **使用限制**：特定测试用例的构建脚本仅在新用例开发和调试阶段可以单独使用
+- **规范执行**：每次需要编译全部单元测试时，必须调用build_all_tests.sh，禁止直接使用具体用例的脚本

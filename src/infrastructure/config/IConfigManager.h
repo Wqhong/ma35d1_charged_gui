@@ -6,6 +6,7 @@
 #include <map>
 #include <any>
 #include <memory>
+#include <functional>
 
 /**
  * @brief 配置管理接口类

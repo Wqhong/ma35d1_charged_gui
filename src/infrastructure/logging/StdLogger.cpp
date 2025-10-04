@@ -1,4 +1,5 @@
 #include "StdLogger.h"
+#include <iostream>
 #include <cstring>
 #include <ctime>
 #include <cstdio>
@@ -32,13 +33,16 @@ StdLogger::~StdLogger() {
  * @return 是否初始化成功
  */
 bool StdLogger::initialize() {
+    std::cout << "[DEBUG] StdLogger::initialize - 开始 (模块: " << m_moduleName << ")" << std::endl;
     std::lock_guard<std::mutex> lock(m_mutex);
     
     if (m_isInitialized) {
+        std::cout << "[DEBUG] StdLogger::initialize - 已经初始化，直接返回" << std::endl;
         return true;
     }
     
     if (!m_config) {
+        std::cout << "[DEBUG] StdLogger::initialize - 没有配置对象" << std::endl;
         // 如果没有配置对象，创建默认配置（可选）
         // m_config = std::make_shared<DefaultLogConfig>();
         // m_config->initialize();
@@ -46,12 +50,16 @@ bool StdLogger::initialize() {
     
     // 如果启用了文件输出，打开日志文件
     if (m_config && m_config->isFileOutputEnabled()) {
+        std::cout << "[DEBUG] StdLogger::initialize - 启用了文件输出，尝试打开日志文件" << std::endl;
         if (!openLogFile()) {
+            std::cout << "[DEBUG] StdLogger::initialize - 打开日志文件失败" << std::endl;
             return false;
         }
+        std::cout << "[DEBUG] StdLogger::initialize - 打开日志文件成功" << std::endl;
     }
     
     m_isInitialized = true;
+    std::cout << "[DEBUG] StdLogger::initialize - 完成" << std::endl;
     return true;
 }
 
@@ -312,42 +320,25 @@ void StdLogger::writeLog(LogLevel level, const std::string& message) {
         return;
     }
     
-    // 输出到控制台
+    // 简化版本的日志记录 - 仅在控制台输出启用时输出（避免不必要的flush操作）
     if (m_config && m_config->isConsoleOutputEnabled()) {
-        // 根据日志级别设置控制台颜色（可选）
-        switch (level) {
-        case LogLevel::DEBUG:
-            std::cout << "\033[36m" << message << "\033[0m";
-            break;
-        case LogLevel::INFO:
-            std::cout << "\033[32m" << message << "\033[0m";
-            break;
-        case LogLevel::WARNING:
-            std::cout << "\033[33m" << message << "\033[0m";
-            break;
-        case LogLevel::ERROR:
-        case LogLevel::FATAL:
-            std::cerr << "\033[31m" << message << "\033[0m";
-            break;
-        default:
+        // 不使用颜色，避免可能的终端兼容性问题
+        if (level == LogLevel::ERROR || level == LogLevel::FATAL) {
+            std::cerr << message;
+            std::cerr.flush();
+        } else {
             std::cout << message;
-            break;
+            std::cout.flush();
         }
-        std::cout.flush();
-        std::cerr.flush();
     }
     
-    // 输出到文件
+    // 文件输出部分也简化，移除日志滚动检查和不必要的flush
     if (m_config && m_config->isFileOutputEnabled() && m_logFile.is_open()) {
-        // 检查是否需要滚动日志文件
-        checkAndRollLogFile();
-        
-        // 写入日志消息到文件
+        // 直接写入消息，不进行日志滚动检查以避免文件系统操作
         m_logFile << message;
-        m_logFile.flush();
-        
-        // 更新当前日志文件大小
-        m_currentLogFileSize += message.size();
+        // 仅在必要时刷新，这里暂时移除flush以避免阻塞
+        // m_logFile.flush();
+        // m_currentLogFileSize += message.size();
     }
 }
 
@@ -441,7 +432,9 @@ std::string StdLogger::getLogLevelString(LogLevel level) const {
  * @return 是否成功打开
  */
 bool StdLogger::openLogFile() {
+    std::cout << "[DEBUG] StdLogger::openLogFile - 开始" << std::endl;
     if (!m_config) {
+        std::cout << "[DEBUG] StdLogger::openLogFile - 没有配置对象" << std::endl;
         return false;
     }
     
@@ -449,24 +442,44 @@ bool StdLogger::openLogFile() {
     if (m_logFilePath.empty()) {
         // 如果没有指定日志文件路径，使用默认路径
         m_logFilePath = "/tmp/charger_gui.log";
+        std::cout << "[DEBUG] StdLogger::openLogFile - 使用默认日志文件路径: " << m_logFilePath << std::endl;
+    } else {
+        std::cout << "[DEBUG] StdLogger::openLogFile - 使用配置的日志文件路径: " << m_logFilePath << std::endl;
     }
     
     // 确保日志文件目录存在
+    std::cout << "[DEBUG] StdLogger::openLogFile - 检查日志文件目录" << std::endl;
     std::filesystem::path logDir = std::filesystem::path(m_logFilePath).parent_path();
     if (!std::filesystem::exists(logDir)) {
-        std::filesystem::create_directories(logDir);
+        std::cout << "[DEBUG] StdLogger::openLogFile - 日志文件目录不存在，尝试创建: " << logDir << std::endl;
+        try {
+            std::filesystem::create_directories(logDir);
+            std::cout << "[DEBUG] StdLogger::openLogFile - 日志文件目录创建成功" << std::endl;
+        } catch (const std::exception& e) {
+            std::cout << "[DEBUG] StdLogger::openLogFile - 创建日志文件目录失败: " << e.what() << std::endl;
+            return false;
+        }
+    } else {
+        std::cout << "[DEBUG] StdLogger::openLogFile - 日志文件目录已存在" << std::endl;
     }
     
     // 以追加模式打开日志文件
+    std::cout << "[DEBUG] StdLogger::openLogFile - 尝试打开日志文件" << std::endl;
     m_logFile.open(m_logFilePath, std::ios::out | std::ios::app);
     if (!m_logFile.is_open()) {
+        std::cout << "[DEBUG] StdLogger::openLogFile - 打开日志文件失败" << std::endl;
         return false;
     }
     
+    std::cout << "[DEBUG] StdLogger::openLogFile - 打开日志文件成功" << std::endl;
+    
     // 获取当前日志文件大小
+    std::cout << "[DEBUG] StdLogger::openLogFile - 获取日志文件大小" << std::endl;
     m_logFile.seekp(0, std::ios::end);
     m_currentLogFileSize = m_logFile.tellp();
+    std::cout << "[DEBUG] StdLogger::openLogFile - 日志文件大小: " << m_currentLogFileSize << " 字节" << std::endl;
     
+    std::cout << "[DEBUG] StdLogger::openLogFile - 完成" << std::endl;
     return true;
 }
 

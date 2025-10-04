@@ -61,7 +61,10 @@ public:
     // 取消订阅（通过订阅ID）
     void unsubscribe(uint64_t subscriptionId);
     
-    // 取消对象的所有订阅
+    // 取消指定对象的所有订阅并返回移除数量
+    size_t unsubscribeAll(QObject* object);
+
+    // 取消对象的所有订阅（兼容旧版本）
     void unsubscribeAllForObject(QObject* object);
     
     // 取消特定类型的所有订阅

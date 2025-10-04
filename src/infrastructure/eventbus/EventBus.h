@@ -2,6 +2,7 @@
 #define EVENTBUS_H
 
 #include "IEventBus.h"
+#include <functional>
 #include <unordered_map>
 #include <vector>
 #include <mutex>
@@ -26,6 +27,11 @@ struct SubscriptionInfo {
     const void* source;
     // 是否活跃
     bool isActive;
+
+    // 自定义构造函数，确保eventType有值
+    SubscriptionInfo(SubscriptionId subId, const std::type_index& type, GenericEventHandler func,
+                     uint64_t ts = 0, const void* src = nullptr, bool active = true)
+        : id(subId), eventType(type), handler(std::move(func)), timestamp(ts), source(src), isActive(active) {}
 };
 
 /**
@@ -106,9 +112,10 @@ protected:
      * @brief 实现订阅的纯虚函数
      * @param eventType 事件类型
      * @param handler 事件处理函数
+     * @param source 事件源对象
      * @return 订阅ID
      */
-    SubscriptionId subscribeImpl(const std::type_index& eventType, GenericEventHandler handler) override;
+    SubscriptionId subscribeImpl(const std::type_index& eventType, GenericEventHandler handler, const void* source = nullptr) override;
 
     /**
      * @brief 实现取消特定类型所有订阅的纯虚函数

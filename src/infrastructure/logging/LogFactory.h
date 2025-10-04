@@ -60,6 +60,11 @@ public:
     void shutdown();
 
     /**
+     * @brief 无锁版本的关闭方法
+     */
+    void shutdownImpl();
+
+    /**
      * @brief 清除指定模块的日志实例
      * @param moduleName 模块名称
      */
@@ -69,6 +74,11 @@ public:
      * @brief 清除所有日志实例
      */
     void clearAllLoggers();
+
+    /**
+     * @brief 无锁版本的清除方法
+     */
+    void clearAllLoggersImpl();
 
 private:
     // 私有构造函数

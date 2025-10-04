@@ -137,16 +137,18 @@ set_target_properties(${GUI_TARGET_NAME} PROPERTIES
 
 # 添加基础设施模块目录
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/infrastructure)
+# 添加日志模块目录
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/log)
 
 # 链接Qt库和基础设施模块
 target_link_libraries(${GUI_TARGET_NAME} PRIVATE
     Qt5::Core
     Qt5::Gui
     Qt5::Widgets
-    logging
     eventbus
     config
     errorhandling
+    log_manager
 )
 
 # 设置定义
