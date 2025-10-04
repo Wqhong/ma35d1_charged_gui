@@ -63,7 +63,7 @@ build_linux_log_test() {
     echo_info "正在构建Linux版本的Log系统测试..."
     mkdir -p "${LINUX_LOG_TEST_BUILD_DIR}"
     cd "${LINUX_LOG_TEST_BUILD_DIR}"
-    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/tests/log"
+    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/test_case/log"
     if [ $? -ne 0 ]; then
         echo_error "Linux Log系统测试配置失败！"
         return 1

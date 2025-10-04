@@ -63,7 +63,7 @@ build_linux_eventbus_test() {
     echo_info "正在构建Linux版本的EventBus测试..."
     mkdir -p "${LINUX_EVENTBUS_TEST_BUILD_DIR}"
     cd "${LINUX_EVENTBUS_TEST_BUILD_DIR}"
-    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/tests/eventbus"
+    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/test_case/eventbus"
     if [ $? -ne 0 ]; then
         echo_error "Linux EventBus测试配置失败！"
         return 1

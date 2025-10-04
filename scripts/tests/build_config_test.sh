@@ -63,7 +63,7 @@ build_linux_config_test() {
     echo_info "正在构建Linux版本的配置管理系统测试..."
     mkdir -p "${LINUX_CONFIG_TEST_BUILD_DIR}"
     cd "${LINUX_CONFIG_TEST_BUILD_DIR}"
-    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/tests/config"
+    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/test_case/config"
     if [ $? -ne 0 ]; then
         echo_error "Linux配置管理系统测试配置失败！"
         return 1

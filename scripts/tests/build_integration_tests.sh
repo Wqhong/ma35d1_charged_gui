@@ -63,7 +63,7 @@ build_linux_integration_test() {
     echo_info "正在构建Linux版本的集成测试..."
     mkdir -p "${LINUX_INTEGRATION_TEST_BUILD_DIR}"
     cd "${LINUX_INTEGRATION_TEST_BUILD_DIR}"
-    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/tests/integration"
+    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/test_case/integration"
     if [ $? -ne 0 ]; then
         echo_error "Linux集成测试配置失败！"
         return 1

@@ -6,7 +6,7 @@
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")/.."
 BUILD_DIR="$ROOT_DIR/build/linux_gui_debug"
-INTEGRATION_DIR="$ROOT_DIR/tests/integration"
+INTEGRATION_DIR="$ROOT_DIR/test_case/integration"
 
 # 创建构建目录
 mkdir -p "$BUILD_DIR"
@@ -42,12 +42,12 @@ else
     exit 1
 fi
 
-# 检查tests/CMakeLists.txt是否包含integration子目录
-echo -e "\n检查tests/CMakeLists.txt是否正确配置..."
-if grep -q "add_subdirectory(integration)" "$ROOT_DIR/tests/CMakeLists.txt"; then
-    echo "✓ tests/CMakeLists.txt 正确包含了integration子目录"
+# 检查test_case/CMakeLists.txt是否包含integration子目录
+echo -e "\n检查test_case/CMakeLists.txt是否正确配置..."
+if grep -q "add_subdirectory(integration)" "$ROOT_DIR/test_case/CMakeLists.txt"; then
+    echo "✓ test_case/CMakeLists.txt 正确包含了integration子目录"
 else
-    echo "✗ tests/CMakeLists.txt 未包含integration子目录"
+    echo "✗ test_case/CMakeLists.txt 未包含integration子目录"
     exit 1
 fi
 
