@@ -1,0 +1,181 @@
+#ifndef STDLOGGER_H
+#define STDLOGGER_H
+
+#include <string>
+#include <memory>
+#include <mutex>
+#include <fstream>
+#include <thread>
+#include <chrono>
+#include "ILogger.h"
+#include "ILogConfig.h"
+
+/**
+ * @brief 标准日志实现类
+ * 
+ * 实现ILogger接口的标准日志类，支持控制台输出和文件输出，保证线程安全
+ */
+class StdLogger : public ILogger {
+public:
+    /**
+     * @brief 构造函数
+     * @param config 日志配置对象
+     * @param moduleName 模块名称（可选）
+     */
+    explicit StdLogger(std::shared_ptr<ILogConfig> config, const std::string& moduleName = "");
+    
+    /**
+     * @brief 析构函数
+     */
+    ~StdLogger() override;
+
+    /**
+     * @brief 初始化日志系统
+     * @return 是否初始化成功
+     */
+    bool initialize() override;
+
+    /**
+     * @brief 设置日志级别
+     * @param level 日志级别
+     */
+    void setLogLevel(LogLevel level) override;
+
+    /**
+     * @brief 获取当前日志级别
+     * @return 当前日志级别
+     */
+    LogLevel getLogLevel() const override;
+
+    /**
+     * @brief 设置是否启用控制台输出
+     * @param enable 是否启用控制台输出
+     */
+    void setConsoleOutputEnabled(bool enable) override;
+
+    /**
+     * @brief 获取控制台输出是否启用
+     * @return 控制台输出是否启用
+     */
+    bool isConsoleOutputEnabled() const override;
+
+    /**
+     * @brief 关闭日志系统
+     */
+    void shutdown() override;
+
+    /**
+     * @brief 输出调试日志
+     * @param format 格式化字符串
+     * @param ... 可变参数
+     */
+    void debug(const char* format, ...) override;
+
+    /**
+     * @brief 输出信息日志
+     * @param format 格式化字符串
+     * @param ... 可变参数
+     */
+    void info(const char* format, ...) override;
+
+    /**
+     * @brief 输出警告日志
+     * @param format 格式化字符串
+     * @param ... 可变参数
+     */
+    void warning(const char* format, ...) override;
+
+    /**
+     * @brief 输出错误日志
+     * @param format 格式化字符串
+     * @param ... 可变参数
+     */
+    void error(const char* format, ...) override;
+
+    /**
+     * @brief 输出致命错误日志
+     * @param format 格式化字符串
+     * @param ... 可变参数
+     */
+    void fatal(const char* format, ...) override;
+
+    /**
+     * @brief 检查是否启用了指定级别的日志
+     * @param level 日志级别
+     * @return 是否启用
+     */
+    bool isLevelEnabled(LogLevel level) const override;
+
+    /**
+     * @brief 检查是否启用了指定模块和级别的日志
+     * @param moduleName 模块名称
+     * @param level 日志级别
+     * @return 是否启用
+     */
+    bool isLevelEnabled(const std::string& moduleName, LogLevel level) const override;
+
+private:
+    /**
+     * @brief 格式化日志消息
+     * @param level 日志级别
+     * @param format 格式化字符串
+     * @param args 可变参数列表
+     * @return 格式化后的日志消息
+     */
+    std::string formatLogMessage(LogLevel level, const char* format, va_list args);
+
+    /**
+     * @brief 写入日志消息
+     * @param level 日志级别
+     * @param message 日志消息
+     */
+    void writeLog(LogLevel level, const std::string& message);
+
+    /**
+     * @brief 检查并可能滚动日志文件
+     */
+    void checkAndRollLogFile();
+
+    /**
+     * @brief 获取当前时间的格式化字符串
+     * @return 格式化的时间字符串
+     */
+    std::string getCurrentDateTime() const;
+
+    /**
+     * @brief 获取日志级别的字符串表示
+     * @param level 日志级别
+     * @return 日志级别的字符串表示
+     */
+    std::string getLogLevelString(LogLevel level) const;
+
+    /**
+     * @brief 打开日志文件
+     * @return 是否成功打开
+     */
+    bool openLogFile();
+
+    /**
+     * @brief 关闭日志文件
+     */
+    void closeLogFile();
+
+    // 日志配置对象
+    std::shared_ptr<ILogConfig> m_config;
+    // 模块名称
+    std::string m_moduleName;
+    // 互斥锁，保证线程安全
+    mutable std::mutex m_mutex;
+    // 日志文件流
+    std::ofstream m_logFile;
+    // 日志文件路径
+    std::string m_logFilePath;
+    // 当前日志文件大小
+    size_t m_currentLogFileSize;
+    // 初始化标志
+    bool m_isInitialized;
+    // 线程本地存储，用于优化性能
+    static thread_local std::string m_threadLocalBuffer;
+};
+
+#endif // STDLOGGER_H

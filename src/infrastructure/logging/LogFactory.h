@@ -1,0 +1,93 @@
+#ifndef LOGFACTORY_H
+#define LOGFACTORY_H
+
+#include <string>
+#include <memory>
+#include <unordered_map>
+#include <mutex>
+#include "ILogger.h"
+#include "ILogConfig.h"
+
+/**
+ * @brief 日志工厂类
+ * 
+ * 单例模式的日志工厂，用于创建和管理日志实例
+ * 提供全局访问点，支持模块级别的日志实例创建
+ */
+class LogFactory {
+public:
+    /**
+     * @brief 获取日志工厂实例
+     * @return 日志工厂实例
+     */
+    static LogFactory& getInstance();
+
+    /**
+     * @brief 初始化日志工厂
+     * @param config 日志配置对象
+     * @return 是否初始化成功
+     */
+    bool initialize(std::shared_ptr<ILogConfig> config);
+
+    /**
+     * @brief 获取默认日志实例
+     * @return 默认日志实例
+     */
+    std::shared_ptr<ILogger> getLogger();
+
+    /**
+     * @brief 获取指定模块的日志实例
+     * @param moduleName 模块名称
+     * @return 指定模块的日志实例
+     */
+    std::shared_ptr<ILogger> getLogger(const std::string& moduleName);
+
+    /**
+     * @brief 获取日志配置
+     * @return 日志配置对象
+     */
+    std::shared_ptr<ILogConfig> getLogConfig() const;
+
+    /**
+     * @brief 设置日志配置
+     * @param config 日志配置对象
+     */
+    void setLogConfig(std::shared_ptr<ILogConfig> config);
+
+    /**
+     * @brief 关闭所有日志实例
+     */
+    void shutdown();
+
+    /**
+     * @brief 清除指定模块的日志实例
+     * @param moduleName 模块名称
+     */
+    void removeLogger(const std::string& moduleName);
+
+    /**
+     * @brief 清除所有日志实例
+     */
+    void clearAllLoggers();
+
+private:
+    // 私有构造函数
+    LogFactory();
+    // 禁止拷贝构造
+    LogFactory(const LogFactory&) = delete;
+    // 禁止拷贝赋值
+    LogFactory& operator=(const LogFactory&) = delete;
+
+    // 日志配置对象
+    std::shared_ptr<ILogConfig> m_config;
+    // 默认日志实例
+    std::shared_ptr<ILogger> m_defaultLogger;
+    // 模块日志实例映射
+    std::unordered_map<std::string, std::shared_ptr<ILogger>> m_moduleLoggers;
+    // 互斥锁，保证线程安全
+    mutable std::mutex m_mutex;
+    // 初始化标志
+    bool m_isInitialized;
+};
+
+#endif // LOGFACTORY_H

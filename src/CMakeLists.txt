@@ -135,15 +135,18 @@ set_target_properties(${GUI_TARGET_NAME} PROPERTIES
     AUTORCC ON
 )
 
-# 添加日志库目录
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/log)
+# 添加基础设施模块目录
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/infrastructure)
 
-# 链接Qt库和日志库
+# 链接Qt库和基础设施模块
 target_link_libraries(${GUI_TARGET_NAME} PRIVATE
     Qt5::Core
     Qt5::Gui
     Qt5::Widgets
-    log_manager
+    logging
+    eventbus
+    config
+    errorhandling
 )
 
 # 设置定义
@@ -197,11 +200,15 @@ if(BUILD_DEBUG_VERSION)
     )
     target_compile_options(ChargerGUIDebug PRIVATE -g -O0)
     add_dependencies(ChargerGUIDebug clean_old_target)
-    target_link_libraries(ChargerGUIDebug PRIVATE
+   # 链接Qt库和基础设施模块
+target_link_libraries(ChargerGUIDebug PRIVATE
         Qt5::Core
         Qt5::Gui
         Qt5::Widgets
-        log_manager
+        logging
+        eventbus
+        config
+        errorhandling
     )
     set_target_properties(ChargerGUIDebug PROPERTIES
         AUTOMOC ON
