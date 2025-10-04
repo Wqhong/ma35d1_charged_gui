@@ -149,6 +149,7 @@ add_executable(infra_coverage_test
 
 # 包含头文件目录
 target_include_directories(infra_coverage_test PRIVATE
+    ${PROJECT_ROOT}
     ${PROJECT_ROOT}/src
     ${PROJECT_ROOT}/src/infrastructure
     ${PROJECT_ROOT}/src/infrastructure/config

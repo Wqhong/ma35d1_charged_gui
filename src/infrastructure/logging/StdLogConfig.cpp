@@ -96,7 +96,7 @@ bool StdLogConfig::loadFromFile(const std::string& configFilePath) {
         
         // 根据key设置对应的配置项
         if (key == "global_log_level") {
-            m_globalLogLevel = stringToLogLevel(value);
+            m_globalLogLevel = stringToLogLevel(value, m_globalLogLevel);
         } else if (key == "console_output_enabled") {
             m_consoleOutputEnabled = (value == "true" || value == "1");
         } else if (key == "file_output_enabled") {
@@ -127,7 +127,7 @@ bool StdLogConfig::loadFromFile(const std::string& configFilePath) {
             // 解析模块日志级别
             std::string moduleName = key.substr(13);
             if (!moduleName.empty()) {
-                m_moduleLogLevels[moduleName] = stringToLogLevel(value);
+                m_moduleLogLevels[moduleName] = stringToLogLevel(value, m_globalLogLevel);
             }
         }
     }

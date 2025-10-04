@@ -40,24 +40,70 @@ show_help() {
 build_all_linux_tests() {
     echo_info "开始构建所有Linux版本的单元测试..."
     
-    # 定义测试列表
-    local tests=("build_eventbus_test.sh" "build_errorhandling_test.sh" "build_log_test.sh" "build_shm_test.sh" "build_config_test.sh" "build_infra_coverage_test.sh" "build_integration_tests.sh")
-    local test_names=("EventBus测试" "ErrorHandling测试" "Log系统测试" "共享内存测试" "配置系统测试" "基础设施覆盖率测试" "集成测试")
     local failed_tests=0
     
-    # 遍历所有测试并构建
-    for i in "${!tests[@]}"; do
-        local test_script="${SCRIPT_DIR}/${tests[$i]}"
-        local test_name="${test_names[$i]}"
-        
-        echo_info "\n===== 构建${test_name} ====="
-        if "$test_script" --linux; then
-            echo_info "${test_name}构建成功！"
-        else
-            echo_error "${test_name}构建失败！"
-            failed_tests=$((failed_tests + 1))
-        fi
-    done
+    # 构建EventBus测试
+    echo_info "\n===== 构建EventBus测试 ====="
+    if "${SCRIPT_DIR}/build_eventbus_test.sh" --linux; then
+        echo_info "EventBus测试构建成功！"
+    else
+        echo_error "EventBus测试构建失败！"
+        failed_tests=`expr $failed_tests + 1`
+    fi
+    
+    # 构建ErrorHandling测试
+    echo_info "\n===== 构建ErrorHandling测试 ====="
+    if "${SCRIPT_DIR}/build_errorhandling_test.sh" --linux; then
+        echo_info "ErrorHandling测试构建成功！"
+    else
+        echo_error "ErrorHandling测试构建失败！"
+        failed_tests=`expr $failed_tests + 1`
+    fi
+    
+    # 构建新日志系统接口测试
+    echo_info "\n===== 构建新日志系统接口测试 ====="
+    if "${SCRIPT_DIR}/build_logging_test.sh" --linux; then
+        echo_info "新日志系统接口测试构建成功！"
+    else
+        echo_error "新日志系统接口测试构建失败！"
+        failed_tests=`expr $failed_tests + 1`
+    fi
+    
+    # 构建共享内存测试
+    echo_info "\n===== 构建共享内存测试 ====="
+    if "${SCRIPT_DIR}/build_shm_test.sh" --linux; then
+        echo_info "共享内存测试构建成功！"
+    else
+        echo_error "共享内存测试构建失败！"
+        failed_tests=`expr $failed_tests + 1`
+    fi
+    
+    # 构建配置系统测试
+    echo_info "\n===== 构建配置系统测试 ====="
+    if "${SCRIPT_DIR}/build_config_test.sh" --linux; then
+        echo_info "配置系统测试构建成功！"
+    else
+        echo_error "配置系统测试构建失败！"
+        failed_tests=`expr $failed_tests + 1`
+    fi
+    
+    # 构建基础设施覆盖率测试
+    echo_info "\n===== 构建基础设施覆盖率测试 ====="
+    if "${SCRIPT_DIR}/build_infra_coverage_test.sh" --linux; then
+        echo_info "基础设施覆盖率测试构建成功！"
+    else
+        echo_error "基础设施覆盖率测试构建失败！"
+        failed_tests=`expr $failed_tests + 1`
+    fi
+    
+    # 构建集成测试
+    echo_info "\n===== 构建集成测试 ====="
+    if "${SCRIPT_DIR}/build_integration_tests.sh" --linux; then
+        echo_info "集成测试构建成功！"
+    else
+        echo_error "集成测试构建失败！"
+        failed_tests=`expr $failed_tests + 1`
+    fi
     
     echo_info "\n===== 所有单元测试构建完成 ====="
     
@@ -84,18 +130,33 @@ build_all_linux_tests() {
 clean_all_builds() {
     echo_info "开始清理所有单元测试构建目录..."
     
-    # 定义测试列表
-    local tests=("build_eventbus_test.sh" "build_errorhandling_test.sh" "build_log_test.sh" "build_shm_test.sh" "build_config_test.sh" "build_infra_coverage_test.sh" "build_integration_tests.sh")
-    local test_names=("EventBus测试" "ErrorHandling测试" "Log系统测试" "共享内存测试" "配置系统测试" "基础设施覆盖率测试" "集成测试")
+    # 清理EventBus测试构建目录
+    echo_info "清理EventBus测试构建目录..."
+    "${SCRIPT_DIR}/build_eventbus_test.sh" --clean
     
-    # 遍历所有测试并清理
-    for i in "${!tests[@]}"; do
-        local test_script="${SCRIPT_DIR}/${tests[$i]}"
-        local test_name="${test_names[$i]}"
-        
-        echo_info "清理${test_name}构建目录..."
-        "$test_script" --clean
-    done
+    # 清理ErrorHandling测试构建目录
+    echo_info "清理ErrorHandling测试构建目录..."
+    "${SCRIPT_DIR}/build_errorhandling_test.sh" --clean
+    
+    # 清理新日志系统接口测试构建目录
+    echo_info "清理新日志系统接口测试构建目录..."
+    "${SCRIPT_DIR}/build_logging_test.sh" --clean
+    
+    # 清理共享内存测试构建目录
+    echo_info "清理共享内存测试构建目录..."
+    "${SCRIPT_DIR}/build_shm_test.sh" --clean
+    
+    # 清理配置系统测试构建目录
+    echo_info "清理配置系统测试构建目录..."
+    "${SCRIPT_DIR}/build_config_test.sh" --clean
+    
+    # 清理基础设施覆盖率测试构建目录
+    echo_info "清理基础设施覆盖率测试构建目录..."
+    "${SCRIPT_DIR}/build_infra_coverage_test.sh" --clean
+    
+    # 清理集成测试构建目录
+    echo_info "清理集成测试构建目录..."
+    "${SCRIPT_DIR}/build_integration_tests.sh" --clean
     
     echo_info "所有单元测试构建目录清理完成！"
 }

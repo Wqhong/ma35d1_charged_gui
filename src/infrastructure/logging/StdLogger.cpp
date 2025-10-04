@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <sstream>
 #include <filesystem>
+#include "StdLogConfig.h"
 
 // 初始化线程本地存储
 thread_local std::string StdLogger::m_threadLocalBuffer;
@@ -42,14 +43,13 @@ bool StdLogger::initialize() {
     }
     
     if (!m_config) {
-        std::cout << "[DEBUG] StdLogger::initialize - 没有配置对象" << std::endl;
-        // 如果没有配置对象，创建默认配置（可选）
-        // m_config = std::make_shared<DefaultLogConfig>();
-        // m_config->initialize();
+        std::cout << "[DEBUG] StdLogger::initialize - 没有配置对象，创建默认配置" << std::endl;
+        m_config = std::make_shared<StdLogConfig>();
+        m_config->initialize();
     }
     
     // 如果启用了文件输出，打开日志文件
-    if (m_config && m_config->isFileOutputEnabled()) {
+    if (m_config->isFileOutputEnabled()) {
         std::cout << "[DEBUG] StdLogger::initialize - 启用了文件输出，尝试打开日志文件" << std::endl;
         if (!openLogFile()) {
             std::cout << "[DEBUG] StdLogger::initialize - 打开日志文件失败" << std::endl;
@@ -332,13 +332,14 @@ void StdLogger::writeLog(LogLevel level, const std::string& message) {
         }
     }
     
-    // 文件输出部分也简化，移除日志滚动检查和不必要的flush
+    // 文件输出
     if (m_config && m_config->isFileOutputEnabled() && m_logFile.is_open()) {
-        // 直接写入消息，不进行日志滚动检查以避免文件系统操作
+        // 写入消息
         m_logFile << message;
-        // 仅在必要时刷新，这里暂时移除flush以避免阻塞
-        // m_logFile.flush();
-        // m_currentLogFileSize += message.size();
+        // 刷新到磁盘以确保日志被写入
+        m_logFile.flush();
+        // 更新当前日志文件大小
+        m_currentLogFileSize += message.size();
     }
 }
 
