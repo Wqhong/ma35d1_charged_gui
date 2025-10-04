@@ -1,12 +1,6 @@
 #!/bin/bash
 
 # 集成测试构建脚本
-# 注意: 集成测试（使用GTest的代码）只在X86 Linux环境下执行
-# 用法: ./build_integration_tests.sh [options]
-# 选项:
-#   --linux      构建Linux版本的集成测试
-#   --clean      清理构建目录
-#   --help       显示帮助信息
 
 # 设置颜色变量
 green="\033[32m"
@@ -23,19 +17,19 @@ PROJECT_ROOT=$(dirname "$PROJECT_ROOT")
 
 # 构建目录
 BUILD_DIR="${PROJECT_ROOT}/build"
-LINUX_INTEGRATION_TEST_BUILD_DIR="${BUILD_DIR}/linux_integration_test"
+LINUX_INTEGRATION_TEST_BUILD_DIR="${BUILD_DIR}/linux_integration_tests"
 
 # 日志函数
 echo_info() {
     echo -e "${blue}[INFO] $1${reset}"
 }
 
-echo_warn() {
-    echo -e "${yellow}[WARNING] $1${reset}"
-}
-
 echo_error() {
     echo -e "${red}[ERROR] $1${reset}"
+}
+
+echo_warn() {
+    echo -e "${yellow}[WARNING] $1${reset}"
 }
 
 # 显示帮助信息
@@ -45,9 +39,6 @@ show_help() {
     echo -e "  ${green}--linux${reset}      构建Linux版本的集成测试"
     echo -e "  ${green}--clean${reset}      清理构建目录"
     echo -e "  ${green}--help${reset}       显示帮助信息"
-    echo -e "\n${yellow}注意:${reset}"
-    echo -e "  集成测试（使用GTest的代码）只在X86 Linux环境下执行"
-    echo -e "  ARM版本的测试请使用build_all.sh脚本"
 }
 
 # 清理构建目录

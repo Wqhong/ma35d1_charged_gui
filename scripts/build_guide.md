@@ -46,6 +46,7 @@ arm-gui-demo/
 │   ├── build_guide.md        # 构建指导书
 │   └── qmake/                # qmake构建入口，包含构建脚本
 │   └── cmake/                # cmake构建入口，包含构建脚本
+│   └── tests/                # 单元测试构建和执行脚本目录
 ├── simu_test/                # 模拟测试模块（独立进程）
 │   ├── CMakeLists.txt        # CMake构建配置
 │   ├── charger_control_base.cpp # 充电控制基类实现
@@ -100,6 +101,8 @@ arm-gui-demo/
 | arm.sh | ARM交叉编译脚本 | 为ARM架构构建应用程序 |
 | build_all.sh | 一键构建脚本 | 同时构建本地版本、ARM版本和测试进程 |
 | test_build.sh | 测试进程构建脚本 | 构建测试进程（业务逻辑模拟进程） |
+| build_all_tests.sh | 单元测试总构建脚本 | 一键构建所有单元测试 |
+| run_all_tests.sh | 单元测试执行脚本 | 一键执行所有单元测试并验证结果 |
 
 ### 4.1 核心构建脚本功能
 
@@ -136,6 +139,19 @@ arm-gui-demo/
 - 支持check、configure、build和clean命令
 - 在build/test/目录下进行构建
 - 自动将可执行文件输出到bin目录
+
+#### build_all_tests.sh
+- 位于scripts/tests/目录下，是单元测试构建的统一入口
+- 支持--linux参数构建Linux版本测试
+- 支持--clean参数清理构建目录
+- 内部会自动调用各单元测试用例的构建脚本
+- 提供统一的日志输出和构建结果统计
+
+#### run_all_tests.sh
+- 位于scripts/tests/目录下，用于一键执行所有单元测试
+- 自动验证测试数量与预期是否一致
+- 支持失败立即停止功能
+- 提供测试结果统计和日志信息
 
 ## 5. 依赖管理
 
@@ -185,6 +201,9 @@ sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 # 清理所有构建目录
 ./scripts/build.sh --clean
 
+# 构建单元测试（通过单元测试专用构建脚本）
+./scripts/tests/build_all_tests.sh --linux
+
 # 查看帮助信息
 ./scripts/build.sh --help
 ```
@@ -230,6 +249,7 @@ sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 | ArmChargerGUI | ARM | ARM GUI界面 |
 | LinuxControlTest | x86_64 | 本地测试进程（业务逻辑模拟） |
 | ArmControlTest | ARM | ARM测试进程（业务逻辑模拟） |
+| *test | x86_64 | 单元测试可执行文件（如eventbus_test、errorhandling_test等） |
 
 ## 7. 关键配置点
 
@@ -257,7 +277,25 @@ sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 
 ## 8. 测试与验证
 
-### 8.1 自验证流程
+### 8.1 单元测试执行流程
+
+单元测试用于验证各个组件的独立功能是否正常，位于项目根目录的test_case目录中。执行单元测试的步骤如下：
+
+1. **构建单元测试**
+   ```bash
+   # 使用单元测试专用构建脚本
+   ./scripts/tests/build_all_tests.sh --linux
+   ```
+
+2. **执行单元测试**
+   ```bash
+   # 使用一键执行脚本运行所有单元测试
+   ./scripts/tests/run_all_tests.sh
+   ```
+
+   该脚本会自动验证测试数量与预期是否一致，并在任何测试失败时立即停止执行，最后提供测试结果统计。
+
+### 8.2 自验证流程
 
 根据项目规则要求，功能编码和验证完成后，应执行以下步骤进行自验证：
 
@@ -338,7 +376,13 @@ file bin/ArmControlTest
 
 ## 10. 注意事项与最佳实践
 
-1. **构建前准备**
+1. **根目录整洁性**
+   - 项目根目录应保持整洁，仅保留必要的配置文件、文档和主要目录
+   - 所有CMake生成的文件（如CMakeFiles目录、CMakeCache.txt、Makefile、cmake_install.cmake等）必须存放在专门的构建目录中
+   - 禁止在项目根目录直接执行cmake命令，应通过项目提供的构建脚本进行构建
+   - 使用`./scripts/build.sh`和`./scripts/tests/build_all_tests.sh`等脚本确保CMake文件仅在build目录下生成
+
+2. **构建前准备**
    - 首次构建前，确保已正确安装所有依赖
    - 检查并更新相关环境变量
    - 对于ARM构建，确保工具链路径正确配置
@@ -389,7 +433,22 @@ file bin/ArmControlTest
 ./scripts/build.sh --linux-gui --linux-test
 ```
 
-### 11.2 旧版构建脚本（不推荐）
+### 11.2 单元测试脚本命令参考
+
+以下是单元测试相关脚本的命令参考：
+
+```bash
+# 构建所有单元测试（Linux版本）
+./scripts/tests/build_all_tests.sh --linux
+
+# 清理单元测试构建目录
+./scripts/tests/build_all_tests.sh --clean
+
+# 一键执行所有单元测试
+./scripts/tests/run_all_tests.sh
+```
+
+### 11.3 旧版构建脚本（不推荐）
 
 以下是旧版构建脚本的命令参考，仅用于参考，不推荐直接使用：
 

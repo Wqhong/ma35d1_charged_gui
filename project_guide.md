@@ -692,27 +692,45 @@ ARM架构的编译结果位于`bin/arm/`目录下，可将生成的可执行文�
 单元测试模块位于`test_case`目录，用于验证各个组件的独立功能是否正常。
 
 #### 6.2.1 验证工具
-- `scripts/tests/build_all_tests.sh` - 统一构建和运行所有单元测试的脚本
+- `scripts/tests/build_all_tests.sh` - 统一构建所有单元测试的脚本
+- `scripts/tests/run_all_tests.sh` - 一键执行所有单元测试可执行文件的脚本
 - 各个组件测试脚本：
   - `build_eventbus_test.sh` - EventBus组件测试
+  - `build_errorhandling_test.sh` - 错误处理模块测试
   - `build_log_test.sh` - 日志系统测试
   - `build_shm_test.sh` - 共享内存测试
   - `build_config_test.sh` - 配置管理系统测试
+  - `build_infra_coverage_test.sh` - 基础设施覆盖率测试
   - `build_integration_tests.sh` - 集成测试
 
-#### 6.2.2 验证步骤
-1. 构建并运行所有单元测试：
+#### 6.2.2 单元测试命名规范
+所有单元测试的可执行文件遵循以下命名规范：
+- EventBus测试: `event_bus_tests`
+- 错误处理模块测试: `error_handler_test`
+- 日志系统测试: `log_system_tests`
+- 共享内存测试: `LinuxShmTest`
+- 配置管理测试: `config_system_tests`
+- 基础设施覆盖率测试: `infra_coverage_test`
+- 集成测试: `LinuxInfraTest`
+
+#### 6.2.3 验证步骤
+1. 构建所有单元测试：
    ```bash
    ./scripts/tests/build_all_tests.sh --linux
    ```
-2. 查看测试日志验证测试结果：
+2. 一键执行所有单元测试：
+   ```bash
+   ./scripts/tests/run_all_tests.sh
+   ```
+   *run_all_tests.sh脚本会自动校验可执行文件数量是否符合预期，并在出现执行失败时立即停止*
+3. 查看测试日志验证测试结果：
    ```bash
    ls -la logs/tests/
    cat logs/tests/event_bus_tests.log
    cat logs/tests/log_system_tests.log
    cat logs/tests/shm_test.log
    ```
-3. 也可以单独运行特定的测试可执行文件：
+4. 也可以单独运行特定的测试可执行文件：
    ```bash
    ./bin/config_system_tests
    ./bin/LinuxInfraTest

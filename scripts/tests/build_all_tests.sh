@@ -23,10 +23,6 @@ echo_info() {
     echo -e "${blue}[INFO] $1${reset}"
 }
 
-echo_warn() {
-    echo -e "${yellow}[WARNING] $1${reset}"
-}
-
 echo_error() {
     echo -e "${red}[ERROR] $1${reset}"
 }
@@ -38,66 +34,30 @@ show_help() {
     echo -e "  ${green}--linux${reset}      构建所有Linux版本的单元测试"
     echo -e "  ${green}--clean${reset}      清理所有单元测试构建目录"
     echo -e "  ${green}--help${reset}       显示帮助信息"
-    echo -e "\n${yellow}注意:${reset}"
-    echo -e "  单元测试（使用GTest的代码）只在X86 Linux环境下执行"
 }
 
 # 构建所有Linux版本的单元测试
 build_all_linux_tests() {
     echo_info "开始构建所有Linux版本的单元测试..."
     
-    # 定义一个函数来构建单个测试并处理结果
-    build_test() {
-        local test_name="$1"
-        local script_path="$2"
-        
-        echo_info "\n===== 构建${test_name} ====="
-        if "$script_path" --linux; then
-            echo_info "${test_name}构建成功！"
-            return 0
-        else
-            echo_error "${test_name}构建失败！"
-            return 1
-        fi
-    }
-    
-    # 构建各个测试模块
+    # 定义测试列表
+    local tests=("build_eventbus_test.sh" "build_errorhandling_test.sh" "build_log_test.sh" "build_shm_test.sh" "build_config_test.sh" "build_infra_coverage_test.sh" "build_integration_tests.sh")
+    local test_names=("EventBus测试" "ErrorHandling测试" "Log系统测试" "共享内存测试" "配置系统测试" "基础设施覆盖率测试" "集成测试")
     local failed_tests=0
     
-    build_test "EventBus测试" "${SCRIPT_DIR}/build_eventbus_test.sh"
-    if [ $? -ne 0 ]; then
-        failed_tests=$((failed_tests + 1))
-    fi
-    
-    build_test "ErrorHandling测试" "${SCRIPT_DIR}/build_errorhandling_test.sh"
-    if [ $? -ne 0 ]; then
-        failed_tests=$((failed_tests + 1))
-    fi
-    
-    build_test "Log系统测试" "${SCRIPT_DIR}/build_log_test.sh"
-    if [ $? -ne 0 ]; then
-        failed_tests=$((failed_tests + 1))
-    fi
-    
-    build_test "共享内存测试" "${SCRIPT_DIR}/build_shm_test.sh"
-    if [ $? -ne 0 ]; then
-        failed_tests=$((failed_tests + 1))
-    fi
-    
-    build_test "配置系统测试" "${SCRIPT_DIR}/build_config_test.sh"
-    if [ $? -ne 0 ]; then
-        failed_tests=$((failed_tests + 1))
-    fi
-    
-    build_test "基础设施覆盖率测试" "${SCRIPT_DIR}/build_infra_coverage_test.sh"
-    if [ $? -ne 0 ]; then
-        failed_tests=$((failed_tests + 1))
-    fi
-    
-    build_test "集成测试" "${SCRIPT_DIR}/build_integration_tests.sh"
-    if [ $? -ne 0 ]; then
-        failed_tests=$((failed_tests + 1))
-    fi
+    # 遍历所有测试并构建
+    for i in "${!tests[@]}"; do
+        local test_script="${SCRIPT_DIR}/${tests[$i]}"
+        local test_name="${test_names[$i]}"
+        
+        echo_info "\n===== 构建${test_name} ====="
+        if "$test_script" --linux; then
+            echo_info "${test_name}构建成功！"
+        else
+            echo_error "${test_name}构建失败！"
+            failed_tests=$((failed_tests + 1))
+        fi
+    done
     
     echo_info "\n===== 所有单元测试构建完成 ====="
     
@@ -114,27 +74,18 @@ build_all_linux_tests() {
 clean_all_builds() {
     echo_info "开始清理所有单元测试构建目录..."
     
-    # 清理各个测试模块的构建目录
-    echo_info "清理EventBus测试构建目录..."
-    "${SCRIPT_DIR}/build_eventbus_test.sh" --clean
+    # 定义测试列表
+    local tests=("build_eventbus_test.sh" "build_errorhandling_test.sh" "build_log_test.sh" "build_shm_test.sh" "build_config_test.sh" "build_infra_coverage_test.sh" "build_integration_tests.sh")
+    local test_names=("EventBus测试" "ErrorHandling测试" "Log系统测试" "共享内存测试" "配置系统测试" "基础设施覆盖率测试" "集成测试")
     
-    echo_info "清理ErrorHandling测试构建目录..."
-    "${SCRIPT_DIR}/build_errorhandling_test.sh" --clean
-    
-    echo_info "清理Log系统测试构建目录..."
-    "${SCRIPT_DIR}/build_log_test.sh" --clean
-    
-    echo_info "清理共享内存测试构建目录..."
-    "${SCRIPT_DIR}/build_shm_test.sh" --clean
-    
-    echo_info "清理配置系统测试构建目录..."
-    "${SCRIPT_DIR}/build_config_test.sh" --clean
-    
-    echo_info "清理基础设施覆盖率测试构建目录..."
-    "${SCRIPT_DIR}/build_infra_coverage_test.sh" --clean
-    
-    echo_info "清理集成测试构建目录..."
-    "${SCRIPT_DIR}/build_integration_tests.sh" --clean
+    # 遍历所有测试并清理
+    for i in "${!tests[@]}"; do
+        local test_script="${SCRIPT_DIR}/${tests[$i]}"
+        local test_name="${test_names[$i]}"
+        
+        echo_info "清理${test_name}构建目录..."
+        "$test_script" --clean
+    done
     
     echo_info "所有单元测试构建目录清理完成！"
 }
@@ -148,27 +99,22 @@ main() {
     fi
 
     # 处理命令行参数
-    while [ $# -gt 0 ]; do
-        case "$1" in
-            --linux)
-                build_all_linux_tests
-                shift
-                ;;
-            --clean)
-                clean_all_builds
-                shift
-                ;;
-            --help)
-                show_help
-                exit 0
-                ;;
-            *)
-                echo_error "无效的参数: $1"
-                show_help
-                exit 1
-                ;;
-        esac
-    done
+    case "$1" in
+        --linux)
+            build_all_linux_tests
+            ;;
+        --clean)
+            clean_all_builds
+            ;;
+        --help)
+            show_help
+            ;;
+        *)
+            echo_error "无效的参数: $1"
+            show_help
+            exit 1
+            ;;
+    esac
 }
 
 # 执行主函数
