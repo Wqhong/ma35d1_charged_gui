@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <string>
+#include "ishared_memory.h"
 
 // 共享内存配置参数
 #define SHM_BLOCK_SIZE  256  // 固定块大小
@@ -27,7 +28,7 @@ struct shm_pool {
  * 负责共享内存的创建、映射、读写和清理，实现轻量级的进程间数据共享
  * 特别优化用于MA35D1平台的资源受限环境
  */
-class SharedMemoryManager {
+class SharedMemoryManager : public ISharedMemory {
 public:
     SharedMemoryManager();
     ~SharedMemoryManager();
@@ -91,7 +92,15 @@ public:
      * @param size 数据大小
      * @return 校验和值
      */
-    static uint8_t calculateChecksum(const void* data, size_t size);
+    uint8_t calculateChecksum(const void* data, size_t size) override;
+    
+    /**
+     * @brief 静态方法，计算数据校验和（保持向后兼容性）
+     * @param data 数据指针
+     * @param size 数据大小
+     * @return 校验和值
+     */
+    static uint8_t calculateChecksumStatic(const void* data, size_t size);
     
 private:
     int m_shmFd;              // 共享内存文件描述符

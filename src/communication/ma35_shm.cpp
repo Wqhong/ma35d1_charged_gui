@@ -184,6 +184,13 @@ uint8_t SharedMemoryManager::calculateChecksum(const void* data, size_t size)
     return checksum;
 }
 
+uint8_t SharedMemoryManager::calculateChecksumStatic(const void* data, size_t size)
+{
+    // 直接调用普通成员方法的实现
+    SharedMemoryManager temp;
+    return temp.calculateChecksum(data, size);
+}
+
 uint64_t SharedMemoryManager::getSystemTimestamp()
 {
     struct timespec ts;

@@ -49,6 +49,7 @@ find_package(GTest REQUIRED)
 # 测试源文件
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_manager_test.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_interface_test.cpp
 )
 
 # 共享内存相关源文件
@@ -75,7 +76,10 @@ if(BUILD_FOR_ARM)
     
     if(NOT SKIP_TESTS)
         # 如果不跳过测试，添加测试文件
-        target_sources(ArmShmTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_manager_test.cpp)
+        target_sources(ArmShmTest PRIVATE 
+            ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_manager_test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_interface_test.cpp
+        )
         find_package(GTest QUIET)
         if(GTest_FOUND)
             target_link_libraries(ArmShmTest GTest::GTest GTest::Main)
@@ -84,6 +88,7 @@ if(BUILD_FOR_ARM)
 else()
     add_executable(shm_test
         ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_manager_test.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_interface_test.cpp
         ${ROOT_DIR}/src/communication/ma35_shm.cpp
         ${ROOT_DIR}/src/infrastructure/logging/logmanager.cpp
         ${ROOT_DIR}/src/infrastructure/logging/logconfig.cpp
@@ -116,6 +121,9 @@ if(NOT SKIP_TESTS)
     else()
         add_test(NAME shm_test COMMAND shm_test)
     endif()
+    
+    # 启用测试发现
+    enable_testing()
 endif()
 
 # 设置编译选项
