@@ -60,9 +60,10 @@ add_subdirectory(${PROJECT_ROOT}/src/infrastructure/eventbus eventbus)
 add_subdirectory(${PROJECT_ROOT}/src/infrastructure/errorhandling errorhandling)
 
 # 添加测试目标
-add_executable(infra_coverage_test
-    ${PROJECT_ROOT}/test_case/coverage/infra_coverage_test.cpp
-)
+    add_executable(infra_coverage_test
+        ${PROJECT_ROOT}/test_case/coverage/infra_coverage_test.cpp
+        ${PROJECT_ROOT}/src/common/eventbus.cpp
+    )
 
 # 包含头文件目录
 target_include_directories(infra_coverage_test PRIVATE
@@ -70,7 +71,7 @@ target_include_directories(infra_coverage_test PRIVATE
     ${PROJECT_ROOT}/src/infrastructure
     ${PROJECT_ROOT}/src/infrastructure/config
     ${PROJECT_ROOT}/src/infrastructure/errorhandling
-    ${PROJECT_ROOT}/src/infrastructure/eventbus
+    ${PROJECT_ROOT}/src/common
     ${PROJECT_ROOT}/src/infrastructure/logging
     ${GTEST_INCLUDE_DIRS}
 )
@@ -166,8 +167,6 @@ target_link_libraries(infra_coverage_test PRIVATE
     GTest::Main
     pthread
     logging
-    eventbus
-    errorhandling
 )
 
 # 设置编译选项

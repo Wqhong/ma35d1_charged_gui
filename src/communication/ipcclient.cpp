@@ -1,5 +1,5 @@
 #include "ipcclient.h"
-#include "../log/logmanager.h"
+#include "../infrastructure/logging/logmanager.h"
 #include <cstring>
 #include <errno.h>
 #include <sys/stat.h>

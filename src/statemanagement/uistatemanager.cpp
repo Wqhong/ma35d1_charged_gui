@@ -1,5 +1,5 @@
 #include "uistatemanager.h"
-#include "../log/logmanager.h"
+#include "../infrastructure/logging/logmanager.h"
 #include "../../api/interfacedefinitions.h"
 #include <QTimer>
 #include <QStackedLayout>

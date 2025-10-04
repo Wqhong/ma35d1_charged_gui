@@ -120,7 +120,7 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/components
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/mainwindow
     ${CMAKE_CURRENT_SOURCE_DIR}/resources
-    ${CMAKE_CURRENT_SOURCE_DIR}/log
+    ${CMAKE_CURRENT_SOURCE_DIR}/infrastructure/logging
     ${ROOT_DIR}/api
 )
 
@@ -137,8 +137,6 @@ set_target_properties(${GUI_TARGET_NAME} PROPERTIES
 
 # 添加基础设施模块目录
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/infrastructure)
-# 添加日志模块目录
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/log)
 
 # 链接Qt库和基础设施模块
 target_link_libraries(${GUI_TARGET_NAME} PRIVATE
@@ -148,7 +146,7 @@ target_link_libraries(${GUI_TARGET_NAME} PRIVATE
     eventbus
     config
     errorhandling
-    log_manager
+    logging
 )
 
 # 设置定义
@@ -207,10 +205,10 @@ target_link_libraries(ChargerGUIDebug PRIVATE
         Qt5::Core
         Qt5::Gui
         Qt5::Widgets
-        logging
         eventbus
         config
         errorhandling
+        logging
     )
     set_target_properties(ChargerGUIDebug PROPERTIES
         AUTOMOC ON

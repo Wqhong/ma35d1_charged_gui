@@ -95,15 +95,16 @@ SOURCES += \
     src/ui/components/chargingstatuswidget.cpp \
     src/ui/components/chargedstatuswidget.cpp \
     src/ui/components/maintenancewidget.cpp \
-    src/log/logmanager.cpp \
-    src/log/logconfig.cpp \
-    src/log/logutils.cpp
+    src/infrastructure/logging/logmanager.cpp \
+    src/infrastructure/logging/logconfig.cpp \
+    src/infrastructure/logging/logutils.cpp \
+    src/common/eventbus.cpp
 
 HEADERS += \
     src/communication/ipcclient.h \
     src/business/chargerbusiness.h \
     src/ui/mainwindow/mainwindow.h \
-    src/statemanagement/appstates.h \
+    api/appstates.h \
     src/interface/businessinterface.h \
     src/statemanagement/uistatemanager.h \
     src/app/applicationcontroller.h \
@@ -113,15 +114,17 @@ HEADERS += \
     src/ui/components/chargingstatuswidget.h \
     src/ui/components/chargedstatuswidget.h \
     src/ui/components/maintenancewidget.h \
-    src/data/interfacedefinitions.h \
+    api/interfacedefinitions.h \
+    api/uistatedata.h \
     src/data/standbyinterface.h \
     src/data/startinginterface.h \
     src/data/charginginterface.h \
     src/data/chargedinterface.h \
     src/data/maintenanceinterface.h \
-    src/log/logmanager.h \
-    src/log/logconfig.h \
-    src/log/logmacros.h
+    src/infrastructure/logging/logmanager.h \
+    src/infrastructure/logging/logconfig.h \
+    src/infrastructure/logging/logmacros.h \
+    src/common/eventbus.h
 
 FORMS += \
     src/ui/mainwindow/mainwindow.ui \

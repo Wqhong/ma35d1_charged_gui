@@ -3,7 +3,7 @@
 #include <iomanip>
 #include <ctime>
 #include <stdexcept>
-#include "../../log/logmanager.h"
+#include "../../infrastructure/logging/logmanager.h"
 
 ChargingSession::ChargingSession(ChargingGunPtr gun) 
     : m_gun(std::move(gun)),

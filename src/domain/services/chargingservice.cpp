@@ -1,5 +1,5 @@
 #include "chargingservice.h"
-#include "../../log/logmanager.h"
+#include "../../infrastructure/logging/logmanager.h"
 #include <stdexcept>
 #include "../interface/businessinterface.h"
 

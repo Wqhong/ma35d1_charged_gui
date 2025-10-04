@@ -1,6 +1,6 @@
 #include "charginggun.h"
 #include <stdexcept>
-#include "../../log/logmanager.h"
+#include "../../infrastructure/logging/logmanager.h"
 
 ChargingGun::ChargingGun(int id) 
     : m_id(id),

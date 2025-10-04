@@ -39,7 +39,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${ROOT_DIR}/src/common
-    ${ROOT_DIR}/src/log
+    ${ROOT_DIR}/src/infrastructure/logging
     ${ROOT_DIR}/src/communication
 )
 
@@ -57,19 +57,19 @@ source_group(TREE ${ROOT_DIR}/src/communication FILES
 )
 
 # 日志系统源文件
-source_group(TREE ${ROOT_DIR}/src/log FILES
-    ${ROOT_DIR}/src/log/logmanager.cpp
-    ${ROOT_DIR}/src/log/logconfig.cpp
-    ${ROOT_DIR}/src/log/logutils.cpp
+source_group(TREE ${ROOT_DIR}/src/infrastructure/logging FILES
+    ${ROOT_DIR}/src/infrastructure/logging/logmanager.cpp
+    ${ROOT_DIR}/src/infrastructure/logging/logconfig.cpp
+    ${ROOT_DIR}/src/infrastructure/logging/logutils.cpp
 )
 
 # 创建测试可执行文件
 if(BUILD_FOR_ARM)
     add_executable(ArmShmTest
         ${ROOT_DIR}/src/communication/ma35_shm.cpp
-        ${ROOT_DIR}/src/log/logmanager.cpp
-        ${ROOT_DIR}/src/log/logconfig.cpp
-        ${ROOT_DIR}/src/log/logutils.cpp
+        ${ROOT_DIR}/src/infrastructure/logging/logmanager.cpp
+        ${ROOT_DIR}/src/infrastructure/logging/logconfig.cpp
+        ${ROOT_DIR}/src/infrastructure/logging/logutils.cpp
     )
     add_dependencies(ArmShmTest clean_old_target)
     
@@ -85,9 +85,9 @@ else()
     add_executable(LinuxShmTest
         ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_manager_test.cpp
         ${ROOT_DIR}/src/communication/ma35_shm.cpp
-        ${ROOT_DIR}/src/log/logmanager.cpp
-        ${ROOT_DIR}/src/log/logconfig.cpp
-        ${ROOT_DIR}/src/log/logutils.cpp
+        ${ROOT_DIR}/src/infrastructure/logging/logmanager.cpp
+        ${ROOT_DIR}/src/infrastructure/logging/logconfig.cpp
+        ${ROOT_DIR}/src/infrastructure/logging/logutils.cpp
     )
     add_dependencies(LinuxShmTest clean_old_target)
 endif()

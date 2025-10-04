@@ -2,7 +2,7 @@
 #include "ui_basewidget.h"
 #include <QPixmap>
 #include <QHBoxLayout>
-#include "../../log/logmanager.h"
+#include "../../infrastructure/logging/logmanager.h"
 
 BaseWidget::BaseWidget(QWidget *parent) :
     QWidget(parent),

@@ -5,7 +5,7 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QPushButton>
-#include "../../log/logmanager.h"
+#include "../../infrastructure/logging/logmanager.h"
 #include <QPixmap>
 #include <QTimer>
 #include <QFont>

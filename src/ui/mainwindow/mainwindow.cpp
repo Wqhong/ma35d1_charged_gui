@@ -11,7 +11,7 @@
 #include <QScreen>
 #include <QDesktopWidget>
 #include <QMessageBox>
-#include "../../log/logmanager.h"
+#include "../../infrastructure/logging/logmanager.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)

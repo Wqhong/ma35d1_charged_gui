@@ -1,5 +1,5 @@
-#include "../../src/log/logmanager.h"
-#include "../../src/log/logconfig.h"
+#include "../../src/infrastructure/logging/logmanager.h"
+#include "../../src/infrastructure/logging/logconfig.h"
 #include <gtest/gtest.h>
 #include <iostream>
 #include <fstream>

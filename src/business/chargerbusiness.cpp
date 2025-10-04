@@ -3,7 +3,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <QThread>
-#include "../log/logmanager.h"
+#include "../infrastructure/logging/logmanager.h"
 
 ChargerBusiness::ChargerBusiness(BusinessInterface *businessInterface, QObject *parent)
     : QObject(parent)

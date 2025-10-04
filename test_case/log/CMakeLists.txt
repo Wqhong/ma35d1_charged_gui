@@ -28,16 +28,16 @@ add_custom_target(
 find_package(GTest REQUIRED)
 
 # 添加日志系统的源代码目录
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../../src/log)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging)
 
 # 添加测试源文件
 file(GLOB TEST_SOURCES "*.cpp")
 
 # 添加日志系统的源文件
-file(GLOB LOG_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/../../src/log/*.cpp")
+file(GLOB LOG_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging/*.cpp")
 
 # 排除示例文件
-list(FILTER LOG_SOURCES EXCLUDE REGEX ".*logexample\.cpp$")
+list(FILTER LOG_SOURCES EXCLUDE REGEX ".*(logexample|log_demo)\.cpp$")
 
 # 创建测试可执行文件
 add_executable(log_system_tests ${TEST_SOURCES} ${LOG_SOURCES})

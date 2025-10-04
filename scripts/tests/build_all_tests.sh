@@ -63,7 +63,17 @@ build_all_linux_tests() {
     
     if [ $failed_tests -eq 0 ]; then
         echo_info "所有单元测试构建成功！"
-        return 0
+        
+        # 构建Linux GUI版本以验证整体项目编译正常
+        echo_info "\n===== 构建Linux GUI版本以验证整体项目编译正常 ======"
+        cd "${SCRIPT_DIR}/../"
+        if ./build.sh --linux-gui; then
+            echo_info "Linux GUI版本构建成功！"
+            return 0
+        else
+            echo_error "Linux GUI版本构建失败！请检查代码变更是否影响了整体编译。"
+            return 1
+        fi
     else
         echo_error "有${failed_tests}个测试构建失败！"
         return 1

@@ -6,7 +6,7 @@
 #include <QTextCodec>
 #include <QFontDatabase>
 #include <QStyleFactory>
-#include "../log/logmanager.h"
+#include "../infrastructure/logging/logmanager.h"
 
 ApplicationController::ApplicationController(QApplication *app, 
                                           MainWindow *mainWindow,

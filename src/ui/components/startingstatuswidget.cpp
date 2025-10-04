@@ -8,7 +8,7 @@
 #include <QPixmap>
 #include <QTimer>
 #include <QMouseEvent>
-#include "../../log/logmanager.h"
+#include "../../infrastructure/logging/logmanager.h"
 
 // 引用资源文件中的图标
 const QString SCAN_CODE_PLACEHOLDER = ":/images/qrcode.jpg"; // 二维码图片

@@ -75,6 +75,13 @@ build_target() {
         return 1
     fi
     
+    # 在构建前自动清理，除了--clean和--help参数
+    if [[ "$target_type" != "--clean" && "$target_type" != "--help" ]]; then
+        echo_info "构建前自动清理构建目录..."
+        rm -rf "${PROJECT_ROOT}/build"
+        create_directories
+    fi
+    
     chmod +x "$build_script"
     "$build_script" "$target_type"
     return $?

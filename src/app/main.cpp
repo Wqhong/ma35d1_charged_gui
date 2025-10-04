@@ -1,6 +1,6 @@
 #include <QApplication>
 #include "applicationcontroller.h"
-#include "../log/logmanager.h"
+#include "../infrastructure/logging/logmanager.h"
 #include <QTextCodec>
 
 int main(int argc, char *argv[]) {

@@ -11,6 +11,9 @@ find_package(Qt5 COMPONENTS Core Widgets Test REQUIRED)
 # 查找GTest包
 find_package(GTest REQUIRED)
 
+# 添加日志系统子目录
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging logging)
+
 # 添加覆盖测试目标
 add_executable(infra_coverage_test
     infra_coverage_test.cpp
@@ -35,6 +38,7 @@ target_link_libraries(infra_coverage_test PRIVATE
     GTest::GTest
     GTest::Main
     pthread
+    logging
 )
 
 # 设置编译选项

@@ -59,10 +59,10 @@ run_all_tests() {
     # 进入可执行文件目录
     cd "${BIN_DIR}"
     
-    # 获取实际的可执行文件列表（排除目录和非可执行文件）
+    # 获取实际的可执行文件列表（排除目录、非可执行文件和GUI可执行文件）
     local test_executables=()
     for file in *; do
-        if [ -f "$file" ] && [ -x "$file" ]; then
+        if [ -f "$file" ] && [ -x "$file" ] && [ "$file" != "ArmChargerGUI" ] && [ "$file" != "LinuxChargerGUI" ]; then
             test_executables+=("$file")
         fi
     done
