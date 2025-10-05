@@ -98,10 +98,7 @@ void LogManager::setLogLevel(LogLevel level) {
     m_logLevel = level;
 }
 
-// 获取当前日志级别实现
-LogLevel LogManager::getLogLevel() const {
-    return m_logLevel;
-}
+
 
 // 设置是否启用控制台输出实现
 void LogManager::setConsoleOutputEnabled(bool enable) {
@@ -137,6 +134,14 @@ bool LogManager::isLevelEnabled(const std::string& moduleName, LogLevel level) c
     
     LogLevel moduleLevel = m_config->getModuleLogLevel(moduleName);
     return level >= moduleLevel;
+}
+
+// 确保getLogLevel方法也考虑LogConfig的全局日志级别
+LogLevel LogManager::getLogLevel() const {
+    if (m_config != nullptr) {
+        return m_config->getGlobalLogLevel();
+    }
+    return m_logLevel;
 }
 
 // 获取当前线程ID的字符串表示实现

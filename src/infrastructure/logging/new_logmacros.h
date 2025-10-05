@@ -11,7 +11,7 @@
 
 /**
  * @brief 日志宏定义 - 基于新的日志系统适配器
- * 
+ *
  * 这些宏定义与旧的logmacros.h保持一致，
  * 但内部实现使用LogManagerAdapter来调用新的日志系统
  */
@@ -39,44 +39,89 @@ inline std::string getFunctionName(const char* func) {
 // 注意：getLogManagerInstance()和getLogConfigInstance()函数的声明在logutils.h中定义
 // 这里不再重复定义，以避免函数重载歧义
 
-// 使用内联函数替代宏定义
+// 使用内联函数替代宏定义 - 通过LogManagerAdapter统一访问
 inline void logDebugModule(const std::string& module_name, const std::string& message) {
-    auto _log_manager = getLogManagerInstance();
-    if (_log_manager && _log_manager->isLevelEnabled(module_name, LogLevel::DEBUG)) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(module_name, LogLevel::DEBUG)) {
         QString logMessage = QString("[%1] %2").arg(QString::fromStdString(module_name)).arg(QString::fromStdString(message));
-        _log_manager->debug(logMessage);
+        _log_adapter->debug(logMessage);
+    }
+}
+
+// C风格字符串重载
+inline void logDebugModule(const char* module_name, const char* message) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(module_name, LogLevel::DEBUG)) {
+        QString logMessage = QString("[%1] %2").arg(module_name).arg(message);
+        _log_adapter->debug(logMessage);
     }
 }
 
 inline void logInfoModule(const std::string& module_name, const std::string& message) {
-    auto _log_manager = getLogManagerInstance();
-    if (_log_manager && _log_manager->isLevelEnabled(module_name, LogLevel::INFO)) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(module_name, LogLevel::INFO)) {
         QString logMessage = QString("[%1] %2").arg(QString::fromStdString(module_name)).arg(QString::fromStdString(message));
-        _log_manager->info(logMessage);
+        _log_adapter->info(logMessage);
+    }
+}
+
+// C风格字符串重载
+inline void logInfoModule(const char* module_name, const char* message) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(module_name, LogLevel::INFO)) {
+        QString logMessage = QString("[%1] %2").arg(module_name).arg(message);
+        _log_adapter->info(logMessage);
     }
 }
 
 inline void logWarningModule(const std::string& module_name, const std::string& message) {
-    auto _log_manager = getLogManagerInstance();
-    if (_log_manager && _log_manager->isLevelEnabled(module_name, LogLevel::WARNING)) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(module_name, LogLevel::WARNING)) {
         QString logMessage = QString("[%1] %2").arg(QString::fromStdString(module_name)).arg(QString::fromStdString(message));
-        _log_manager->warning(logMessage);
+        _log_adapter->warning(logMessage);
+    }
+}
+
+// C风格字符串重载
+inline void logWarningModule(const char* module_name, const char* message) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(module_name, LogLevel::WARNING)) {
+        QString logMessage = QString("[%1] %2").arg(module_name).arg(message);
+        _log_adapter->warning(logMessage);
     }
 }
 
 inline void logErrorModule(const std::string& module_name, const std::string& message) {
-    auto _log_manager = getLogManagerInstance();
-    if (_log_manager && _log_manager->isLevelEnabled(module_name, LogLevel::ERROR)) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(module_name, LogLevel::ERROR)) {
         QString logMessage = QString("[%1] %2").arg(QString::fromStdString(module_name)).arg(QString::fromStdString(message));
-        _log_manager->error(logMessage);
+        _log_adapter->error(logMessage);
+    }
+}
+
+// C风格字符串重载
+inline void logErrorModule(const char* module_name, const char* message) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(module_name, LogLevel::ERROR)) {
+        QString logMessage = QString("[%1] %2").arg(module_name).arg(message);
+        _log_adapter->error(logMessage);
     }
 }
 
 inline void logFatalModule(const std::string& module_name, const std::string& message) {
-    auto _log_manager = getLogManagerInstance();
-    if (_log_manager && _log_manager->isLevelEnabled(module_name, LogLevel::FATAL)) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(module_name, LogLevel::FATAL)) {
         QString logMessage = QString("[%1] %2").arg(QString::fromStdString(module_name)).arg(QString::fromStdString(message));
-        _log_manager->fatal(logMessage);
+        _log_adapter->fatal(logMessage);
+    }
+}
+
+// C风格字符串重载
+inline void logFatalModule(const char* module_name, const char* message) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(module_name, LogLevel::FATAL)) {
+        QString logMessage = QString("[%1] %2").arg(module_name).arg(message);
+        _log_adapter->fatal(logMessage);
     }
 }
 
@@ -103,49 +148,48 @@ inline void logFatal(const std::string& message) {
 
 // Qt版本日志函数
 inline void qtLogDebug(const QString& message, const char* file, int line, const char* func) {
-    auto _log_manager = getLogManagerInstance();
-    if (_log_manager && _log_manager->isLevelEnabled("default", LogLevel::DEBUG)) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled("default", LogLevel::DEBUG)) {
         QString logMessage = QString("[default] [DEBUG] [%1:%2] [%3] %4").arg(file).arg(line).arg(func).arg(message);
-        _log_manager->debug(logMessage);
+        _log_adapter->debug(logMessage);
     }
 }
 
 inline void qtLogInfo(const QString& message, const char* file, int line, const char* func) {
-    auto _log_manager = getLogManagerInstance();
-    if (_log_manager && _log_manager->isLevelEnabled("default", LogLevel::INFO)) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled("default", LogLevel::INFO)) {
         QString logMessage = QString("[default] [INFO] [%1:%2] [%3] %4").arg(file).arg(line).arg(func).arg(message);
-        _log_manager->info(logMessage);
+        _log_adapter->info(logMessage);
     }
 }
 
 inline void qtLogWarning(const QString& message, const char* file, int line, const char* func) {
-    auto _log_manager = getLogManagerInstance();
-    if (_log_manager && _log_manager->isLevelEnabled("default", LogLevel::WARNING)) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled("default", LogLevel::WARNING)) {
         QString logMessage = QString("[default] [WARNING] [%1:%2] [%3] %4").arg(file).arg(line).arg(func).arg(message);
-        _log_manager->warning(logMessage);
+        _log_adapter->warning(logMessage);
     }
 }
 
 inline void qtLogError(const QString& message, const char* file, int line, const char* func) {
-    auto _log_manager = getLogManagerInstance();
-    if (_log_manager && _log_manager->isLevelEnabled("default", LogLevel::ERROR)) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled("default", LogLevel::ERROR)) {
         QString logMessage = QString("[default] [ERROR] [%1:%2] [%3] %4").arg(file).arg(line).arg(func).arg(message);
-        _log_manager->error(logMessage);
+        _log_adapter->error(logMessage);
     }
 }
 
 inline void qtLogFatal(const QString& message, const char* file, int line, const char* func) {
-    auto _log_manager = getLogManagerInstance();
-    if (_log_manager && _log_manager->isLevelEnabled("default", LogLevel::FATAL)) {
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled("default", LogLevel::FATAL)) {
         QString logMessage = QString("[default] [FATAL] [%1:%2] [%3] %4").arg(file).arg(line).arg(func).arg(message);
-        _log_manager->fatal(logMessage);
+        _log_adapter->fatal(logMessage);
     }
 }
 
-// 日志级别控制函数
+// 日志级别控制函数 - 使用LogManagerAdapter以确保配置一致性
 inline bool isLogLevelEnabled(const std::string& module_name, LogLevel level) {
-    auto _log_manager = getLogManagerInstance();
-    return _log_manager && _log_manager->isLevelEnabled(module_name, level);
+    return getLogManagerAdapterInstance()->isLevelEnabled(module_name, level);
 }
 
 // 带模块名的日志级别检查函数
@@ -206,74 +250,104 @@ inline bool isFatalEnabled() {
 // 使用内联函数实现的日志宏系统
 // 三参数版本的日志函数
 inline void logDebug(const char* moduleName, const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    getLogManagerInstance()->debug(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
-    va_end(args);
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(moduleName, LogLevel::DEBUG)) {
+        va_list args;
+        va_start(args, format);
+        _log_adapter->debug(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
+        va_end(args);
+    }
 }
 
 inline void logInfo(const char* moduleName, const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    getLogManagerInstance()->info(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
-    va_end(args);
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(moduleName, LogLevel::INFO)) {
+        va_list args;
+        va_start(args, format);
+        _log_adapter->info(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
+        va_end(args);
+    }
 }
 
 inline void logWarning(const char* moduleName, const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    getLogManagerInstance()->warning(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
-    va_end(args);
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(moduleName, LogLevel::WARNING)) {
+        va_list args;
+        va_start(args, format);
+        _log_adapter->warning(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
+        va_end(args);
+    }
 }
 
 inline void logError(const char* moduleName, const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    getLogManagerInstance()->error(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
-    va_end(args);
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(moduleName, LogLevel::ERROR)) {
+        va_list args;
+        va_start(args, format);
+        _log_adapter->error(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
+        va_end(args);
+    }
 }
 
 inline void logFatal(const char* moduleName, const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    getLogManagerInstance()->fatal(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
-    va_end(args);
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled(moduleName, LogLevel::FATAL)) {
+        va_list args;
+        va_start(args, format);
+        _log_adapter->fatal(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
+        va_end(args);
+    }
 }
 
 // 两参数版本的日志函数（使用默认模块名）
 inline void logDebug(const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    getLogManagerInstance()->debug(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
-    va_end(args);
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled("default", LogLevel::DEBUG)) {
+        va_list args;
+        va_start(args, format);
+        _log_adapter->debug(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
+        va_end(args);
+    }
 }
 
 inline void logInfo(const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    getLogManagerInstance()->info(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
-    va_end(args);
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled("default", LogLevel::INFO)) {
+        va_list args;
+        va_start(args, format);
+        _log_adapter->info(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
+        va_end(args);
+    }
 }
 
 inline void logWarning(const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    getLogManagerInstance()->warning(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
-    va_end(args);
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled("default", LogLevel::WARNING)) {
+        va_list args;
+        va_start(args, format);
+        _log_adapter->warning(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
+        va_end(args);
+    }
 }
 
 inline void logError(const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    getLogManagerInstance()->error(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
-    va_end(args);
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled("default", LogLevel::ERROR)) {
+        va_list args;
+        va_start(args, format);
+        _log_adapter->error(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
+        va_end(args);
+    }
 }
 
 inline void logFatal(const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    getLogManagerInstance()->fatal(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
-    va_end(args);
+    auto _log_adapter = getLogManagerAdapterInstance();
+    if (_log_adapter && _log_adapter->isLevelEnabled("default", LogLevel::FATAL)) {
+        va_list args;
+        va_start(args, format);
+        _log_adapter->fatal(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(QString::vasprintf(format, args)));
+        va_end(args);
+    }
 }
 
 // 日志宏定义
@@ -296,79 +370,44 @@ inline void logFatal(const char* format, ...) {
 // 简化版日志宏（使用默认模块名）
 
 #ifdef QT_CORE_LIB
-// Qt版本日志宏
+// Qt版本日志宏 - 通过LogManagerAdapter统一访问
 #define QT_LOG_DEBUG(moduleName, message) \
     do { \
-        auto logMgr = getLogManagerInstance(); \
-        auto logConfig = getLogConfigInstance(); \
-        if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::DEBUG) && logConfig && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \
-            logMgr->debug(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::DEBUG) && logConfig && logConfig->isFunctionNameEnabled()) { \
-            logMgr->debug(QString("[%1] %2: %3").arg(__FILE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::DEBUG) && logConfig && logConfig->isLineNumberEnabled()) { \
-            logMgr->debug(QString("[%1:%2] %3").arg(__FILE__).arg(__LINE__).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::DEBUG)) { \
-            logMgr->debug(message); \
+        auto logAdapter = getLogManagerAdapterInstance(); \
+        if (logAdapter && logAdapter->isLevelEnabled(moduleName, LogLevel::DEBUG)) { \
+            logAdapter->debug(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
         } \
     } while(0)
 
 #define QT_LOG_INFO(moduleName, message) \
     do { \
-        auto logMgr = getLogManagerInstance(); \
-        auto logConfig = getLogConfigInstance(); \
-        if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::INFO) && logConfig && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \
-            logMgr->info(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::INFO) && logConfig && logConfig->isFunctionNameEnabled()) { \
-            logMgr->info(QString("[%1] %2: %3").arg(__FILE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::INFO) && logConfig && logConfig->isLineNumberEnabled()) { \
-            logMgr->info(QString("[%1:%2] %3").arg(__FILE__).arg(__LINE__).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::INFO)) { \
-            logMgr->info(message); \
+        auto logAdapter = getLogManagerAdapterInstance(); \
+        if (logAdapter && logAdapter->isLevelEnabled(moduleName, LogLevel::INFO)) { \
+            logAdapter->info(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
         } \
     } while(0)
 
 #define QT_LOG_WARNING(moduleName, message) \
     do { \
-        auto logMgr = getLogManagerInstance(); \
-        auto logConfig = getLogConfigInstance(); \
-        if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::WARNING) && logConfig && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \
-            logMgr->warning(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::WARNING) && logConfig && logConfig->isFunctionNameEnabled()) { \
-            logMgr->warning(QString("[%1] %2: %3").arg(__FILE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::WARNING) && logConfig && logConfig->isLineNumberEnabled()) { \
-            logMgr->warning(QString("[%1:%2] %3").arg(__FILE__).arg(__LINE__).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::WARNING)) { \
-            logMgr->warning(message); \
+        auto logAdapter = getLogManagerAdapterInstance(); \
+        if (logAdapter && logAdapter->isLevelEnabled(moduleName, LogLevel::WARNING)) { \
+            logAdapter->warning(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
         } \
     } while(0)
 
 #define QT_LOG_ERROR(moduleName, message) \
     do { \
-        auto logMgr = getLogManagerInstance(); \
-        auto logConfig = getLogConfigInstance(); \
-        if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::ERROR) && logConfig && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \
-            logMgr->error(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::ERROR) && logConfig && logConfig->isFunctionNameEnabled()) { \
-            logMgr->error(QString("[%1] %2: %3").arg(__FILE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::ERROR) && logConfig && logConfig->isLineNumberEnabled()) { \
-            logMgr->error(QString("[%1:%2] %3").arg(__FILE__).arg(__LINE__).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::ERROR)) { \
-            logMgr->error(message); \
+        auto logAdapter = getLogManagerAdapterInstance(); \
+        if (logAdapter && logAdapter->isLevelEnabled(moduleName, LogLevel::ERROR)) { \
+            logAdapter->error(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
         } \
     } while(0)
 
 #define QT_LOG_FATAL(moduleName, message) \
     do { \
-        auto logMgr = getLogManagerInstance(); \
-        auto logConfig = getLogConfigInstance(); \
-        if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::FATAL) && logConfig && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \
-            logMgr->fatal(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::FATAL) && logConfig && logConfig->isFunctionNameEnabled()) { \
-            logMgr->fatal(QString("[%1] %2: %3").arg(__FILE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::FATAL) && logConfig && logConfig->isLineNumberEnabled()) { \
-            logMgr->fatal(QString("[%1:%2] %3").arg(__FILE__).arg(__LINE__).arg(message)); \
-        } else if (logMgr && logMgr->isLevelEnabled(moduleName, LogLevel::FATAL)) { \
-            logMgr->fatal(message); \
+        auto logAdapter = getLogManagerAdapterInstance(); \
+        if (logAdapter && logAdapter->isLevelEnabled(moduleName, LogLevel::FATAL)) { \
+            logAdapter->fatal(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
         } \
     } while(0)
 

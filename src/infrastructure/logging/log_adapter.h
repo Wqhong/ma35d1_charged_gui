@@ -13,9 +13,9 @@
 #include <QString>
 #endif
 
-// 前向声明
-class LogManager;
-class LogConfig;
+// 包含实际的头文件
+#include "logmanager.h"
+#include "logconfig.h"
 
 /**
  * @brief 日志系统适配器类
@@ -176,11 +176,24 @@ public:
 
     /**
      * @brief 检查日志级别是否启用
+     * @param level 日志级别
+     * @return 是否启用
+     */
+    bool isLevelEnabled(LogLevel level) const {
+        auto logger = LogFactory::getInstance().getLogger("default");
+        if (logger) {
+            return logger->isLevelEnabled(level);
+        }
+        return false;
+    }
+
+    /**
+     * @brief 检查日志级别是否启用
      * @param moduleName 模块名称
      * @param level 日志级别
      * @return 是否启用
      */
-    bool isLevelEnabled(const std::string& moduleName, LogLevel level) {
+    bool isLevelEnabled(const std::string& moduleName, LogLevel level) const {
         auto logger = LogFactory::getInstance().getLogger(moduleName);
         if (logger) {
             return logger->isLevelEnabled(level);
@@ -193,9 +206,21 @@ public:
      * @param level 日志级别
      */
     void setLogLevel(LogLevel level) {
+        // 更新新日志系统的配置
         auto config = LogFactory::getInstance().getLogConfig();
         if (config) {
             config->setGlobalLogLevel(level);
+        }
+        
+        // 同时更新旧日志系统的配置，确保兼容性
+        auto legacyLogManager = LogManager::getInstance();
+        if (legacyLogManager) {
+            legacyLogManager->setLogLevel(level);
+        }
+        
+        auto legacyLogConfig = LogConfig::getInstance();
+        if (legacyLogConfig) {
+            legacyLogConfig->setGlobalLogLevel(level);
         }
     }
 

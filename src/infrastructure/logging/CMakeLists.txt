@@ -9,6 +9,7 @@ set(LOG_SOURCES
     StdLogConfig.cpp
     LogFactory.cpp
     log_adapter.cpp
+    StdLogFormatter.cpp
 )
 
 # 定义日志系统的头文件 - 仅使用新的日志系统
@@ -20,6 +21,8 @@ set(LOG_HEADERS
     StdLogConfig.h
     LogFactory.h
     log_adapter.h
+    ILogFormatter.h
+    StdLogFormatter.h
 )
 
 # 创建日志系统静态库
