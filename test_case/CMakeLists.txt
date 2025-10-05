@@ -21,6 +21,7 @@ add_subdirectory(integration)
 add_subdirectory(config)
 add_subdirectory(errorhandling)
 add_subdirectory(coverage)
+add_subdirectory(domain)
 
 # 设置编译选项
 if(CMAKE_COMPILER_IS_GNUCXX)

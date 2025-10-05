@@ -48,6 +48,14 @@ build_all_linux_tests() {
     fi
     echo_info "EventBus测试构建成功！"
     
+    # 构建领域层测试
+    echo_info "\n===== 构建领域层测试 ====="
+    if ! "${SCRIPT_DIR}/build_domain_test.sh" --linux; then
+        echo_error "领域层测试构建失败！立即停止脚本执行。"
+        return 1
+    fi
+    echo_info "领域层测试构建成功！"
+    
     # 构建ErrorHandling测试
     echo_info "\n===== 构建ErrorHandling测试 ====="
     if ! "${SCRIPT_DIR}/build_errorhandling_test.sh" --linux; then
