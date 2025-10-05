@@ -50,6 +50,9 @@ protected:
 
 // 测试LogFormatter的基本格式化功能
 TEST_F(LogFormatterTest, BasicFormattingTest) {
+    // 设置包含模块名称的日志格式
+    formatter->setLogFormat("%datetime% [%level%] [%module%] %message%");
+    
     // 记录一条日志
     const std::string testMsg = "Formatter basic test message";
     logger->info("%s", testMsg.c_str());
@@ -63,7 +66,7 @@ TEST_F(LogFormatterTest, BasicFormattingTest) {
     // 验证日志格式包含预期的元素（日期时间、日志级别、模块名称）
     std::string logContent = readLogFileContent(FORMATTER_TEST_LOG_FILE);
     EXPECT_TRUE(logContent.find("INFO") != std::string::npos); // 日志级别
-    EXPECT_TRUE(logContent.find("FormatterTestModule") != std::string::npos); // 模块名称
+    EXPECT_TRUE(logContent.find("[FormatterTestModule]") != std::string::npos); // 模块名称
 }
 
 // 测试LogFormatter的格式配置功能

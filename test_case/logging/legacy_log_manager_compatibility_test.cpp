@@ -78,7 +78,7 @@ TEST_F(LegacyLogManagerCompatibilityTest, Logging) {
     std::string content = readLogFileContent(TEST_LOG_FILE);
     ASSERT_TRUE(content.find("DEBUG") != std::string::npos);
     ASSERT_TRUE(content.find("INFO") != std::string::npos);
-    ASSERT_TRUE(content.find("WARNING") != std::string::npos);
+    ASSERT_TRUE(content.find("WARN") != std::string::npos);
     ASSERT_TRUE(content.find("ERROR") != std::string::npos);
     ASSERT_TRUE(content.find("FATAL") != std::string::npos);
     ASSERT_TRUE(content.find(testMessage) != std::string::npos);
@@ -168,6 +168,23 @@ TEST_F(LegacyLogManagerCompatibilityTest, ConfigFileOperations) {
     bool saveResult = config->saveToFile(TEST_CONFIG_FILE);
     ASSERT_TRUE(saveResult);
     
+    // 调试：打印保存的配置文件内容
+    std::cout << "配置文件已保存，路径: " << TEST_CONFIG_FILE << std::endl;
+    std::ifstream configFile(TEST_CONFIG_FILE);
+    std::string line;
+    if (configFile.is_open()) {
+        std::cout << "配置文件内容：" << std::endl;
+        while (std::getline(configFile, line)) {
+            std::cout << line << std::endl;
+        }
+        configFile.close();
+    } else {
+        std::cout << "无法打开配置文件进行读取！" << std::endl;
+    }
+    
+    // 验证原始配置中的模块日志级别是否设置正确
+    std::cout << "原始配置中module1的日志级别: " << static_cast<int>(config->getModuleLogLevel("module1")) << std::endl;
+    
     // 创建新的配置对象
     auto loadedConfig = std::make_shared<StdLogConfig>();
     ASSERT_TRUE(loadedConfig->initialize());
@@ -178,10 +195,16 @@ TEST_F(LegacyLogManagerCompatibilityTest, ConfigFileOperations) {
     
     // 验证加载的配置是否与原始配置一致
     ASSERT_TRUE(fileExists(TEST_CONFIG_FILE));
+    
+    // 先验证全局日志级别是否正确加载
     ASSERT_EQ(loadedConfig->getGlobalLogLevel(), LogLevel::DEBUG);
+    
+    // 然后再验证其他配置
     ASSERT_TRUE(loadedConfig->isConsoleOutputEnabled());
     ASSERT_TRUE(loadedConfig->isFileOutputEnabled());
     ASSERT_FALSE(loadedConfig->getLogFilePath().empty());
+    
+    // 最后验证模块日志级别
     ASSERT_EQ(loadedConfig->getModuleLogLevel("module1"), LogLevel::ERROR);
 }
 

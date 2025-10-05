@@ -202,6 +202,8 @@ private:
     LogLevel m_globalLogLevel;
     // 模块日志级别映射
     std::unordered_map<std::string, LogLevel> m_moduleLogLevels;
+    // 临时模块配置存储（用于配置文件加载过程）
+    std::unordered_map<std::string, std::string> m_tempModuleConfigs;
     // 是否启用控制台输出
     bool m_consoleOutputEnabled;
     // 是否启用文件输出

@@ -3,6 +3,7 @@
 #include <sstream>
 #include <filesystem>
 #include <cctype>
+#include <iostream>
 
 /**
  * @brief 构造函数
@@ -94,6 +95,9 @@ bool StdLogConfig::loadFromFile(const std::string& configFilePath) {
         value.erase(0, value.find_first_not_of(" \t"));
         value.erase(value.find_last_not_of(" \t") + 1);
         
+        // 调试：打印解析的键值对
+        std::cout << "解析键: '" << key << "', 值: '" << value << "'" << std::endl;
+        
         // 根据key设置对应的配置项
         if (key == "global_log_level") {
             m_globalLogLevel = stringToLogLevel(value, m_globalLogLevel);
@@ -123,16 +127,35 @@ bool StdLogConfig::loadFromFile(const std::string& configFilePath) {
             m_includeThreadId = (value == "true" || value == "1");
         } else if (key == "include_file_info") {
             m_includeFileInfo = (value == "true" || value == "1");
-        } else if (key.compare(0, 13, "module_log_level_") == 0) {
+        } else if (key.find("module_log_level_") == 0) {
             // 解析模块日志级别
-            std::string moduleName = key.substr(13);
+            const std::string prefix = "module_log_level_";
+            std::string moduleName = key.substr(prefix.length());
+            std::cout << "检测到模块配置: 键='" << key << "', 模块名='" << moduleName << "', 值='" << value << "'" << std::endl;
             if (!moduleName.empty()) {
-                m_moduleLogLevels[moduleName] = stringToLogLevel(value, m_globalLogLevel);
+                // 先临时保存模块配置，等待全局配置加载完成后再处理
+                m_tempModuleConfigs[moduleName] = value;
+                std::cout << "添加到临时配置: 模块名='" << moduleName << "', 值='" << value << "'" << std::endl;
+            } else {
+                std::cout << "模块名为空，跳过" << std::endl;
             }
+        } else {
+            std::cout << "未识别的配置项: '" << key << "'" << std::endl;
         }
     }
     
     configFile.close();
+    
+    // 处理临时保存的模块配置
+    std::cout << "处理临时模块配置: " << m_tempModuleConfigs.size() << " 个模块" << std::endl;
+    for (const auto& pair : m_tempModuleConfigs) {
+        std::cout << "模块: " << pair.first << ", 日志级别字符串: " << pair.second << "\n";
+        LogLevel level = stringToLogLevel(pair.second, m_globalLogLevel);
+        std::cout << "转换后的日志级别: " << static_cast<int>(level) << " (" << logLevelToString(level) << ")\n";
+        m_moduleLogLevels[pair.first] = level;
+    }
+    m_tempModuleConfigs.clear();
+    
     return true;
 }
 

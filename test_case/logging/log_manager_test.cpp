@@ -107,7 +107,7 @@ TEST(LogManagerTest, LogLevelControl) {
 }
 
 // 测试LogConfig配置管理
-TEST(LogConfigTest, ConfigManagement) {
+TEST(LogConfigManagerTest, ConfigManagement) {
     LogConfig* config = LogConfig::getInstance();
     ASSERT_TRUE(config != nullptr);
 
@@ -137,7 +137,7 @@ TEST(LogConfigTest, ConfigManagement) {
 }
 
 // 测试LogConfig文件操作
-TEST(LogConfigTest, FileOperations) {
+TEST(LogConfigManagerTest, FileOperations) {
     const std::string testConfigFile = "/tmp/charger_gui_test_config.ini";
 
     // 清理测试文件
