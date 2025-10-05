@@ -3,7 +3,6 @@
 #include <string>
 #include <cstdio>
 #include "../include/test_utils.h"
-#include "../../src/infrastructure/logging/log_adapter.h"
 #include "../../src/infrastructure/logging/new_logmacros.h"
 
 // 测试日志文件路径
@@ -149,26 +148,28 @@ TEST_F(LogAdapterTest, LogConfigAdapter) {
  * @brief 测试新日志宏的功能
  */
 TEST_F(LogAdapterTest, NewLogMacros) {
-    // 测试标准日志宏
-    LOG_DEBUG("This is a debug log using macro");
-    LOG_INFO("This is an info log using macro");
-    LOG_WARNING("This is a warning log using macro");
-    LOG_ERROR("This is an error log using macro");
-    LOG_FATAL("This is a fatal log using macro");
+    // 测试标准日志函数
+    logDebug("This is a debug log using function");
+    logInfo("This is an info log using function");
+    logWarning("This is a warning log using function");
+    logError("This is an error log using function");
+    logFatal("This is a fatal log using function");
     
-    // 测试带模块名的日志宏
-    LOG_DEBUG_MODULE("TestModule", "This is a debug log with module name");
-    LOG_INFO_MODULE("TestModule", "This is an info log with module name");
+    // 测试带模块名的日志函数
+    logDebugModule("TestModule", "This is a debug log with module name");
+    logInfoModule("TestModule", "This is an info log with module name");
     
     // 刷新日志缓冲区
     LogManagerAdapter::getInstance()->shutdown();
     
     // 检查日志文件内容
-    EXPECT_TRUE(checkLogContains("This is a debug log using macro"));
-    EXPECT_TRUE(checkLogContains("This is an info log using macro"));
-    EXPECT_TRUE(checkLogContains("This is a warning log using macro"));
-    EXPECT_TRUE(checkLogContains("This is an error log using macro"));
-    EXPECT_TRUE(checkLogContains("This is a fatal log using macro"));
+    EXPECT_TRUE(checkLogContains("This is a debug log using function"));
+    EXPECT_TRUE(checkLogContains("This is an info log using function"));
+    EXPECT_TRUE(checkLogContains("This is a warning log using function"));
+    EXPECT_TRUE(checkLogContains("This is an error log using function"));
+    EXPECT_TRUE(checkLogContains("This is a fatal log using function"));
+    EXPECT_TRUE(checkLogContains("This is a debug log with module name"));
+    EXPECT_TRUE(checkLogContains("This is an info log with module name"));
     EXPECT_TRUE(checkLogContains("[TestModule]"));
     EXPECT_TRUE(checkLogContains("This is a debug log with module name"));
     EXPECT_TRUE(checkLogContains("This is an info log with module name"));

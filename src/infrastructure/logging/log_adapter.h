@@ -2,6 +2,8 @@
 #define LOG_ADAPTER_H
 
 #include <memory>
+#include <QString>
+#include <string>
 #include "ILogger.h"
 #include "ILogConfig.h"
 #include "LogFactory.h"
@@ -332,8 +334,8 @@ public:
      * @brief 获取日志文件路径
      * @return 文件路径
      */
-    const std::string& getLogFilePath() const {
-        static std::string defaultPath = "/tmp/charger_gui.log";
+    std::string getLogFilePath() const {
+        std::string defaultPath = "/tmp/charger_gui.log";
         auto config = LogFactory::getInstance().getLogConfig();
         if (config) {
             return config->getLogFilePath();
@@ -434,5 +436,11 @@ private:
      */
     LogConfigAdapter() = default;
 };
+
+// 辅助函数声明
+LogManagerAdapter* getLogManagerInstance();
+LogConfigAdapter* getLogConfigInstance();
+bool initializeLogging(LogLevel level, const std::string& logFilePath, size_t maxFileSize);
+void shutdownLogging();
 
 #endif // LOG_ADAPTER_H
