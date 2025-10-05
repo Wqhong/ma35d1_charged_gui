@@ -5,22 +5,22 @@
 // 这里主要实现一些可能需要的非内联函数或辅助功能
 
 /**
- * @brief 辅助函数：获取LogManager实例
+ * @brief 辅助函数：获取LogManagerAdapter实例
  * 
- * 这个函数用于替换旧系统中的getLogManagerInstance()函数
+ * 这个函数用于获取LogManagerAdapter的单例实例
  * @return LogManagerAdapter实例
  */
-LogManagerAdapter* getLogManagerInstance() {
+LogManagerAdapter* getLogManagerAdapterInstance() {
     return LogManagerAdapter::getInstance();
 }
 
 /**
- * @brief 辅助函数：获取LogConfig实例
+ * @brief 辅助函数：获取LogConfigAdapter实例
  * 
- * 这个函数用于替换旧系统中的getLogConfigInstance()函数
+ * 这个函数用于获取LogConfigAdapter的单例实例
  * @return LogConfigAdapter实例
  */
-LogConfigAdapter* getLogConfigInstance() {
+LogConfigAdapter* getLogConfigAdapterInstance() {
     return LogConfigAdapter::getInstance();
 }
 

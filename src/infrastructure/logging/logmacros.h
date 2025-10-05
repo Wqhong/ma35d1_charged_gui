@@ -4,15 +4,11 @@
 #include <string>
 #include <cstring>
 
+// 包含logutils.h头文件，避免重复声明
+#include "logutils.h"
+
 // 前向声明
-class LogManager;
-class LogConfig;
 enum class LogLevel;
-
-
-// 声明函数，避免循环依赖
-LogManager* getLogManagerInstance();
-LogConfig* getLogConfigInstance();
 
 // 日志宏的辅助函数，用于获取函数名和行号
 inline std::string getFunctionName(const char* func) {

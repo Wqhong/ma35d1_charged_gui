@@ -2,20 +2,17 @@
 
 # 定义日志系统的源文件
 set(LOG_SOURCES
+    logutils.cpp
     logmanager.cpp
     logconfig.cpp
-    logutils.cpp
     StdLogger.cpp
     StdLogConfig.cpp
     LogFactory.cpp
     log_adapter.cpp
 )
 
-# 定义日志系统的头文件
+# 定义日志系统的头文件 - 仅使用新的日志系统
 set(LOG_HEADERS
-    logmanager.h
-    logconfig.h
-    logmacros.h
     new_logmacros.h
     ILogger.h
     ILogConfig.h

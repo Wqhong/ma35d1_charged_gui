@@ -1,6 +1,7 @@
 #include "charginggun.h"
 #include <stdexcept>
-#include "../../infrastructure/logging/logmanager.h"
+#include "../../infrastructure/logging/log_adapter.h"
+#include "../../infrastructure/logging/new_logmacros.h"
 
 ChargingGun::ChargingGun(int id) 
     : m_id(id),
@@ -112,7 +113,7 @@ bool ChargingGun::stopCharging()
 
 void ChargingGun::reset()
 {
-    LOG_INFO("重置充电枪 %d 状态", m_id);
+    LOG_I("重置充电枪 %d 状态", m_id);
     m_state = ChargerDataTypes::GunState::OFFLINE;
     m_appState = AppState::Maintenance;
     m_isInUse = false;

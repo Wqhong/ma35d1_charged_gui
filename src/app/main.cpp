@@ -1,6 +1,6 @@
 #include <QApplication>
 #include "applicationcontroller.h"
-#include "../infrastructure/logging/logmanager.h"
+#include "../infrastructure/logging/log_adapter.h"
 #include <QTextCodec>
 
 int main(int argc, char *argv[]) {
@@ -9,8 +9,8 @@ int main(int argc, char *argv[]) {
     qputenv("LANG", "en_US.UTF-8");
     qputenv("LC_ALL", "en_US.UTF-8");
     
-    // 初始化日志系统
-    LogManager::getInstance()->initialize(LogLevel::DEBUG, "/tmp/charger_gui.log", 1024 * 1024);
+    // 初始化日志系统 - 使用新的日志系统适配器
+    initializeLogging(LogLevel::DEBUG, "/tmp/charger_gui.log", 1024 * 1024);
     
     // 2. 创建Qt应用程序实例
     QApplication a(argc, argv);
@@ -32,13 +32,13 @@ int main(int argc, char *argv[]) {
         int result = controller.start();
         
         // 关闭日志系统
-        LogManager::getInstance()->shutdown();
+        shutdownLogging();
         
         return result;
     }
     
     // 关闭日志系统
-    LogManager::getInstance()->shutdown();
+    shutdownLogging();
     
     return -1;
 }

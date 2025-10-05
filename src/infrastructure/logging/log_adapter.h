@@ -2,12 +2,16 @@
 #define LOG_ADAPTER_H
 
 #include <memory>
-#include <QString>
 #include <string>
 #include "ILogger.h"
 #include "ILogConfig.h"
 #include "LogFactory.h"
 #include "StdLogConfig.h"
+
+// 条件编译，只有在Qt环境下才包含Qt相关的头文件
+#ifdef QT_CORE_LIB
+#include <QString>
+#endif
 
 // 前向声明
 class LogManager;
@@ -117,6 +121,8 @@ public:
         va_end(args);
     }
 
+    // Qt版本的日志函数 - 仅在Qt环境下可用
+#ifdef QT_CORE_LIB
     /**
      * @brief Qt版本的debug日志
      */
@@ -166,6 +172,7 @@ public:
             logger->fatal("%s", message.toStdString().c_str());
         }
     }
+#endif
 
     /**
      * @brief 检查日志级别是否启用
@@ -438,8 +445,8 @@ private:
 };
 
 // 辅助函数声明
-LogManagerAdapter* getLogManagerInstance();
-LogConfigAdapter* getLogConfigInstance();
+LogManagerAdapter* getLogManagerAdapterInstance();
+LogConfigAdapter* getLogConfigAdapterInstance();
 bool initializeLogging(LogLevel level, const std::string& logFilePath, size_t maxFileSize);
 void shutdownLogging();
 
