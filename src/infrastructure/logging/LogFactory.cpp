@@ -5,7 +5,7 @@
 /**
  * @brief 构造函数
  */
-LogFactory::LogFactory() : m_isInitialized(false) {
+LogFactory::LogFactory() : m_isInitialized(false), m_formatter(nullptr) {
     // 初始化默认日志配置（如果需要）
 }
 
@@ -48,7 +48,7 @@ bool LogFactory::initialize(std::shared_ptr<ILogConfig> config) {
         
         std::cout << "[DEBUG] LogFactory::initialize - 创建默认日志实例" << std::endl;
         // 创建默认日志实例
-        m_defaultLogger = std::make_shared<StdLogger>(m_config);
+    m_defaultLogger = std::make_shared<StdLogger>(m_config, m_formatter);
         if (m_defaultLogger) {
             std::cout << "[DEBUG] LogFactory::initialize - 初始化默认日志实例" << std::endl;
             if (!m_defaultLogger->initialize()) {
@@ -74,7 +74,7 @@ std::shared_ptr<ILogger> LogFactory::getLogger() {
     if (!m_isInitialized || !m_defaultLogger) {
         // 如果默认日志实例未创建，创建它
         if (m_config) {
-            m_defaultLogger = std::make_shared<StdLogger>(m_config);
+            m_defaultLogger = std::make_shared<StdLogger>(m_config, m_formatter);
             if (m_defaultLogger) {
                 m_defaultLogger->initialize();
             }
@@ -104,7 +104,7 @@ std::shared_ptr<ILogger> LogFactory::getLogger(const std::string& moduleName) {
     // 创建新的模块日志实例
     std::shared_ptr<ILogger> logger;
     if (m_config) {
-        logger = std::make_shared<StdLogger>(m_config, moduleName);
+        logger = std::make_shared<StdLogger>(m_config, m_formatter, moduleName);
         if (logger) {
             logger->initialize();
         }
@@ -144,6 +144,33 @@ void LogFactory::setLogConfig(std::shared_ptr<ILogConfig> config) {
             // 初始化新配置
             m_config->initialize();
         }
+        
+        m_isInitialized = (m_config != nullptr);
+    }
+}
+
+/**
+ * @brief 获取日志格式化器
+ * @return 日志格式化器对象
+ */
+std::shared_ptr<ILogFormatter> LogFactory::getLogFormatter() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_formatter;
+}
+
+/**
+ * @brief 设置日志格式化器
+ * @param formatter 日志格式化器对象
+ */
+void LogFactory::setLogFormatter(std::shared_ptr<ILogFormatter> formatter) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    
+    if (m_formatter != formatter) {
+        // 关闭所有日志实例 - 使用无锁版本避免死锁
+        shutdownImpl();
+        clearAllLoggersImpl();
+        
+        m_formatter = formatter;
         
         m_isInitialized = (m_config != nullptr);
     }

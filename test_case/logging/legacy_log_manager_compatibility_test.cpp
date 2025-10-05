@@ -37,7 +37,7 @@ protected:
 // 测试日志系统的基本初始化功能（兼容旧系统）
 TEST_F(LegacyLogManagerCompatibilityTest, Initialize) {
     // 使用默认配置初始化
-    logger = std::make_shared<StdLogger>(config, "default");
+    logger = std::make_shared<StdLogger>(config, nullptr, "default");
     ASSERT_TRUE(logger->initialize());
     ASSERT_TRUE(logger->isLevelEnabled(LogLevel::INFO));
     ASSERT_FALSE(logger->isLevelEnabled(LogLevel::DEBUG));
@@ -46,7 +46,7 @@ TEST_F(LegacyLogManagerCompatibilityTest, Initialize) {
     config->setGlobalLogLevel(LogLevel::DEBUG);
     config->setLogFilePath(TEST_LOG_FILE);
     
-    auto customLogger = std::make_shared<StdLogger>(config, "custom");
+    auto customLogger = std::make_shared<StdLogger>(config, nullptr, "custom");
     ASSERT_TRUE(customLogger->initialize());
     ASSERT_TRUE(customLogger->isLevelEnabled(LogLevel::DEBUG));
     ASSERT_TRUE(customLogger->isLevelEnabled(LogLevel::INFO));
@@ -60,7 +60,7 @@ TEST_F(LegacyLogManagerCompatibilityTest, Logging) {
     config->setLogFilePath(TEST_LOG_FILE);
     
     // 初始化日志器
-    logger = std::make_shared<StdLogger>(config, "test");
+    logger = std::make_shared<StdLogger>(config, nullptr, "test");
     ASSERT_TRUE(logger->initialize());
     
     // 记录不同级别的日志
@@ -92,7 +92,7 @@ TEST_F(LegacyLogManagerCompatibilityTest, LogLevelControl) {
     config->setLogFilePath(TEST_LOG_FILE);
     
     // 初始化日志器
-    logger = std::make_shared<StdLogger>(config, "test");
+    logger = std::make_shared<StdLogger>(config, nullptr, "test");
     ASSERT_TRUE(logger->initialize());
     
     // 记录不同级别的日志
@@ -113,7 +113,7 @@ TEST_F(LegacyLogManagerCompatibilityTest, LogLevelControl) {
     
     // 测试动态调整日志级别
     config->setGlobalLogLevel(LogLevel::DEBUG);
-    auto newLogger = std::make_shared<StdLogger>(config, "test");
+    auto newLogger = std::make_shared<StdLogger>(config, nullptr, "test");
     ASSERT_TRUE(newLogger->initialize());
     newLogger->debug("This debug message should be logged after level change");
     newLogger->shutdown();

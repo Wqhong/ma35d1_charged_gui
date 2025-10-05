@@ -6,6 +6,7 @@
 #include <sstream>
 #include <filesystem>
 #include "StdLogConfig.h"
+#include "StdLogFormatter.h"
 
 // 初始化线程本地存储
 thread_local std::string StdLogger::m_threadLocalBuffer;
@@ -13,10 +14,14 @@ thread_local std::string StdLogger::m_threadLocalBuffer;
 /**
  * @brief 构造函数
  * @param config 日志配置对象
+ * @param formatter 日志格式化器
  * @param moduleName 模块名称
  */
-StdLogger::StdLogger(std::shared_ptr<ILogConfig> config, const std::string& moduleName)
+StdLogger::StdLogger(std::shared_ptr<ILogConfig> config, 
+                     std::shared_ptr<ILogFormatter> formatter,
+                     const std::string& moduleName)
     : m_config(config),
+      m_formatter(formatter),
       m_moduleName(moduleName),
       m_currentLogFileSize(0),
       m_isInitialized(false) {
@@ -46,6 +51,12 @@ bool StdLogger::initialize() {
         std::cout << "[DEBUG] StdLogger::initialize - 没有配置对象，创建默认配置" << std::endl;
         m_config = std::make_shared<StdLogConfig>();
         m_config->initialize();
+    }
+    
+    // 初始化日志格式化器（如果未提供）
+    if (!m_formatter) {
+        m_formatter = std::make_shared<StdLogFormatter>();
+        m_formatter->initialize();
     }
     
     // 如果启用了文件输出，打开日志文件
@@ -268,41 +279,28 @@ bool StdLogger::isLevelEnabled(const std::string& moduleName, LogLevel level) co
  * @return 格式化后的日志消息
  */
 std::string StdLogger::formatLogMessage(LogLevel level, const char* format, va_list args) {
-    // 重置线程本地缓冲区
-    m_threadLocalBuffer.clear();
+    // 格式化实际的日志消息内容
+    char buffer[1024]; // 临时缓冲区
+    vsnprintf(buffer, sizeof(buffer), format, args);
+    std::string content(buffer);
     
-    // 如果配置了包含日期时间，添加日期时间
-    if (m_config && m_config->isIncludeDateTime()) {
-        m_threadLocalBuffer += getCurrentDateTime();
-        m_threadLocalBuffer += " ";
+    // 使用日志格式化器格式化完整的日志消息
+    if (m_formatter) {
+        return m_formatter->format(level, m_moduleName, content);
     }
     
-    // 添加日志级别
+    // 如果没有格式化器，使用简单的格式化（降级方案）
+    m_threadLocalBuffer.clear();
+    m_threadLocalBuffer += getCurrentDateTime();
+    m_threadLocalBuffer += " ";
     m_threadLocalBuffer += getLogLevelString(level);
     m_threadLocalBuffer += " ";
-    
-    // 如果有模块名称，添加模块名称
     if (!m_moduleName.empty()) {
         m_threadLocalBuffer += "[";
         m_threadLocalBuffer += m_moduleName;
         m_threadLocalBuffer += "] ";
     }
-    
-    // 如果配置了包含线程ID，添加线程ID
-    if (m_config && m_config->isIncludeThreadId()) {
-        m_threadLocalBuffer += "(T:";
-        std::stringstream threadIdStream;
-        threadIdStream << std::this_thread::get_id();
-        m_threadLocalBuffer += threadIdStream.str();
-        m_threadLocalBuffer += ") ";
-    }
-    
-    // 格式化实际的日志消息
-    char buffer[1024]; // 临时缓冲区
-    vsnprintf(buffer, sizeof(buffer), format, args);
-    m_threadLocalBuffer += buffer;
-    
-    // 添加换行符
+    m_threadLocalBuffer += content;
     m_threadLocalBuffer += '\n';
     
     return m_threadLocalBuffer;
@@ -493,4 +491,22 @@ void StdLogger::closeLogFile() {
         m_logFile.close();
         m_currentLogFileSize = 0;
     }
+}
+
+/**
+ * @brief 设置日志格式化器
+ * @param formatter 日志格式化器
+ */
+void StdLogger::setFormatter(std::shared_ptr<ILogFormatter> formatter) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_formatter = formatter;
+}
+
+/**
+ * @brief 获取当前日志格式化器
+ * @return 日志格式化器
+ */
+std::shared_ptr<ILogFormatter> StdLogger::getFormatter() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_formatter;
 }

@@ -4,6 +4,7 @@
 #include "test_utils.h"
 #include "infrastructure/logging/ILogger.h"
 #include "infrastructure/logging/ILogConfig.h"
+#include "infrastructure/logging/ILogFormatter.h"
 #include "infrastructure/logging/StdLogger.h"
 #include "infrastructure/logging/StdLogConfig.h"
 #include "infrastructure/logging/LogFactory.h"
@@ -43,7 +44,7 @@ protected:
         config->setLogFilePath(INTERFACE_TEST_LOG_FILE);
         ASSERT_TRUE(config->initialize());
 
-        logger = std::make_shared<StdLogger>(config, "TestModule");
+        logger = std::make_shared<StdLogger>(config, nullptr, "TestModule");
         ASSERT_TRUE(logger->initialize());
     }
 

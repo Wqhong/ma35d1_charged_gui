@@ -1,0 +1,245 @@
+#include "StdLogFormatter.h"
+#include <chrono>
+#include <sstream>
+#include <iomanip>
+#include <thread>
+
+/**
+ * @brief 构造函数
+ */
+StdLogFormatter::StdLogFormatter()
+    : m_logFormat("%datetime% [%level%] %message%"),
+      m_includeDateTime(true),
+      m_includeThreadId(true),
+      m_includeFileInfo(false) {
+}
+
+/**
+ * @brief 析构函数
+ */
+StdLogFormatter::~StdLogFormatter() {
+    // 析构函数中不需要特别处理
+}
+
+/**
+ * @brief 初始化日志格式化器
+ * @return 是否初始化成功
+ */
+bool StdLogFormatter::initialize() {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    // 初始化成功，不需要特别操作
+    return true;
+}
+
+/**
+ * @brief 格式化日志消息
+ * @param level 日志级别
+ * @param moduleName 模块名称
+ * @param message 原始日志消息
+ * @return 格式化后的日志消息
+ */
+std::string StdLogFormatter::format(LogLevel level, const std::string& moduleName, const std::string& message) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    std::string formattedMessage;
+
+    // 使用格式化模板进行格式化
+    std::string formatTemplate = m_logFormat;
+    size_t pos = 0;
+    
+    // 检查是否包含日期时间
+    if (m_includeDateTime) {
+        pos = formatTemplate.find("%datetime%");
+        if (pos != std::string::npos) {
+            formatTemplate.replace(pos, 10, getCurrentDateTime());
+        }
+    }
+    
+    // 添加日志级别
+    pos = formatTemplate.find("%level%");
+    if (pos != std::string::npos) {
+        formatTemplate.replace(pos, 7, getLogLevelString(level));
+    }
+    
+    // 如果有模块名称，添加模块名称
+    if (!moduleName.empty()) {
+        pos = formatTemplate.find("%module%");
+        if (pos != std::string::npos) {
+            formatTemplate.replace(pos, 8, "[" + moduleName + "]");
+        }
+    }
+    
+    // 如果配置了包含线程ID，添加线程ID
+    if (m_includeThreadId) {
+        pos = formatTemplate.find("%threadid%");
+        if (pos != std::string::npos) {
+            formatTemplate.replace(pos, 10, "(T:" + getThreadIdString() + ")");
+        }
+    }
+    
+    // 替换实际的日志消息
+    pos = formatTemplate.find("%message%");
+    if (pos != std::string::npos) {
+        formatTemplate.replace(pos, 9, message);
+    }
+    
+    // 如果没有使用模板，使用默认格式
+    if (formatTemplate == m_logFormat) {
+        // 重置格式化消息
+        formattedMessage.clear();
+        
+        // 如果配置了包含日期时间，添加日期时间
+        if (m_includeDateTime) {
+            formattedMessage += getCurrentDateTime();
+            formattedMessage += " ";
+        }
+        
+        // 添加日志级别
+        formattedMessage += getLogLevelString(level);
+        formattedMessage += " ";
+        
+        // 如果有模块名称，添加模块名称
+        if (!moduleName.empty()) {
+            formattedMessage += "[";
+            formattedMessage += moduleName;
+            formattedMessage += "] ";
+        }
+        
+        // 如果配置了包含线程ID，添加线程ID
+        if (m_includeThreadId) {
+            formattedMessage += "(T:";
+            formattedMessage += getThreadIdString();
+            formattedMessage += ") ";
+        }
+        
+        // 添加实际的日志消息
+        formattedMessage += message;
+    } else {
+        formattedMessage = formatTemplate;
+    }
+    
+    return formattedMessage;
+}
+
+/**
+ * @brief 设置日志格式字符串
+ * @param format 格式字符串
+ */
+void StdLogFormatter::setLogFormat(const std::string& format) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_logFormat = format;
+}
+
+/**
+ * @brief 获取当前日志格式字符串
+ * @return 格式字符串
+ */
+std::string StdLogFormatter::getLogFormat() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_logFormat;
+}
+
+/**
+ * @brief 设置是否包含日期时间
+ * @param include 是否包含
+ */
+void StdLogFormatter::setIncludeDateTime(bool include) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_includeDateTime = include;
+}
+
+/**
+ * @brief 获取是否包含日期时间
+ * @return 是否包含
+ */
+bool StdLogFormatter::isIncludeDateTime() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_includeDateTime;
+}
+
+/**
+ * @brief 设置是否包含线程ID
+ * @param include 是否包含
+ */
+void StdLogFormatter::setIncludeThreadId(bool include) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_includeThreadId = include;
+}
+
+/**
+ * @brief 获取是否包含线程ID
+ * @return 是否包含
+ */
+bool StdLogFormatter::isIncludeThreadId() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_includeThreadId;
+}
+
+/**
+ * @brief 设置是否包含文件信息
+ * @param include 是否包含
+ */
+void StdLogFormatter::setIncludeFileInfo(bool include) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_includeFileInfo = include;
+}
+
+/**
+ * @brief 获取是否包含文件信息
+ * @return 是否包含
+ */
+bool StdLogFormatter::isIncludeFileInfo() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_includeFileInfo;
+}
+
+/**
+ * @brief 获取当前时间的格式化字符串
+ * @return 格式化的时间字符串
+ */
+std::string StdLogFormatter::getCurrentDateTime() const {
+    auto now = std::chrono::system_clock::now();
+    auto now_c = std::chrono::system_clock::to_time_t(now);
+    
+    char buffer[64];
+    std::strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M:%S", std::localtime(&now_c));
+    
+    // 添加毫秒部分
+    auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()) % 1000;
+    
+    std::stringstream ss;
+    ss << buffer << "." << std::setw(3) << std::setfill('0') << ms.count();
+    
+    return ss.str();
+}
+
+/**
+ * @brief 获取日志级别的字符串表示
+ * @param level 日志级别
+ * @return 日志级别的字符串表示
+ */
+std::string StdLogFormatter::getLogLevelString(LogLevel level) const {
+    switch (level) {
+    case LogLevel::DEBUG:
+        return "[DEBUG]";
+    case LogLevel::INFO:
+        return "[INFO]";
+    case LogLevel::WARNING:
+        return "[WARN]";
+    case LogLevel::ERROR:
+        return "[ERROR]";
+    case LogLevel::FATAL:
+        return "[FATAL]";
+    default:
+        return "[UNKN]";
+    }
+}
+
+/**
+ * @brief 获取当前线程ID的字符串表示
+ * @return 线程ID的字符串表示
+ */
+std::string StdLogFormatter::getThreadIdString() const {
+    std::stringstream threadIdStream;
+    threadIdStream << std::this_thread::get_id();
+    return threadIdStream.str();
+}

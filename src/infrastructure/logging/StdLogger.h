@@ -9,6 +9,7 @@
 #include <chrono>
 #include "ILogger.h"
 #include "ILogConfig.h"
+#include "ILogFormatter.h"
 
 /**
  * @brief 标准日志实现类
@@ -18,11 +19,14 @@
 class StdLogger : public ILogger {
 public:
     /**
-     * @brief 构造函数
-     * @param config 日志配置对象
-     * @param moduleName 模块名称（可选）
-     */
-    explicit StdLogger(std::shared_ptr<ILogConfig> config, const std::string& moduleName = "");
+ * @brief 构造函数
+ * @param config 日志配置对象
+ * @param formatter 日志格式化器（可选，为空则使用默认格式化器）
+ * @param moduleName 模块名称（可选）
+ */
+explicit StdLogger(std::shared_ptr<ILogConfig> config, 
+                   std::shared_ptr<ILogFormatter> formatter = nullptr,
+                   const std::string& moduleName = "");
     
     /**
      * @brief 析构函数
@@ -114,6 +118,18 @@ public:
      */
     bool isLevelEnabled(const std::string& moduleName, LogLevel level) const override;
 
+    /**
+     * @brief 设置日志格式化器
+     * @param formatter 日志格式化器
+     */
+    void setFormatter(std::shared_ptr<ILogFormatter> formatter);
+
+    /**
+     * @brief 获取当前日志格式化器
+     * @return 日志格式化器
+     */
+    std::shared_ptr<ILogFormatter> getFormatter() const;
+
 private:
     /**
      * @brief 格式化日志消息
@@ -162,6 +178,8 @@ private:
 
     // 日志配置对象
     std::shared_ptr<ILogConfig> m_config;
+    // 日志格式化器
+    std::shared_ptr<ILogFormatter> m_formatter;
     // 模块名称
     std::string m_moduleName;
     // 互斥锁，保证线程安全

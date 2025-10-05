@@ -7,6 +7,7 @@
 #include <mutex>
 #include "ILogger.h"
 #include "ILogConfig.h"
+#include "ILogFormatter.h"
 
 /**
  * @brief 日志工厂类
@@ -53,6 +54,18 @@ public:
      * @param config 日志配置对象
      */
     void setLogConfig(std::shared_ptr<ILogConfig> config);
+    
+    /**
+     * @brief 设置日志格式化器
+     * @param formatter 日志格式化器
+     */
+    void setLogFormatter(std::shared_ptr<ILogFormatter> formatter);
+    
+    /**
+     * @brief 获取日志格式化器
+     * @return 日志格式化器
+     */
+    std::shared_ptr<ILogFormatter> getLogFormatter() const;
 
     /**
      * @brief 关闭所有日志实例
@@ -98,6 +111,8 @@ private:
     mutable std::mutex m_mutex;
     // 初始化标志
     bool m_isInitialized;
+    // 日志格式化器
+    std::shared_ptr<ILogFormatter> m_formatter;
 };
 
 #endif // LOGFACTORY_H
