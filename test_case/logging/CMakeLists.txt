@@ -30,6 +30,7 @@ file(GLOB TEST_SOURCES "*.cpp")
 # 确保包含所有的测试文件
 set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_CURRENT_SOURCE_DIR}/legacy_log_manager_compatibility_test.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/log_manager_test.cpp
 )
 
 # 添加日志系统的源文件

@@ -27,27 +27,9 @@ echo_error() {
     echo -e "${red}[ERROR] $1${reset}"
 }
 
-# 清理构建目录
-clean_build() {
-    rm -rf "${LINUX_SHM_TEST_BUILD_DIR}"
-    mkdir -p "${BUILD_DIR}"
-}
-
-# 构建Linux版本的共享内存测试
-build_linux_shm_test() {
-    mkdir -p "${LINUX_SHM_TEST_BUILD_DIR}"
-    cd "${LINUX_SHM_TEST_BUILD_DIR}"
-    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/test_case/shm"
-    if [ $? -ne 0 ]; then
-        echo_error "Linux 共享内存测试配置失败！"
-        return 1
-    fi
-    cmake --build . -j$(nproc)
-    if [ $? -ne 0 ]; then
-        echo_error "Linux 共享内存测试构建失败！"
-        return 1
-    fi
-    return 0
+# 警告信息输出函数
+echo_warn() {
+    echo -e "${yellow}[WARNING] $1${reset}"
 }
 
 # 清理构建目录
@@ -116,7 +98,15 @@ main() {
     while [ $# -gt 0 ]; do
         case "$1" in
             --linux)
-                build_linux_shm_test && display_results && run_tests
+                if ! build_linux_shm_test; then
+                    exit 1
+                fi
+                if ! display_results; then
+                    exit 1
+                fi
+                if ! run_tests; then
+                    exit 1
+                fi
                 shift
                 ;;
             --clean)

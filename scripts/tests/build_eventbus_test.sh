@@ -65,7 +65,9 @@ main() {
     while [ $# -gt 0 ]; do
         case "$1" in
             --linux)
-                build_linux_eventbus_test
+                if ! build_linux_eventbus_test; then
+                    exit 1
+                fi
                 shift
                 ;;
             --clean)

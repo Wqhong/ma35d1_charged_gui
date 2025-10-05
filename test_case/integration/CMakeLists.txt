@@ -16,7 +16,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 
 # 根据构建平台确定目标文件名
 if(BUILD_FOR_ARM)
-    set(TARGET_NAME ArmInfraTest)
+    set(TARGET_NAME arm_infra_test)
 else()
     set(TARGET_NAME infra_test)
 endif()
@@ -25,7 +25,8 @@ endif()
 add_custom_target(
     clean_old_target
     COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${TARGET_NAME}"
-    COMMENT "Removing old executable: ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${TARGET_NAME}"
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ArmInfraTest"
+    COMMENT "Removing old executable files"
 )
 
 # 输出目录设置
@@ -68,7 +69,7 @@ source_group(TREE ${ROOT_DIR}/src/infrastructure/logging FILES
 
 # 创建基础设施层测试可执行文件
 if(BUILD_FOR_ARM)
-    add_executable(ArmInfraTest
+    add_executable(arm_infra_test
         ${CMAKE_CURRENT_SOURCE_DIR}/infra_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/event_bus_integration_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/log_system_integration_test.cpp
@@ -77,7 +78,7 @@ if(BUILD_FOR_ARM)
         ${ROOT_DIR}/src/infrastructure/logging/logconfig.cpp
         ${ROOT_DIR}/src/infrastructure/logging/logutils.cpp
     )
-    add_dependencies(ArmInfraTest clean_old_target)
+    add_dependencies(arm_infra_test clean_old_target)
 else()
     add_executable(infra_test
         ${CMAKE_CURRENT_SOURCE_DIR}/infra_test.cpp
@@ -93,7 +94,7 @@ endif()
 
 # 链接库
 if(BUILD_FOR_ARM)
-    target_link_libraries(ArmInfraTest pthread
+    target_link_libraries(arm_infra_test pthread
         ${Qt5Core_LIBRARIES}
     )
 

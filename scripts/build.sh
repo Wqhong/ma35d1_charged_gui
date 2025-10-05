@@ -102,6 +102,12 @@ main() {
     while [ $# -gt 0 ]; do
         case "$1" in
             --linux-gui)
+                # 构建Linux GUI版本时，同时构建Linux测试版本
+                echo_info "构建Linux GUI版本的同时构建Linux测试版本..."
+                if ! bash "${SCRIPT_DIR}/tests/build_all_tests.sh" --linux; then
+                    echo_error "Linux测试版本构建失败！"
+                    exit 1
+                fi
                 build_target "--linux-gui"
                 exit $?
                 ;;
@@ -118,6 +124,12 @@ main() {
                 exit $?
                 ;;
             --all)
+                # 构建所有版本时，先构建单元测试
+                echo_info "构建所有版本之前先构建单元测试..."
+                if ! bash "${SCRIPT_DIR}/tests/build_all_tests.sh" --linux; then
+                    echo_error "单元测试构建失败！"
+                    exit 1
+                fi
                 build_target "--all"
                 exit $?
                 ;;

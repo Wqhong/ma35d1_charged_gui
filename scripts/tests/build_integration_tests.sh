@@ -106,7 +106,15 @@ main() {
     while [ $# -gt 0 ]; do
         case "$1" in
             --linux)
-                build_linux_integration_test && display_results && run_tests
+                if ! build_linux_integration_test; then
+                    exit 1
+                fi
+                if ! display_results; then
+                    exit 1
+                fi
+                if ! run_tests; then
+                    exit 1
+                fi
                 shift
                 ;;
             --clean)

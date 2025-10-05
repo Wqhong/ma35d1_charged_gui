@@ -75,3 +75,9 @@ verify_integration_tests() {
     echo_info "集成测试验证完成！"
     return 0
 }
+
+# 执行验证函数
+verify_integration_tests
+local exit_code=$?
+
+exit $exit_code

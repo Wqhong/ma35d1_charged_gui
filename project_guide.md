@@ -692,7 +692,7 @@ ARM架构的编译结果位于`bin/arm/`目录下，可将生成的可执行文�
 单元测试模块位于`test_case`目录，用于验证各个组件的独立功能是否正常。
 
 #### 6.2.1 验证工具
-- `scripts/tests/build_all_tests.sh` - 统一构建所有单元测试的脚本
+- `scripts/tests/build_all_tests.sh` - 统一构建所有单元测试的脚本（**专注于单元测试构建，不包含GUI构建**）
 - `scripts/tests/run_all_tests.sh` - 一键执行所有单元测试可执行文件的脚本
 - 各个组件测试脚本：
   - `build_eventbus_test.sh` - EventBus组件测试
@@ -718,6 +718,16 @@ ARM架构的编译结果位于`bin/arm/`目录下，可将生成的可执行文�
    ```bash
    ./scripts/tests/build_all_tests.sh --linux
    ```
+   
+   **注意**：
+   - 构建Linux GUI版本时会自动同时构建Linux测试版本：
+     ```bash
+     ./scripts/build.sh --linux-gui
+     ```
+   - 构建所有版本时会先构建单元测试：
+     ```bash
+     ./scripts/build.sh --all
+     ```
 2. 一键执行所有单元测试：
    ```bash
    ./scripts/tests/run_all_tests.sh

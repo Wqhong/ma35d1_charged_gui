@@ -65,7 +65,9 @@ main() {
     while [ $# -gt 0 ]; do
         case "$1" in
             --linux)
-                build_linux_errorhandling_test
+                if ! build_linux_errorhandling_test; then
+                    exit 1
+                fi
                 shift
                 ;;
             --clean)

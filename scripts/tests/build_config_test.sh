@@ -50,6 +50,15 @@ build_linux_config_test() {
     return 0
 }
 
+# 显示帮助信息
+show_help() {
+    echo -e "${blue}用法: ./build_config_test.sh [options]${reset}"
+    echo -e "${yellow}选项:${reset}"
+    echo -e "  ${green}--linux${reset}      构建Linux版本的配置管理系统测试"
+    echo -e "  ${green}--clean${reset}      清理配置管理系统测试构建目录"
+    echo -e "  ${green}--help${reset}       显示帮助信息"
+}
+
 # 主函数
 main() {
     # 确保目录存在
@@ -65,7 +74,9 @@ main() {
     while [ $# -gt 0 ]; do
         case "$1" in
             --linux)
-                build_linux_config_test
+                if ! build_linux_config_test; then
+                    exit 1
+                fi
                 shift
                 ;;
             --clean)

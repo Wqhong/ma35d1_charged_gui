@@ -40,90 +40,66 @@ show_help() {
 build_all_linux_tests() {
     echo_info "开始构建所有Linux版本的单元测试..."
     
-    local failed_tests=0
-    
     # 构建EventBus测试
     echo_info "\n===== 构建EventBus测试 ====="
-    if "${SCRIPT_DIR}/build_eventbus_test.sh" --linux; then
-        echo_info "EventBus测试构建成功！"
-    else
-        echo_error "EventBus测试构建失败！"
-        failed_tests=`expr $failed_tests + 1`
+    if ! "${SCRIPT_DIR}/build_eventbus_test.sh" --linux; then
+        echo_error "EventBus测试构建失败！立即停止脚本执行。"
+        return 1
     fi
+    echo_info "EventBus测试构建成功！"
     
     # 构建ErrorHandling测试
     echo_info "\n===== 构建ErrorHandling测试 ====="
-    if "${SCRIPT_DIR}/build_errorhandling_test.sh" --linux; then
-        echo_info "ErrorHandling测试构建成功！"
-    else
-        echo_error "ErrorHandling测试构建失败！"
-        failed_tests=`expr $failed_tests + 1`
+    if ! "${SCRIPT_DIR}/build_errorhandling_test.sh" --linux; then
+        echo_error "ErrorHandling测试构建失败！立即停止脚本执行。"
+        return 1
     fi
+    echo_info "ErrorHandling测试构建成功！"
     
     # 构建新日志系统接口测试
     echo_info "\n===== 构建新日志系统接口测试 ====="
-    if "${SCRIPT_DIR}/build_logging_test.sh" --linux; then
-        echo_info "新日志系统接口测试构建成功！"
-    else
-        echo_error "新日志系统接口测试构建失败！"
-        failed_tests=`expr $failed_tests + 1`
+    if ! "${SCRIPT_DIR}/build_logging_test.sh" --linux; then
+        echo_error "新日志系统接口测试构建失败！立即停止脚本执行。"
+        return 1
     fi
+    echo_info "新日志系统接口测试构建成功！"
     
     # 构建共享内存测试
     echo_info "\n===== 构建共享内存测试 ====="
-    if "${SCRIPT_DIR}/build_shm_test.sh" --linux; then
-        echo_info "共享内存测试构建成功！"
-    else
-        echo_error "共享内存测试构建失败！"
-        failed_tests=`expr $failed_tests + 1`
+    if ! "${SCRIPT_DIR}/build_shm_test.sh" --linux; then
+        echo_error "共享内存测试构建失败！立即停止脚本执行。"
+        return 1
     fi
+    echo_info "共享内存测试构建成功！"
     
     # 构建配置系统测试
     echo_info "\n===== 构建配置系统测试 ====="
-    if "${SCRIPT_DIR}/build_config_test.sh" --linux; then
-        echo_info "配置系统测试构建成功！"
-    else
-        echo_error "配置系统测试构建失败！"
-        failed_tests=`expr $failed_tests + 1`
+    if ! "${SCRIPT_DIR}/build_config_test.sh" --linux; then
+        echo_error "配置系统测试构建失败！立即停止脚本执行。"
+        return 1
     fi
+    echo_info "配置系统测试构建成功！"
     
     # 构建基础设施覆盖率测试
     echo_info "\n===== 构建基础设施覆盖率测试 ====="
-    if "${SCRIPT_DIR}/build_infra_coverage_test.sh" --linux; then
-        echo_info "基础设施覆盖率测试构建成功！"
-    else
-        echo_error "基础设施覆盖率测试构建失败！"
-        failed_tests=`expr $failed_tests + 1`
+    if ! "${SCRIPT_DIR}/build_infra_coverage_test.sh" --linux; then
+        echo_error "基础设施覆盖率测试构建失败！立即停止脚本执行。"
+        return 1
     fi
+    echo_info "基础设施覆盖率测试构建成功！"
     
     # 构建集成测试
     echo_info "\n===== 构建集成测试 ====="
-    if "${SCRIPT_DIR}/build_integration_tests.sh" --linux; then
-        echo_info "集成测试构建成功！"
-    else
-        echo_error "集成测试构建失败！"
-        failed_tests=`expr $failed_tests + 1`
+    if ! "${SCRIPT_DIR}/build_integration_tests.sh" --linux; then
+        echo_error "集成测试构建失败！立即停止脚本执行。"
+        return 1
     fi
+    echo_info "集成测试构建成功！"
     
     echo_info "\n===== 所有单元测试构建完成 ====="
     
-    if [ $failed_tests -eq 0 ]; then
-        echo_info "所有单元测试构建成功！"
-        
-        # 构建Linux GUI版本以验证整体项目编译正常
-        echo_info "\n===== 构建Linux GUI版本以验证整体项目编译正常 ======"
-        cd "${SCRIPT_DIR}/../"
-        if ./build.sh --linux-gui; then
-            echo_info "Linux GUI版本构建成功！"
-            return 0
-        else
-            echo_error "Linux GUI版本构建失败！请检查代码变更是否影响了整体编译。"
-            return 1
-        fi
-    else
-        echo_error "有${failed_tests}个测试构建失败！"
-        return 1
-    fi
+    echo_info "所有测试构建均成功！"
+    return 0
 }
 
 # 清理所有单元测试构建目录

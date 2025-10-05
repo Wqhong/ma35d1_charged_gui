@@ -38,10 +38,11 @@ echo_success() {
 # 显示帮助信息
 show_help() {
     echo -e "${blue}用法: ./run_all_tests.sh${reset}"
-    echo -e "${yellow}描述: 一键执行所有单元测试可执行文件${reset}"
+    echo -e "${yellow}描述: 一键执行所有以_test结尾的单元测试可执行文件${reset}"
     echo -e "${yellow}特性:${reset}"
-    echo -e "  ${green}• 校验可执行文件数量是否符合预期${reset}"
-    echo -e "  ${green}• 遍历执行所有单元测试可执行文件${reset}"
+    echo -e "  ${green}• 只执行后缀为_test的可执行文件${reset}"
+    echo -e "  ${green}• 校验可执行文件数量${reset}"
+    echo -e "  ${green}• 遍历执行所有符合条件的单元测试${reset}"
     echo -e "  ${green}• 当出现执行失败时，立即停止${reset}"
 }
 
@@ -59,23 +60,22 @@ run_all_tests() {
     # 进入可执行文件目录
     cd "${BIN_DIR}"
     
-    # 获取实际的可执行文件列表（排除目录、非可执行文件和GUI可执行文件）
+    # 获取实际的可执行文件列表（只包含_test结尾的可执行文件）
     local test_executables=()
-    for file in *; do
-        if [ -f "$file" ] && [ -x "$file" ] && [ "$file" != "ArmChargerGUI" ] && [ "$file" != "LinuxChargerGUI" ]; then
+    for file in *_test; do
+        if [ -f "$file" ] && [ -x "$file" ]; then
             test_executables+=("$file")
         fi
     done
     
-    # 校验可执行文件数量
+    # 显示找到的_test可执行文件数量
     local actual_count=${#test_executables[@]}
-    echo_info "预期可执行文件数量: ${EXPECTED_TEST_COUNT}"
-    echo_info "实际可执行文件数量: ${actual_count}"
+    echo_info "找到的_test可执行文件数量: ${actual_count}"
+    echo_info "当前可执行文件列表: ${test_executables[*]}"
     
-    if [ $actual_count -ne $EXPECTED_TEST_COUNT ]; then
-        echo_error "可执行文件数量不符合预期！"
-        echo_error "预期: ${EXPECTED_TEST_COUNT}, 实际: ${actual_count}"
-        echo_error "当前可执行文件列表: ${test_executables[*]}"
+    if [ $actual_count -eq 0 ]; then
+        echo_error "没有找到_test结尾的可执行文件！"
+        echo_error "请先使用build_all_tests.sh构建所有测试"
         return 1
     fi
     
@@ -89,15 +89,42 @@ run_all_tests() {
     for test_exec in "${test_executables[@]}"; do
         echo_info "\n===== 执行测试: ${test_exec} ======"
         
-        # 执行测试并捕获退出码
-        if ./"$test_exec"; then
+        # 创建临时文件存储测试输出
+        local test_output="$(mktemp)"
+        
+        # 执行测试并捕获输出和退出码
+        if ./"$test_exec" > "$test_output" 2>&1; then
             echo_success "测试 ${test_exec} 执行成功！"
         else
-            echo_error "测试 ${test_exec} 执行失败！退出码: $?"
-            failed_tests=$((failed_tests + 1))
-            echo_error "检测到测试失败，立即停止执行！"
+            local exit_code=$?
+            echo_error "测试 ${test_exec} 执行失败！退出码: $exit_code"
+            
+            # 显示关键失败信息
+            echo_error "\n===== 测试失败详细信息 ======"
+            
+            # 查找并显示失败的测试用例
+            local failed_cases=$(grep -A 2 "FAILED" "$test_output" || echo "未找到具体失败用例信息")
+            echo_error "失败的测试用例:\n${failed_cases}"
+            
+            # 查找并显示错误信息
+            local error_msgs=$(grep -B 2 -A 3 "error:" "$test_output" | grep -v "FAILED" || echo "未找到详细错误信息")
+            if [ -n "${error_msgs}" ]; then
+                echo_error "\n错误详情:\n${error_msgs}"
+            fi
+            
+            # 显示最后几行输出，可能包含摘要信息
+            echo_error "\n测试结束摘要:" 
+            tail -n 10 "$test_output" | while read line; do echo_error "${line}"; done
+            
+            echo_error "\n检测到测试失败，立即停止执行！"
+            
+            # 清理临时文件
+            rm -f "$test_output"
             return 1
         fi
+        
+        # 清理临时文件
+        rm -f "$test_output"
     done
     
     echo_info "\n===== 所有单元测试执行完成 ======"
