@@ -2,13 +2,13 @@
 #include <memory>
 #include <string>
 #include "test_utils.h"
-#include "infrastructure/logging/ILogger.h"
-#include "infrastructure/logging/ILogConfig.h"
-#include "infrastructure/logging/ILogFormatter.h"
-#include "infrastructure/logging/StdLogger.h"
-#include "infrastructure/logging/StdLogConfig.h"
-#include "infrastructure/logging/StdLogFormatter.h"
-#include "infrastructure/logging/LogFactory.h"
+#include "../../src/infrastructure/logging/ILogger.h"
+#include "../../src/infrastructure/logging/ILogConfig.h"
+#include "../../src/infrastructure/logging/ILogFormatter.h"
+#include "../../src/infrastructure/logging/StdLogger.h"
+#include "../../src/infrastructure/logging/StdLogConfig.h"
+#include "../../src/infrastructure/logging/StdLogFormatter.h"
+#include "../../src/infrastructure/logging/LogFactory.h"
 
 // 测试用临时文件路径
 const std::string FORMATTER_TEST_LOG_FILE = "/tmp/formatter_test_log.log";

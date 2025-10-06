@@ -8,6 +8,10 @@
 #include "LogFactory.h"
 #include "StdLogConfig.h"
 
+// 前向声明
+class LogManager;
+class LogConfig;
+
 // 条件编译，只有在Qt环境下才包含Qt相关的头文件
 #ifdef QT_CORE_LIB
 #include <QString>
@@ -129,7 +133,7 @@ public:
     void debug(const QString& message) {
         auto logger = LogFactory::getInstance().getLogger("default");
         if (logger) {
-            logger->debug("%s", message.toStdString().c_str());
+            logger->debug(std::string("default"), message.toStdString());
         }
     }
 
@@ -139,7 +143,7 @@ public:
     void info(const QString& message) {
         auto logger = LogFactory::getInstance().getLogger("default");
         if (logger) {
-            logger->info("%s", message.toStdString().c_str());
+            logger->info(std::string("default"), message.toStdString());
         }
     }
 
@@ -149,7 +153,7 @@ public:
     void warning(const QString& message) {
         auto logger = LogFactory::getInstance().getLogger("default");
         if (logger) {
-            logger->warning("%s", message.toStdString().c_str());
+            logger->warning(std::string("default"), message.toStdString());
         }
     }
 
@@ -159,7 +163,7 @@ public:
     void error(const QString& message) {
         auto logger = LogFactory::getInstance().getLogger("default");
         if (logger) {
-            logger->error("%s", message.toStdString().c_str());
+            logger->error(std::string("default"), message.toStdString());
         }
     }
 
@@ -169,7 +173,7 @@ public:
     void fatal(const QString& message) {
         auto logger = LogFactory::getInstance().getLogger("default");
         if (logger) {
-            logger->fatal("%s", message.toStdString().c_str());
+            logger->fatal(std::string("default"), message.toStdString());
         }
     }
 #endif
@@ -257,23 +261,25 @@ private:
         // 根据日志级别输出
         switch (level) {
         case LogLevel::DEBUG:
-            logger->debug("%s", buffer);
+            logger->debug(moduleName, std::string(buffer));
             break;
         case LogLevel::INFO:
-            logger->info("%s", buffer);
+            logger->info(moduleName, std::string(buffer));
             break;
         case LogLevel::WARNING:
-            logger->warning("%s", buffer);
+            logger->warning(moduleName, std::string(buffer));
             break;
         case LogLevel::ERROR:
-            logger->error("%s", buffer);
+            logger->error(moduleName, std::string(buffer));
             break;
         case LogLevel::FATAL:
-            logger->fatal("%s", buffer);
+            logger->fatal(moduleName, std::string(buffer));
             break;
         default:
             break;
         }
+        
+        // 局部数组不需要手动释放
     }
 };
 
@@ -282,7 +288,7 @@ private:
  * 
  * 适配器模式，用于将旧的LogConfig接口适配到新的日志系统
  */
-class LogConfigAdapter {
+class LogConfigAdapter : public ILogConfig {
 public:
     /**
      * @brief 获取适配器实例
@@ -441,10 +447,185 @@ public:
      * @param configFilePath 配置文件路径
      * @return 是否加载成功
      */
-    bool loadFromFile(const std::string& configFilePath) {
+    bool loadFromFile(const std::string& configFilePath) override {
         auto config = LogFactory::getInstance().getLogConfig();
         if (config) {
             return config->loadFromFile(configFilePath);
+        }
+        return false;
+    }
+
+    /**
+     * @brief 设置日志是否包含日期时间
+     * @param include 是否包含
+     */
+    void setIncludeDateTime(bool include) override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            config->setIncludeDateTime(include);
+        }
+    }
+
+    /**
+     * @brief 获取日志是否包含日期时间
+     * @return 是否包含
+     */
+    bool isIncludeDateTime() const override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            return config->isIncludeDateTime();
+        }
+        return true; // 默认包含日期时间
+    }
+
+    /**
+     * @brief 设置日志是否包含线程ID
+     * @param include 是否包含
+     */
+    void setIncludeThreadId(bool include) override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            config->setIncludeThreadId(include);
+        }
+    }
+
+    /**
+     * @brief 获取日志是否包含线程ID
+     * @return 是否包含
+     */
+    bool isIncludeThreadId() const override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            return config->isIncludeThreadId();
+        }
+        return false; // 默认不包含线程ID
+    }
+
+    /**
+     * @brief 设置日志是否包含文件信息
+     * @param include 是否包含
+     */
+    void setIncludeFileInfo(bool include) override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            config->setIncludeFileInfo(include);
+        }
+    }
+
+    /**
+     * @brief 获取日志是否包含文件信息
+     * @return 是否包含
+     */
+    bool isIncludeFileInfo() const override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            return config->isIncludeFileInfo();
+        }
+        return false; // 默认不包含文件信息
+    }
+
+    /**
+     * @brief 设置特定模块的日志级别
+     * @param moduleName 模块名称
+     * @param level 日志级别
+     */
+    void setModuleLogLevel(const std::string& moduleName, LogLevel level) override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            config->setModuleLogLevel(moduleName, level);
+        }
+    }
+
+    /**
+     * @brief 获取特定模块的日志级别
+     * @param moduleName 模块名称
+     * @return 日志级别
+     */
+    LogLevel getModuleLogLevel(const std::string& moduleName) const override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            return config->getModuleLogLevel(moduleName);
+        }
+        return LogLevel::INFO; // 默认INFO级别
+    }
+
+    /**
+     * @brief 设置日志文件最大大小
+     * @param maxSize 最大大小
+     */
+    void setMaxLogFileSize(size_t maxSize) override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            config->setMaxLogFileSize(maxSize);
+        }
+    }
+
+    /**
+     * @brief 获取日志文件最大大小
+     * @return 最大大小
+     */
+    size_t getMaxLogFileSize() const override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            return config->getMaxLogFileSize();
+        }
+        return 1024 * 1024; // 默认1MB
+    }
+
+    /**
+     * @brief 设置日志文件备份数量
+     * @param count 备份数量
+     */
+    void setLogFileBackupCount(size_t count) override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            config->setLogFileBackupCount(count);
+        }
+    }
+
+    /**
+     * @brief 获取日志文件备份数量
+     * @return 备份数量
+     */
+    size_t getLogFileBackupCount() const override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            return config->getLogFileBackupCount();
+        }
+        return 3; // 默认3个备份
+    }
+
+    /**
+     * @brief 设置日志格式
+     * @param format 日志格式
+     */
+    void setLogFormat(const std::string& format) override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            config->setLogFormat(format);
+        }
+    }
+
+    /**
+     * @brief 获取日志格式
+     * @return 日志格式
+     */
+    std::string getLogFormat() const override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            return config->getLogFormat();
+        }
+        return "%datetime% [%level%] %message%"; // 默认格式
+    }
+
+    /**
+     * @brief 初始化日志配置
+     * @return 是否初始化成功
+     */
+    bool initialize() override {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            return config->initialize();
         }
         return false;
     }
@@ -460,6 +641,52 @@ public:
             return config->saveToFile(configFilePath);
         }
         return false;
+    }
+
+    /**
+     * @brief 设置是否启用异步日志
+     * @param enabled 是否启用
+     */
+    virtual void setAsyncLoggingEnabled(bool enabled) {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            config->setAsyncLoggingEnabled(enabled);
+        }
+    }
+
+    /**
+     * @brief 获取是否启用异步日志
+     * @return 是否启用
+     */
+    virtual bool isAsyncLoggingEnabled() const {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            return config->isAsyncLoggingEnabled();
+        }
+        return false;
+    }
+
+    /**
+     * @brief 设置异步日志队列大小
+     * @param queueSize 队列大小
+     */
+    virtual void setAsyncQueueSize(int queueSize) {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            config->setAsyncQueueSize(queueSize);
+        }
+    }
+
+    /**
+     * @brief 获取异步日志队列大小
+     * @return 队列大小
+     */
+    virtual int getAsyncQueueSize() const {
+        auto config = LogFactory::getInstance().getLogConfig();
+        if (config) {
+            return config->getAsyncQueueSize();
+        }
+        return 1024; // 默认队列大小
     }
 
 private:

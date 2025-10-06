@@ -2,6 +2,7 @@
 #define ILOGFORMATTER_H
 
 #include <string>
+#include <memory>
 #include "ILogger.h"
 
 /**
@@ -20,13 +21,11 @@ public:
     virtual bool initialize() = 0;
 
     /**
-     * @brief 格式化日志消息
-     * @param level 日志级别
-     * @param moduleName 模块名称
-     * @param message 原始日志消息
-     * @return 格式化后的日志消息
+     * @brief 格式化日志事件
+     * @param event 日志事件
+     * @return 格式化后的日志字符串
      */
-    virtual std::string format(LogLevel level, const std::string& moduleName, const std::string& message) = 0;
+    virtual std::string format(const LogEvent& event) = 0;
 
     /**
      * @brief 设置日志格式字符串
@@ -47,10 +46,10 @@ public:
     virtual void setIncludeDateTime(bool include) = 0;
 
     /**
-     * @brief 获取是否包含日期时间
-     * @return 是否包含
+     * @brief 获取是否在日志中包含日期时间
+     * @return 是否启用
      */
-    virtual bool isIncludeDateTime() const = 0;
+    virtual bool isIncludeDateTimeEnabled() const = 0;
 
     /**
      * @brief 设置是否包含线程ID
@@ -59,10 +58,10 @@ public:
     virtual void setIncludeThreadId(bool include) = 0;
 
     /**
-     * @brief 获取是否包含线程ID
-     * @return 是否包含
+     * @brief 获取是否在日志中包含线程ID
+     * @return 是否启用
      */
-    virtual bool isIncludeThreadId() const = 0;
+    virtual bool isIncludeThreadIdEnabled() const = 0;
 
     /**
      * @brief 设置是否包含文件信息
@@ -71,10 +70,22 @@ public:
     virtual void setIncludeFileInfo(bool include) = 0;
 
     /**
-     * @brief 获取是否包含文件信息
-     * @return 是否包含
+     * @brief 获取是否在日志中包含文件信息
+     * @return 是否启用
      */
-    virtual bool isIncludeFileInfo() const = 0;
+    virtual bool isIncludeFileInfoEnabled() const = 0;
+    
+    /**
+     * @brief 设置日期时间格式
+     * @param format 日期时间格式字符串
+     */
+    virtual void setDateTimeFormat(const std::string& format) = 0;
+    
+    /**
+     * @brief 获取日期时间格式
+     * @return 日期时间格式字符串
+     */
+    virtual std::string getDateTimeFormat() const = 0;
 };
 
 #endif // ILOGFORMATTER_H

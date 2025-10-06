@@ -2,6 +2,7 @@
 #define ILOGCONFIG_H
 
 #include <string>
+#include <memory>
 #include "ILogger.h"
 
 /**
@@ -167,6 +168,30 @@ public:
      * @return 是否包含
      */
     virtual bool isIncludeFileInfo() const = 0;
+    
+    /**
+     * @brief 设置是否启用异步日志
+     * @param enabled 是否启用
+     */
+    virtual void setAsyncLoggingEnabled(bool enabled) = 0;
+    
+    /**
+     * @brief 获取是否启用异步日志
+     * @return 是否启用
+     */
+    virtual bool isAsyncLoggingEnabled() const = 0;
+    
+    /**
+     * @brief 设置异步日志队列大小
+     * @param queueSize 队列大小
+     */
+    virtual void setAsyncQueueSize(int queueSize) = 0;
+    
+    /**
+     * @brief 获取异步日志队列大小
+     * @return 队列大小
+     */
+    virtual int getAsyncQueueSize() const = 0;
 };
 
 #endif // ILOGCONFIG_H

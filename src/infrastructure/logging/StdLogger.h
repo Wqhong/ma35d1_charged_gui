@@ -69,39 +69,69 @@ explicit StdLogger(std::shared_ptr<ILogConfig> config,
     void shutdown() override;
 
     /**
-     * @brief 输出调试日志
-     * @param format 格式化字符串
-     * @param ... 可变参数
+     * @brief 输出调试日志（直接接受字符串）
+     * @param message 日志消息
      */
-    void debug(const char* format, ...) override;
+    void debug(const std::string& message) override;
 
     /**
-     * @brief 输出信息日志
+     * @brief 输出格式化调试日志
      * @param format 格式化字符串
      * @param ... 可变参数
      */
-    void info(const char* format, ...) override;
+    void debugFormat(const char* format, ...) override;
 
     /**
-     * @brief 输出警告日志
-     * @param format 格式化字符串
-     * @param ... 可变参数
+     * @brief 输出信息日志（直接接受字符串）
+     * @param message 日志消息
      */
-    void warning(const char* format, ...) override;
+    void info(const std::string& message) override;
 
     /**
-     * @brief 输出错误日志
+     * @brief 输出格式化信息日志
      * @param format 格式化字符串
      * @param ... 可变参数
      */
-    void error(const char* format, ...) override;
+    void infoFormat(const char* format, ...) override;
 
     /**
-     * @brief 输出致命错误日志
+     * @brief 输出警告日志（直接接受字符串）
+     * @param message 日志消息
+     */
+    void warning(const std::string& message) override;
+
+    /**
+     * @brief 输出格式化警告日志
      * @param format 格式化字符串
      * @param ... 可变参数
      */
-    void fatal(const char* format, ...) override;
+    void warningFormat(const char* format, ...) override;
+
+    /**
+     * @brief 输出错误日志（直接接受字符串）
+     * @param message 日志消息
+     */
+    void error(const std::string& message) override;
+
+    /**
+     * @brief 输出格式化错误日志
+     * @param format 格式化字符串
+     * @param ... 可变参数
+     */
+    void errorFormat(const char* format, ...) override;
+
+    /**
+     * @brief 输出致命错误日志（直接接受字符串）
+     * @param message 日志消息
+     */
+    void fatal(const std::string& message) override;
+
+    /**
+     * @brief 输出格式化致命错误日志
+     * @param format 格式化字符串
+     * @param ... 可变参数
+     */
+    void fatalFormat(const char* format, ...) override;
 
     /**
      * @brief 检查是否启用了指定级别的日志
@@ -129,6 +159,135 @@ explicit StdLogger(std::shared_ptr<ILogConfig> config,
      * @return 日志格式化器
      */
     std::shared_ptr<ILogFormatter> getFormatter() const;
+
+
+
+    /**
+     * @brief 输出调试日志（重载版本，带模块名）
+     * @param moduleName 模块名称
+     * @param message 日志消息
+     */
+    void debug(const std::string& moduleName, const std::string& message) override;
+
+    /**
+     * @brief 输出信息日志（重载版本，带模块名）
+     * @param moduleName 模块名称
+     * @param message 日志消息
+     */
+    void info(const std::string& moduleName, const std::string& message) override;
+
+    /**
+     * @brief 输出警告日志（重载版本，带模块名）
+     * @param moduleName 模块名称
+     * @param message 日志消息
+     */
+    void warning(const std::string& moduleName, const std::string& message) override;
+
+    /**
+     * @brief 输出错误日志（重载版本，带模块名）
+     * @param moduleName 模块名称
+     * @param message 日志消息
+     */
+    void error(const std::string& moduleName, const std::string& message) override;
+
+    /**
+     * @brief 输出致命错误日志（重载版本，带模块名）
+     * @param moduleName 模块名称
+     * @param message 日志消息
+     */
+    void fatal(const std::string& moduleName, const std::string& message) override;
+
+    /**
+     * @brief 输出格式化调试日志（重载版本，带模块名和格式化参数）
+     * @param moduleName 模块名称
+     * @param format 格式化字符串
+     * @param ... 可变参数
+     */
+    void debugFormat(const std::string& moduleName, const char* format, ...) override;
+
+    /**
+     * @brief 输出格式化信息日志（重载版本，带模块名和格式化参数）
+     * @param moduleName 模块名称
+     * @param format 格式化字符串
+     * @param ... 可变参数
+     */
+    void infoFormat(const std::string& moduleName, const char* format, ...) override;
+
+    /**
+     * @brief 输出格式化警告日志（重载版本，带模块名和格式化参数）
+     * @param moduleName 模块名称
+     * @param format 格式化字符串
+     * @param ... 可变参数
+     */
+    void warningFormat(const std::string& moduleName, const char* format, ...) override;
+
+    /**
+     * @brief 输出格式化错误日志（重载版本，带模块名和格式化参数）
+     * @param moduleName 模块名称
+     * @param format 格式化字符串
+     * @param ... 可变参数
+     */
+    void errorFormat(const std::string& moduleName, const char* format, ...) override;
+
+    /**
+     * @brief 输出格式化致命错误日志（重载版本，带模块名和格式化参数）
+     * @param moduleName 模块名称
+     * @param format 格式化字符串
+     * @param ... 可变参数
+     */
+    void fatalFormat(const std::string& moduleName, const char* format, ...) override;
+
+    /**
+     * @brief 输出带代码位置信息的日志
+     * @param level 日志级别
+     * @param moduleName 模块名称
+     * @param message 日志消息
+     * @param fileName 文件名
+     * @param lineNumber 行号
+     */
+    void log(LogLevel level, const std::string& moduleName, const std::string& message,
+             const char* fileName, int lineNumber) override;
+
+    /**
+     * @brief 输出带代码位置信息的格式化日志
+     * @param level 日志级别
+     * @param moduleName 模块名称
+     * @param format 格式化字符串
+     * @param fileName 文件名
+     * @param lineNumber 行号
+     * @param ... 可变参数
+     */
+    void log(LogLevel level, const std::string& moduleName, const char* format,
+             const char* fileName, int lineNumber, ...) override;
+
+    /**
+     * @brief 设置日志配置
+     * @param config 日志配置对象
+     */
+    void setConfig(std::shared_ptr<ILogConfig> config) override;
+
+    /**
+     * @brief 获取日志配置
+     * @return 日志配置对象
+     */
+    std::shared_ptr<ILogConfig> getConfig() const override;
+
+    /**
+     * @brief 添加日志输出器
+     * @param appender 日志输出器
+     */
+    void addAppender(std::shared_ptr<ILogAppender> appender) override;
+
+    /**
+     * @brief 移除日志输出器
+     * @param appender 日志输出器
+     */
+    void removeAppender(std::shared_ptr<ILogAppender> appender) override;
+
+    /**
+     * @brief 清除所有日志输出器
+     */
+    void clearAppenders() override;
 
 private:
     /**

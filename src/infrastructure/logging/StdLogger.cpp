@@ -153,7 +153,7 @@ void StdLogger::shutdown() {
  * @param format 格式化字符串
  * @param ... 可变参数
  */
-void StdLogger::debug(const char* format, ...) {
+void StdLogger::debugFormat(const char* format, ...) {
     if (!isLevelEnabled(LogLevel::DEBUG)) {
         return;
     }
@@ -171,11 +171,11 @@ void StdLogger::debug(const char* format, ...) {
  * @param format 格式化字符串
  * @param ... 可变参数
  */
-void StdLogger::info(const char* format, ...) {
+void StdLogger::infoFormat(const char* format, ...) {
     if (!isLevelEnabled(LogLevel::INFO)) {
         return;
     }
-    
+
     va_list args;
     va_start(args, format);
     std::string message = formatLogMessage(LogLevel::INFO, format, args);
@@ -189,11 +189,11 @@ void StdLogger::info(const char* format, ...) {
  * @param format 格式化字符串
  * @param ... 可变参数
  */
-void StdLogger::warning(const char* format, ...) {
+void StdLogger::warningFormat(const char* format, ...) {
     if (!isLevelEnabled(LogLevel::WARNING)) {
         return;
     }
-    
+
     va_list args;
     va_start(args, format);
     std::string message = formatLogMessage(LogLevel::WARNING, format, args);
@@ -207,7 +207,7 @@ void StdLogger::warning(const char* format, ...) {
  * @param format 格式化字符串
  * @param ... 可变参数
  */
-void StdLogger::error(const char* format, ...) {
+void StdLogger::errorFormat(const char* format, ...) {
     if (!isLevelEnabled(LogLevel::ERROR)) {
         return;
     }
@@ -225,7 +225,7 @@ void StdLogger::error(const char* format, ...) {
  * @param format 格式化字符串
  * @param ... 可变参数
  */
-void StdLogger::fatal(const char* format, ...) {
+void StdLogger::fatalFormat(const char* format, ...) {
     if (!isLevelEnabled(LogLevel::FATAL)) {
         return;
     }
@@ -286,7 +286,19 @@ std::string StdLogger::formatLogMessage(LogLevel level, const char* format, va_l
     
     // 使用日志格式化器格式化完整的日志消息
     if (m_formatter) {
-        return m_formatter->format(level, m_moduleName, content);
+        LogEvent event;
+        event.level = level;
+        event.moduleName = m_moduleName;
+        event.message = content;
+        event.timestamp = getCurrentDateTime();
+        // 直接获取线程ID
+        std::stringstream threadIdStream;
+        threadIdStream << std::this_thread::get_id();
+        event.threadId = threadIdStream.str();
+        // fileName和lineNumber这里无法获取，设为空和0
+        event.fileName = "";
+        event.lineNumber = 0;
+        return m_formatter->format(event);
     }
     
     // 如果没有格式化器，使用简单的格式化（降级方案）
@@ -509,4 +521,385 @@ void StdLogger::setFormatter(std::shared_ptr<ILogFormatter> formatter) {
 std::shared_ptr<ILogFormatter> StdLogger::getFormatter() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_formatter;
+}
+
+/**
+ * @brief 输出调试日志（重载版本，直接接受字符串）
+ * @param message 日志消息
+ */
+void StdLogger::debug(const std::string& message) {
+    if (!isLevelEnabled(LogLevel::DEBUG)) {
+        return;
+    }
+    writeLog(LogLevel::DEBUG, message + '\n');
+}
+
+/**
+ * @brief 输出信息日志（重载版本，直接接受字符串）
+ * @param message 日志消息
+ */
+void StdLogger::info(const std::string& message) {
+    if (!isLevelEnabled(LogLevel::INFO)) {
+        return;
+    }
+    writeLog(LogLevel::INFO, message + '\n');
+}
+
+/**
+ * @brief 输出警告日志（重载版本，直接接受字符串）
+ * @param message 日志消息
+ */
+void StdLogger::warning(const std::string& message) {
+    if (!isLevelEnabled(LogLevel::WARNING)) {
+        return;
+    }
+    writeLog(LogLevel::WARNING, message + '\n');
+}
+
+/**
+ * @brief 输出错误日志（重载版本，直接接受字符串）
+ * @param message 日志消息
+ */
+void StdLogger::error(const std::string& message) {
+    if (!isLevelEnabled(LogLevel::ERROR)) {
+        return;
+    }
+    writeLog(LogLevel::ERROR, message + '\n');
+}
+
+/**
+ * @brief 输出致命错误日志（重载版本，直接接受字符串）
+ * @param message 日志消息
+ */
+void StdLogger::fatal(const std::string& message) {
+    if (!isLevelEnabled(LogLevel::FATAL)) {
+        return;
+    }
+    writeLog(LogLevel::FATAL, message + '\n');
+}
+
+/**
+ * @brief 输出调试日志（重载版本，带模块名）
+ * @param moduleName 模块名称
+ * @param message 日志消息
+ */
+void StdLogger::debug(const std::string& moduleName, const std::string& message) {
+    if (!isLevelEnabled(moduleName, LogLevel::DEBUG)) {
+        return;
+    }
+    // 构建带模块名的日志消息
+    std::stringstream ss;
+    ss << getCurrentDateTime() << " " << getLogLevelString(LogLevel::DEBUG) << " [" << moduleName << "] " << message << '\n';
+    writeLog(LogLevel::DEBUG, ss.str());
+}
+
+/**
+ * @brief 输出信息日志（重载版本，带模块名）
+ * @param moduleName 模块名称
+ * @param message 日志消息
+ */
+void StdLogger::info(const std::string& moduleName, const std::string& message) {
+    if (!isLevelEnabled(moduleName, LogLevel::INFO)) {
+        return;
+    }
+    // 构建带模块名的日志消息
+    std::stringstream ss;
+    ss << getCurrentDateTime() << " " << getLogLevelString(LogLevel::INFO) << " [" << moduleName << "] " << message << '\n';
+    writeLog(LogLevel::INFO, ss.str());
+}
+
+/**
+ * @brief 输出警告日志（重载版本，带模块名）
+ * @param moduleName 模块名称
+ * @param message 日志消息
+ */
+void StdLogger::warning(const std::string& moduleName, const std::string& message) {
+    if (!isLevelEnabled(moduleName, LogLevel::WARNING)) {
+        return;
+    }
+    // 构建带模块名的日志消息
+    std::stringstream ss;
+    ss << getCurrentDateTime() << " " << getLogLevelString(LogLevel::WARNING) << " [" << moduleName << "] " << message << '\n';
+    writeLog(LogLevel::WARNING, ss.str());
+}
+
+/**
+ * @brief 输出错误日志（重载版本，带模块名）
+ * @param moduleName 模块名称
+ * @param message 日志消息
+ */
+void StdLogger::error(const std::string& moduleName, const std::string& message) {
+    if (!isLevelEnabled(moduleName, LogLevel::ERROR)) {
+        return;
+    }
+    // 构建带模块名的日志消息
+    std::stringstream ss;
+    ss << getCurrentDateTime() << " " << getLogLevelString(LogLevel::ERROR) << " [" << moduleName << "] " << message << '\n';
+    writeLog(LogLevel::ERROR, ss.str());
+}
+
+/**
+ * @brief 输出致命错误日志（重载版本，带模块名）
+ * @param moduleName 模块名称
+ * @param message 日志消息
+ */
+void StdLogger::fatal(const std::string& moduleName, const std::string& message) {
+    if (!isLevelEnabled(moduleName, LogLevel::FATAL)) {
+        return;
+    }
+    // 构建带模块名的日志消息
+    std::stringstream ss;
+    ss << getCurrentDateTime() << " " << getLogLevelString(LogLevel::FATAL) << " [" << moduleName << "] " << message << '\n';
+    writeLog(LogLevel::FATAL, ss.str());
+}
+
+/**
+ * @brief 输出调试日志（重载版本，带模块名和格式化参数）
+ * @param moduleName 模块名称
+ * @param format 格式化字符串
+ * @param ... 可变参数
+ */
+void StdLogger::debugFormat(const std::string& moduleName, const char* format, ...) {
+    if (!isLevelEnabled(moduleName, LogLevel::DEBUG)) {
+        return;
+    }
+    
+    va_list args;
+    va_start(args, format);
+    
+    // 格式化实际的日志消息内容
+    char buffer[1024]; // 临时缓冲区
+    vsnprintf(buffer, sizeof(buffer), format, args);
+    std::string content(buffer);
+    
+    va_end(args);
+    
+    // 构建带模块名的日志消息
+    std::stringstream ss;
+    ss << getCurrentDateTime() << " " << getLogLevelString(LogLevel::DEBUG) << " [" << moduleName << "] " << content << '\n';
+    writeLog(LogLevel::DEBUG, ss.str());
+}
+
+/**
+ * @brief 输出信息日志（重载版本，带模块名和格式化参数）
+ * @param moduleName 模块名称
+ * @param format 格式化字符串
+ * @param ... 可变参数
+ */
+void StdLogger::infoFormat(const std::string& moduleName, const char* format, ...) {
+    if (!isLevelEnabled(moduleName, LogLevel::INFO)) {
+        return;
+    }
+    
+    va_list args;
+    va_start(args, format);
+    
+    // 格式化实际的日志消息内容
+    char buffer[1024]; // 临时缓冲区
+    vsnprintf(buffer, sizeof(buffer), format, args);
+    std::string content(buffer);
+    
+    va_end(args);
+    
+    // 构建带模块名的日志消息
+    std::stringstream ss;
+    ss << getCurrentDateTime() << " " << getLogLevelString(LogLevel::INFO) << " [" << moduleName << "] " << content << '\n';
+    writeLog(LogLevel::INFO, ss.str());
+}
+
+/**
+ * @brief 输出警告日志（重载版本，带模块名和格式化参数）
+ * @param moduleName 模块名称
+ * @param format 格式化字符串
+ * @param ... 可变参数
+ */
+void StdLogger::warningFormat(const std::string& moduleName, const char* format, ...) {
+    if (!isLevelEnabled(moduleName, LogLevel::WARNING)) {
+        return;
+    }
+    
+    va_list args;
+    va_start(args, format);
+    
+    // 格式化实际的日志消息内容
+    char buffer[1024]; // 临时缓冲区
+    vsnprintf(buffer, sizeof(buffer), format, args);
+    std::string content(buffer);
+    
+    va_end(args);
+    
+    // 构建带模块名的日志消息
+    std::stringstream ss;
+    ss << getCurrentDateTime() << " " << getLogLevelString(LogLevel::WARNING) << " [" << moduleName << "] " << content << '\n';
+    writeLog(LogLevel::WARNING, ss.str());
+}
+
+/**
+ * @brief 输出错误日志（重载版本，带模块名和格式化参数）
+ * @param moduleName 模块名称
+ * @param format 格式化字符串
+ * @param ... 可变参数
+ */
+void StdLogger::errorFormat(const std::string& moduleName, const char* format, ...) {
+    if (!isLevelEnabled(moduleName, LogLevel::ERROR)) {
+        return;
+    }
+    
+    va_list args;
+    va_start(args, format);
+    
+    // 格式化实际的日志消息内容
+    char buffer[1024]; // 临时缓冲区
+    vsnprintf(buffer, sizeof(buffer), format, args);
+    std::string content(buffer);
+    
+    va_end(args);
+    
+    // 构建带模块名的日志消息
+    std::stringstream ss;
+    ss << getCurrentDateTime() << " " << getLogLevelString(LogLevel::ERROR) << " [" << moduleName << "] " << content << '\n';
+    writeLog(LogLevel::ERROR, ss.str());
+}
+
+/**
+ * @brief 输出致命错误日志（重载版本，带模块名和格式化参数）
+ * @param moduleName 模块名称
+ * @param format 格式化字符串
+ * @param ... 可变参数
+ */
+void StdLogger::fatalFormat(const std::string& moduleName, const char* format, ...) {
+    if (!isLevelEnabled(moduleName, LogLevel::FATAL)) {
+        return;
+    }
+    
+    va_list args;
+    va_start(args, format);
+    
+    // 格式化实际的日志消息内容
+    char buffer[1024]; // 临时缓冲区
+    vsnprintf(buffer, sizeof(buffer), format, args);
+    std::string content(buffer);
+    
+    va_end(args);
+    
+    // 构建带模块名的日志消息
+    std::stringstream ss;
+    ss << getCurrentDateTime() << " " << getLogLevelString(LogLevel::FATAL) << " [" << moduleName << "] " << content << '\n';
+    writeLog(LogLevel::FATAL, ss.str());
+}
+
+/**
+ * @brief 输出带代码位置信息的日志
+ * @param level 日志级别
+ * @param moduleName 模块名称
+ * @param message 日志消息
+ * @param fileName 文件名
+ * @param lineNumber 行号
+ */
+void StdLogger::log(LogLevel level, const std::string& moduleName, const std::string& message,
+                   const char* fileName, int lineNumber) {
+    if (!isLevelEnabled(moduleName, level)) {
+        return;
+    }
+    
+    // 构建带位置信息的日志消息
+    std::stringstream ss;
+    ss << getCurrentDateTime() << " " << getLogLevelString(level) << " [" << moduleName << "] " << message;
+    
+    // 添加文件位置信息
+    if (fileName && strlen(fileName) > 0) {
+        ss << " (" << fileName;
+        if (lineNumber > 0) {
+            ss << ":" << lineNumber;
+        }
+        ss << ")";
+    }
+    
+    ss << '\n';
+    writeLog(level, ss.str());
+}
+
+/**
+ * @brief 输出带代码位置信息的格式化日志
+ * @param level 日志级别
+ * @param moduleName 模块名称
+ * @param format 格式化字符串
+ * @param fileName 文件名
+ * @param lineNumber 行号
+ * @param ... 可变参数
+ */
+void StdLogger::log(LogLevel level, const std::string& moduleName, const char* format,
+                   const char* fileName, int lineNumber, ...) {
+    if (!isLevelEnabled(moduleName, level)) {
+        return;
+    }
+    
+    va_list args;
+    va_start(args, lineNumber);
+    
+    // 格式化实际的日志消息内容
+    char buffer[1024]; // 临时缓冲区
+    vsnprintf(buffer, sizeof(buffer), format, args);
+    std::string content(buffer);
+    
+    va_end(args);
+    
+    // 构建带位置信息的日志消息
+    std::stringstream ss;
+    ss << getCurrentDateTime() << " " << getLogLevelString(level) << " [" << moduleName << "] " << content;
+    
+    // 添加文件位置信息
+    if (fileName && strlen(fileName) > 0) {
+        ss << " (" << fileName;
+        if (lineNumber > 0) {
+            ss << ":" << lineNumber;
+        }
+        ss << ")";
+    }
+    
+    ss << '\n';
+    writeLog(level, ss.str());
+}
+
+/**
+ * @brief 设置日志配置
+ * @param config 日志配置对象
+ */
+void StdLogger::setConfig(std::shared_ptr<ILogConfig> config) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_config = config;
+}
+
+/**
+ * @brief 获取日志配置
+ * @return 日志配置对象
+ */
+std::shared_ptr<ILogConfig> StdLogger::getConfig() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_config;
+}
+
+/**
+ * @brief 添加日志输出器
+ * @param appender 日志输出器
+ */
+void StdLogger::addAppender(std::shared_ptr<ILogAppender> appender) {
+    // 目前StdLogger不支持多个输出器，这里只是空实现
+    (void)appender; // 避免未使用参数的警告
+}
+
+/**
+ * @brief 移除日志输出器
+ * @param appender 日志输出器
+ */
+void StdLogger::removeAppender(std::shared_ptr<ILogAppender> appender) {
+    // 目前StdLogger不支持多个输出器，这里只是空实现
+    (void)appender; // 避免未使用参数的警告
+}
+
+/**
+ * @brief 清除所有日志输出器
+ */
+void StdLogger::clearAppenders() {
+    // 目前StdLogger不支持多个输出器，这里只是空实现
 }

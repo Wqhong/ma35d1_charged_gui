@@ -4,6 +4,8 @@
 #include <cstdio>
 #include "../include/test_utils.h"
 #include "../../src/infrastructure/logging/new_logmacros.h"
+#include "../../src/infrastructure/logging/log_adapter.h"
+#include "../../src/infrastructure/logging/logutils.h"
 
 // 测试日志文件路径
 const std::string TEST_LOG_FILE = "/tmp/test_log_adapter.log";

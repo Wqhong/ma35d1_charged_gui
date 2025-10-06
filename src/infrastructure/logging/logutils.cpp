@@ -1,7 +1,10 @@
 #include "logutils.h"
+#include "ILogConfig.h"
+#include "ILogger.h"
+#include "LogFactory.h"
+#include "log_adapter.h"
 #include "logmanager.h"
 #include "logconfig.h"
-#include "log_adapter.h"
 
 /**
  * @brief 获取日志管理器实例的辅助函数

@@ -3,14 +3,19 @@
 
 #include <string>
 #include <cstring>
+#include <QString>
 
-// 包含logutils.h头文件，避免重复声明
-#include "logutils.h"
+// 包含新的日志系统头文件
+#include "ILogger.h"
+#include "LogFactory.h"
 
-// 前向声明
-enum class LogLevel;
+/**
+ * @brief 日志宏定义 - 基于新的日志系统适配器
+ *
+ * 这些宏定义保持了向后兼容性，但内部使用新重构的ILogger接口实现
+ */
 
-// 日志宏的辅助函数，用于获取函数名和行号
+// 日志宏的辅助函数，用于获取函数名
 inline std::string getFunctionName(const char* func) {
     const char* begin = strrchr(func, ':');
     if (begin == nullptr) {
@@ -21,20 +26,33 @@ inline std::string getFunctionName(const char* func) {
     return std::string(begin);
 }
 
+// 为了保持向后兼容性，提供兼容函数
+inline LogManager* getLogManagerInstance() {
+    // 实际使用LogFactory的单例模式
+    // 这里返回nullptr，因为我们不再直接使用LogManager
+    return nullptr;
+}
+
+inline LogConfig* getLogConfigInstance() {
+    // 实际使用LogFactory的配置
+    // 这里返回nullptr，因为我们不再直接使用LogConfig
+    return nullptr;
+}
+
 // 调试日志宏，自动包含函数名和行号
-#define LOG_DEBUG(moduleName, format, ...) \    do { \        LogManager* logMgr = getLogManagerInstance(); \        LogConfig* logConfig = getLogConfigInstance(); \        if (logMgr->isLevelEnabled(moduleName, LogLevel::DEBUG) && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \            logMgr->debug("[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::DEBUG) && logConfig->isFunctionNameEnabled()) { \            logMgr->debug("[%s] %s: " format, __FILE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::DEBUG) && logConfig->isLineNumberEnabled()) { \            logMgr->debug("[%s:%d] " format, __FILE__, __LINE__, ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::DEBUG)) { \            logMgr->debug(format, ##__VA_ARGS__); \        } \    } while(0)
+#define LOG_DEBUG(moduleName, format, ...) \    do { \        auto logger = LogFactory::getInstance().getLogger(); \        if (logger && logger->isLevelEnabled(moduleName, LogLevel::DEBUG)) { \            char buffer[4096]; \            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \            logger->log(LogLevel::DEBUG, moduleName, buffer, __FILE__, __LINE__); \        } \    } while(0)
 
 // 信息日志宏，自动包含函数名和行号
-#define LOG_INFO(moduleName, format, ...) \    do { \        LogManager* logMgr = getLogManagerInstance(); \        LogConfig* logConfig = getLogConfigInstance(); \        if (logMgr->isLevelEnabled(moduleName, LogLevel::INFO) && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \            logMgr->info("[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::INFO) && logConfig->isFunctionNameEnabled()) { \            logMgr->info("[%s] %s: " format, __FILE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::INFO) && logConfig->isLineNumberEnabled()) { \            logMgr->info("[%s:%d] " format, __FILE__, __LINE__, ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::INFO)) { \            logMgr->info(format, ##__VA_ARGS__); \        } \    } while(0)
+#define LOG_INFO(moduleName, format, ...) \    do { \        auto logger = LogFactory::getInstance().getLogger(); \        if (logger && logger->isLevelEnabled(moduleName, LogLevel::INFO)) { \            char buffer[4096]; \            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \            logger->log(LogLevel::INFO, moduleName, buffer, __FILE__, __LINE__); \        } \    } while(0)
 
 // 警告日志宏，自动包含函数名和行号
-#define LOG_WARNING(moduleName, format, ...) \    do { \        LogManager* logMgr = getLogManagerInstance(); \        LogConfig* logConfig = getLogConfigInstance(); \        if (logMgr->isLevelEnabled(moduleName, LogLevel::WARNING) && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \            logMgr->warning("[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::WARNING) && logConfig->isFunctionNameEnabled()) { \            logMgr->warning("[%s] %s: " format, __FILE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::WARNING) && logConfig->isLineNumberEnabled()) { \            logMgr->warning("[%s:%d] " format, __FILE__, __LINE__, ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::WARNING)) { \            logMgr->warning(format, ##__VA_ARGS__); \        } \    } while(0)
+#define LOG_WARNING(moduleName, format, ...) \    do { \        auto logger = LogFactory::getInstance().getLogger(); \        if (logger && logger->isLevelEnabled(moduleName, LogLevel::WARNING)) { \            char buffer[4096]; \            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \            logger->log(LogLevel::WARNING, moduleName, buffer, __FILE__, __LINE__); \        } \    } while(0)
 
 // 错误日志宏，自动包含函数名和行号
-#define LOG_ERROR(moduleName, format, ...) \    do { \        LogManager* logMgr = getLogManagerInstance(); \        LogConfig* logConfig = getLogConfigInstance(); \        if (logMgr->isLevelEnabled(moduleName, LogLevel::ERROR) && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \            logMgr->error("[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::ERROR) && logConfig->isFunctionNameEnabled()) { \            logMgr->error("[%s] %s: " format, __FILE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::ERROR) && logConfig->isLineNumberEnabled()) { \            logMgr->error("[%s:%d] " format, __FILE__, __LINE__, ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::ERROR)) { \            logMgr->error(format, ##__VA_ARGS__); \        } \    } while(0)
+#define LOG_ERROR(moduleName, format, ...) \    do { \        auto logger = LogFactory::getInstance().getLogger(); \        if (logger && logger->isLevelEnabled(moduleName, LogLevel::ERROR)) { \            char buffer[4096]; \            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \            logger->log(LogLevel::ERROR, moduleName, buffer, __FILE__, __LINE__); \        } \    } while(0)
 
 // 致命错误日志宏，自动包含函数名和行号
-#define LOG_FATAL(moduleName, format, ...) \    do { \        LogManager* logMgr = getLogManagerInstance(); \        LogConfig* logConfig = getLogConfigInstance(); \        if (logMgr->isLevelEnabled(moduleName, LogLevel::FATAL) && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \            logMgr->fatal("[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::FATAL) && logConfig->isFunctionNameEnabled()) { \            logMgr->fatal("[%s] %s: " format, __FILE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::FATAL) && logConfig->isLineNumberEnabled()) { \            logMgr->fatal("[%s:%d] " format, __FILE__, __LINE__, ##__VA_ARGS__); \        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::FATAL)) { \            logMgr->fatal(format, ##__VA_ARGS__); \        } \    } while(0)
+#define LOG_FATAL(moduleName, format, ...) \    do { \        auto logger = LogFactory::getInstance().getLogger(); \        if (logger && logger->isLevelEnabled(moduleName, LogLevel::FATAL)) { \            char buffer[4096]; \            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \            logger->log(LogLevel::FATAL, moduleName, buffer, __FILE__, __LINE__); \        } \    } while(0)
 
 // 简化版日志宏，使用默认模块名
 #define LOG_D(format, ...) LOG_DEBUG("default", format, ##__VA_ARGS__)
@@ -46,76 +64,41 @@ inline std::string getFunctionName(const char* func) {
 // Qt环境下的日志宏
 #define QT_LOG_DEBUG(moduleName, message) \
     do { \
-        LogManager* logMgr = getLogManagerInstance(); \
-        LogConfig* logConfig = getLogConfigInstance(); \
-        if (logMgr->isLevelEnabled(moduleName, LogLevel::DEBUG) && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \
-            logMgr->debug(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::DEBUG) && logConfig->isFunctionNameEnabled()) { \
-            logMgr->debug(QString("[%1] %2: %3").arg(__FILE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::DEBUG) && logConfig->isLineNumberEnabled()) { \
-            logMgr->debug(QString("[%1:%2] %3").arg(__FILE__).arg(__LINE__).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::DEBUG)) { \
-            logMgr->debug(message); \
+        auto logger = LogFactory::getInstance().getLogger(); \
+        if (logger && logger->isLevelEnabled(LogLevel::DEBUG)) { \
+            logger->log(LogLevel::DEBUG, moduleName, "%s", __FILE__, __LINE__, message.toStdString().c_str()); \
         } \
     } while(0)
 
 #define QT_LOG_INFO(moduleName, message) \
     do { \
-        LogManager* logMgr = getLogManagerInstance(); \
-        LogConfig* logConfig = getLogConfigInstance(); \
-        if (logMgr->isLevelEnabled(moduleName, LogLevel::INFO) && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \
-            logMgr->info(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::INFO) && logConfig->isFunctionNameEnabled()) { \
-            logMgr->info(QString("[%1] %2: %3").arg(__FILE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::INFO) && logConfig->isLineNumberEnabled()) { \
-            logMgr->info(QString("[%1:%2] %3").arg(__FILE__).arg(__LINE__).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::INFO)) { \
-            logMgr->info(message); \
+        auto logger = LogFactory::getInstance().getLogger(); \
+        if (logger && logger->isLevelEnabled(LogLevel::INFO)) { \
+            logger->log(LogLevel::INFO, moduleName, "%s", __FILE__, __LINE__, message.toStdString().c_str()); \
         } \
     } while(0)
 
 #define QT_LOG_WARNING(moduleName, message) \
     do { \
-        LogManager* logMgr = getLogManagerInstance(); \
-        LogConfig* logConfig = getLogConfigInstance(); \
-        if (logMgr->isLevelEnabled(moduleName, LogLevel::WARNING) && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \
-            logMgr->warning(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::WARNING) && logConfig->isFunctionNameEnabled()) { \
-            logMgr->warning(QString("[%1] %2: %3").arg(__FILE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::WARNING) && logConfig->isLineNumberEnabled()) { \
-            logMgr->warning(QString("[%1:%2] %3").arg(__FILE__).arg(__LINE__).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::WARNING)) { \
-            logMgr->warning(message); \
+        auto logger = LogFactory::getInstance().getLogger(); \
+        if (logger && logger->isLevelEnabled(LogLevel::WARNING)) { \
+            logger->log(LogLevel::WARNING, moduleName, "%s", __FILE__, __LINE__, message.toStdString().c_str()); \
         } \
     } while(0)
 
 #define QT_LOG_ERROR(moduleName, message) \
     do { \
-        LogManager* logMgr = getLogManagerInstance(); \
-        LogConfig* logConfig = getLogConfigInstance(); \
-        if (logMgr->isLevelEnabled(moduleName, LogLevel::ERROR) && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \
-            logMgr->error(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::ERROR) && logConfig->isFunctionNameEnabled()) { \
-            logMgr->error(QString("[%1] %2: %3").arg(__FILE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::ERROR) && logConfig->isLineNumberEnabled()) { \
-            logMgr->error(QString("[%1:%2] %3").arg(__FILE__).arg(__LINE__).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::ERROR)) { \
-            logMgr->error(message); \
+        auto logger = LogFactory::getInstance().getLogger(); \
+        if (logger && logger->isLevelEnabled(LogLevel::ERROR)) { \
+            logger->log(LogLevel::ERROR, moduleName, "%s", __FILE__, __LINE__, message.toStdString().c_str()); \
         } \
     } while(0)
 
 #define QT_LOG_FATAL(moduleName, message) \
     do { \
-        LogManager* logMgr = getLogManagerInstance(); \
-        LogConfig* logConfig = getLogConfigInstance(); \
-        if (logMgr->isLevelEnabled(moduleName, LogLevel::FATAL) && logConfig->isFunctionNameEnabled() && logConfig->isLineNumberEnabled()) { \
-            logMgr->fatal(QString("[%1:%2] %3: %4").arg(__FILE__).arg(__LINE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::FATAL) && logConfig->isFunctionNameEnabled()) { \
-            logMgr->fatal(QString("[%1] %2: %3").arg(__FILE__).arg(QString::fromStdString(getFunctionName(__FUNCTION__))).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::FATAL) && logConfig->isLineNumberEnabled()) { \
-            logMgr->fatal(QString("[%1:%2] %3").arg(__FILE__).arg(__LINE__).arg(message)); \
-        } else if (logMgr->isLevelEnabled(moduleName, LogLevel::FATAL)) { \
-            logMgr->fatal(message); \
+        auto logger = LogFactory::getInstance().getLogger(); \
+        if (logger && logger->isLevelEnabled(LogLevel::FATAL)) { \
+            logger->log(LogLevel::FATAL, moduleName, "%s", __FILE__, __LINE__, message.toStdString().c_str()); \
         } \
     } while(0)
 

@@ -29,13 +29,11 @@ public:
     bool initialize() override;
 
     /**
-     * @brief 格式化日志消息
-     * @param level 日志级别
-     * @param moduleName 模块名称
-     * @param message 原始日志消息
-     * @return 格式化后的日志消息
+     * @brief 格式化日志事件
+     * @param event 日志事件
+     * @return 格式化后的日志字符串
      */
-    std::string format(LogLevel level, const std::string& moduleName, const std::string& message) override;
+    std::string format(const LogEvent& event) override;
 
     /**
      * @brief 设置日志格式字符串
@@ -56,10 +54,10 @@ public:
     void setIncludeDateTime(bool include) override;
 
     /**
-     * @brief 获取是否包含日期时间
-     * @return 是否包含
+     * @brief 获取是否在日志中包含日期时间
+     * @return 是否启用
      */
-    bool isIncludeDateTime() const override;
+    bool isIncludeDateTimeEnabled() const override;
 
     /**
      * @brief 设置是否包含线程ID
@@ -68,10 +66,10 @@ public:
     void setIncludeThreadId(bool include) override;
 
     /**
-     * @brief 获取是否包含线程ID
-     * @return 是否包含
+     * @brief 获取是否在日志中包含线程ID
+     * @return 是否启用
      */
-    bool isIncludeThreadId() const override;
+    bool isIncludeThreadIdEnabled() const override;
 
     /**
      * @brief 设置是否包含文件信息
@@ -80,10 +78,22 @@ public:
     void setIncludeFileInfo(bool include) override;
 
     /**
-     * @brief 获取是否包含文件信息
-     * @return 是否包含
+     * @brief 获取是否在日志中包含文件信息
+     * @return 是否启用
      */
-    bool isIncludeFileInfo() const override;
+    bool isIncludeFileInfoEnabled() const override;
+
+    /**
+     * @brief 设置日期时间格式
+     * @param format 日期时间格式字符串
+     */
+    void setDateTimeFormat(const std::string& format) override;
+
+    /**
+     * @brief 获取日期时间格式
+     * @return 日期时间格式字符串
+     */
+    std::string getDateTimeFormat() const override;
 
 private:
     /**
@@ -110,6 +120,7 @@ private:
     bool m_includeDateTime;           // 是否包含日期时间
     bool m_includeThreadId;           // 是否包含线程ID
     bool m_includeFileInfo;           // 是否包含文件信息
+    std::string m_dateTimeFormat;     // 日期时间格式
     mutable std::mutex m_mutex;       // 互斥锁，保证线程安全
 };
 

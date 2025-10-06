@@ -7,11 +7,12 @@
 /**
  * @brief 构造函数
  */
-StdLogFormatter::StdLogFormatter()
+StdLogFormatter::StdLogFormatter()// 成员变量初始化
     : m_logFormat("%datetime% [%level%] %message%"),
       m_includeDateTime(true),
       m_includeThreadId(true),
-      m_includeFileInfo(false) {
+      m_includeFileInfo(false),
+      m_dateTimeFormat("%Y-%m-%d %H:%M:%S") {
 }
 
 /**
@@ -32,13 +33,11 @@ bool StdLogFormatter::initialize() {
 }
 
 /**
- * @brief 格式化日志消息
- * @param level 日志级别
- * @param moduleName 模块名称
- * @param message 原始日志消息
- * @return 格式化后的日志消息
+ * @brief 格式化日志事件
+ * @param event 日志事件
+ * @return 格式化后的日志字符串
  */
-std::string StdLogFormatter::format(LogLevel level, const std::string& moduleName, const std::string& message) {
+std::string StdLogFormatter::format(const LogEvent& event) {
     std::lock_guard<std::mutex> lock(m_mutex);
     std::string formattedMessage;
 
@@ -50,21 +49,21 @@ std::string StdLogFormatter::format(LogLevel level, const std::string& moduleNam
     if (m_includeDateTime) {
         pos = formatTemplate.find("%datetime%");
         if (pos != std::string::npos) {
-            formatTemplate.replace(pos, 10, getCurrentDateTime());
+            formatTemplate.replace(pos, 10, event.timestamp.empty() ? getCurrentDateTime() : event.timestamp);
         }
     }
     
     // 添加日志级别
     pos = formatTemplate.find("%level%");
     if (pos != std::string::npos) {
-        formatTemplate.replace(pos, 7, getLogLevelString(level));
+        formatTemplate.replace(pos, 7, getLogLevelString(event.level));
     }
     
     // 如果有模块名称，添加模块名称
-    if (!moduleName.empty()) {
+    if (!event.moduleName.empty()) {
         pos = formatTemplate.find("%module%");
         if (pos != std::string::npos) {
-            formatTemplate.replace(pos, 8, "[" + moduleName + "]");
+            formatTemplate.replace(pos, 8, "[" + event.moduleName + "]");
         }
     }
     
@@ -72,14 +71,23 @@ std::string StdLogFormatter::format(LogLevel level, const std::string& moduleNam
     if (m_includeThreadId) {
         pos = formatTemplate.find("%threadid%");
         if (pos != std::string::npos) {
-            formatTemplate.replace(pos, 10, "(T:" + getThreadIdString() + ")");
+            formatTemplate.replace(pos, 10, "(T:" + (event.threadId.empty() ? getThreadIdString() : event.threadId) + ")");
+        }
+    }
+    
+    // 如果配置了包含文件信息，添加文件信息
+    if (m_includeFileInfo && !event.fileName.empty()) {
+        pos = formatTemplate.find("%fileinfo%");
+        if (pos != std::string::npos) {
+            std::string fileInfo = event.fileName + ":" + std::to_string(event.lineNumber);
+            formatTemplate.replace(pos, 11, "(" + fileInfo + ")");
         }
     }
     
     // 替换实际的日志消息
     pos = formatTemplate.find("%message%");
     if (pos != std::string::npos) {
-        formatTemplate.replace(pos, 9, message);
+        formatTemplate.replace(pos, 9, event.message);
     }
     
     // 如果没有使用模板，使用默认格式
@@ -89,30 +97,39 @@ std::string StdLogFormatter::format(LogLevel level, const std::string& moduleNam
         
         // 如果配置了包含日期时间，添加日期时间
         if (m_includeDateTime) {
-            formattedMessage += getCurrentDateTime();
+            formattedMessage += (event.timestamp.empty() ? getCurrentDateTime() : event.timestamp);
             formattedMessage += " ";
         }
         
         // 添加日志级别
-        formattedMessage += getLogLevelString(level);
+        formattedMessage += getLogLevelString(event.level);
         formattedMessage += " ";
         
         // 如果有模块名称，添加模块名称
-        if (!moduleName.empty()) {
+        if (!event.moduleName.empty()) {
             formattedMessage += "[";
-            formattedMessage += moduleName;
+            formattedMessage += event.moduleName;
             formattedMessage += "] ";
         }
         
         // 如果配置了包含线程ID，添加线程ID
         if (m_includeThreadId) {
             formattedMessage += "(T:";
-            formattedMessage += getThreadIdString();
+            formattedMessage += (event.threadId.empty() ? getThreadIdString() : event.threadId);
+            formattedMessage += ") ";
+        }
+        
+        // 如果配置了包含文件信息，添加文件信息
+        if (m_includeFileInfo && !event.fileName.empty()) {
+            formattedMessage += "(";
+            formattedMessage += event.fileName;
+            formattedMessage += ":";
+            formattedMessage += std::to_string(event.lineNumber);
             formattedMessage += ") ";
         }
         
         // 添加实际的日志消息
-        formattedMessage += message;
+        formattedMessage += event.message;
     } else {
         formattedMessage = formatTemplate;
     }
@@ -148,10 +165,10 @@ void StdLogFormatter::setIncludeDateTime(bool include) {
 }
 
 /**
- * @brief 获取是否包含日期时间
- * @return 是否包含
+ * @brief 获取是否在日志中包含日期时间
+ * @return 是否启用
  */
-bool StdLogFormatter::isIncludeDateTime() const {
+bool StdLogFormatter::isIncludeDateTimeEnabled() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_includeDateTime;
 }
@@ -166,10 +183,10 @@ void StdLogFormatter::setIncludeThreadId(bool include) {
 }
 
 /**
- * @brief 获取是否包含线程ID
- * @return 是否包含
+ * @brief 获取是否在日志中包含线程ID
+ * @return 是否启用
  */
-bool StdLogFormatter::isIncludeThreadId() const {
+bool StdLogFormatter::isIncludeThreadIdEnabled() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_includeThreadId;
 }
@@ -184,12 +201,30 @@ void StdLogFormatter::setIncludeFileInfo(bool include) {
 }
 
 /**
- * @brief 获取是否包含文件信息
- * @return 是否包含
+ * @brief 获取是否在日志中包含文件信息
+ * @return 是否启用
  */
-bool StdLogFormatter::isIncludeFileInfo() const {
+bool StdLogFormatter::isIncludeFileInfoEnabled() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_includeFileInfo;
+}
+
+/**
+ * @brief 设置日期时间格式
+ * @param format 日期时间格式字符串
+ */
+void StdLogFormatter::setDateTimeFormat(const std::string& format) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_dateTimeFormat = format;
+}
+
+/**
+ * @brief 获取日期时间格式
+ * @return 日期时间格式字符串
+ */
+std::string StdLogFormatter::getDateTimeFormat() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_dateTimeFormat;
 }
 
 /**

@@ -113,6 +113,64 @@ private:
     bool m_isInitialized;
     // 日志格式化器
     std::shared_ptr<ILogFormatter> m_formatter;
+    
+    /**
+     * @brief 创建默认日志实例
+     * @return 默认日志实例
+     */
+    std::shared_ptr<ILogger> createDefaultLogger();
+    
+    /**
+     * @brief 创建指定模块的日志实例
+     * @param moduleName 模块名称
+     * @return 指定模块的日志实例
+     */
+    std::shared_ptr<ILogger> createModuleLogger(const std::string& moduleName);
 };
+
+// 全局便捷方法
+
+/**
+ * @brief 获取默认日志实例的便捷方法
+ * @return 默认日志实例
+ */
+std::shared_ptr<ILogger> getLogger();
+
+/**
+ * @brief 获取指定模块日志实例的便捷方法
+ * @param moduleName 模块名称
+ * @return 指定模块的日志实例
+ */
+std::shared_ptr<ILogger> getLogger(const std::string& moduleName);
+
+/**
+ * @brief 全局设置日志级别的便捷方法
+ * @param level 日志级别
+ */
+void setGlobalLogLevel(LogLevel level);
+
+/**
+ * @brief 全局设置模块日志级别的便捷方法
+ * @param moduleName 模块名称
+ * @param level 日志级别
+ */
+void setModuleLogLevel(const std::string& moduleName, LogLevel level);
+
+/**
+ * @brief 全局设置控制台输出的便捷方法
+ * @param enabled 是否启用
+ */
+void setConsoleOutputEnabled(bool enabled);
+
+/**
+ * @brief 全局设置文件输出的便捷方法
+ * @param enabled 是否启用
+ */
+void setFileOutputEnabled(bool enabled);
+
+/**
+ * @brief 全局关闭日志系统的便捷方法
+ */
+void shutdownLogging();
 
 #endif // LOGFACTORY_H

@@ -178,6 +178,30 @@ public:
     bool isIncludeFileInfo() const override;
 
     /**
+     * @brief 设置是否启用异步日志
+     * @param enabled 是否启用
+     */
+    void setAsyncLoggingEnabled(bool enabled) override;
+
+    /**
+     * @brief 获取是否启用异步日志
+     * @return 是否启用
+     */
+    bool isAsyncLoggingEnabled() const override;
+
+    /**
+     * @brief 设置异步日志队列大小
+     * @param queueSize 队列大小
+     */
+    void setAsyncQueueSize(int queueSize) override;
+
+    /**
+     * @brief 获取异步日志队列大小
+     * @return 队列大小
+     */
+    int getAsyncQueueSize() const override;
+
+    /**
      * @brief 清除所有模块配置
      */
     void clearModuleConfigs();
@@ -222,6 +246,10 @@ private:
     bool m_includeThreadId;
     // 是否包含文件信息
     bool m_includeFileInfo;
+    // 是否启用异步日志
+    bool m_asyncLoggingEnabled;
+    // 异步日志队列大小
+    int m_asyncQueueSize;
     // 互斥锁，保证线程安全
     mutable std::mutex m_mutex;
     // 初始化标志

@@ -19,6 +19,8 @@ StdLogConfig::StdLogConfig()
       m_includeDateTime(true),
       m_includeThreadId(true),
       m_includeFileInfo(false),
+      m_asyncLoggingEnabled(false),  // 默认禁用异步日志
+      m_asyncQueueSize(1024),        // 默认队列大小
       m_isInitialized(false) {
 }
 
@@ -474,4 +476,42 @@ LogLevel StdLogConfig::stringToLogLevel(const std::string& levelStr, LogLevel de
     } else {
         return defaultLevel;
     }
+}
+
+/**
+ * @brief 设置是否启用异步日志
+ * @param enabled 是否启用
+ */
+void StdLogConfig::setAsyncLoggingEnabled(bool enabled) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_asyncLoggingEnabled = enabled;
+}
+
+/**
+ * @brief 获取是否启用异步日志
+ * @return 是否启用
+ */
+bool StdLogConfig::isAsyncLoggingEnabled() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_asyncLoggingEnabled;
+}
+
+/**
+ * @brief 设置异步日志队列大小
+ * @param queueSize 队列大小
+ */
+void StdLogConfig::setAsyncQueueSize(int queueSize) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (queueSize > 0) {
+        m_asyncQueueSize = queueSize;
+    }
+}
+
+/**
+ * @brief 获取异步日志队列大小
+ * @return 队列大小
+ */
+int StdLogConfig::getAsyncQueueSize() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_asyncQueueSize;
 }
