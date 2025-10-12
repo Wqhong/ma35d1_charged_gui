@@ -6,7 +6,7 @@
 #include <QTextCodec>
 #include <QFontDatabase>
 #include <QStyleFactory>
-#include "../infrastructure/logging/logmanager.h"
+#include "../infrastructure/logging/logmacros.h"
 
 ApplicationController::ApplicationController(QApplication *app, 
                                           MainWindow *mainWindow,
@@ -109,7 +109,7 @@ bool ApplicationController::initialize()
     
     // 初始化充电桩业务逻辑
     if (m_chargerBusiness && !m_chargerBusiness->initialize()) {
-        LOG_ERROR("充电桩业务逻辑初始化失败");
+        LOG_E("充电桩业务逻辑初始化失败");
         return false;
     }
     
@@ -148,24 +148,24 @@ void ApplicationController::setupFontAndEncoding()
     QTextCodec *codec = QTextCodec::codecForName("UTF-8");
     if (codec) {
         QTextCodec::setCodecForLocale(codec);
-        LOG_INFO("System locale codec set to UTF-8");
+        LOG_I("System locale codec set to UTF-8");
     } else {
-        LOG_WARNING("Failed to set UTF-8 codec for locale");
+        LOG_W("Failed to set UTF-8 codec for locale");
     }
     
     // 兼容Qt4/Qt5的编码设置
     #if QT_VERSION < QT_VERSION_CHECK(5, 0, 0)
         QTextCodec::setCodecForCStrings(codec);
         QTextCodec::setCodecForTr(codec);
-        LOG_INFO("Qt4 compatibility codecs set");
+        LOG_I("Qt4 compatibility codecs set");
     #else
-        LOG_INFO("Running on Qt5 or newer, codecForCStrings and codecForTr not needed");
+        LOG_I("Running on Qt5 or newer, codecForCStrings and codecForTr not needed");
     #endif
     
     // 确保环境变量正确设置
     qputenv("QT_FONT_DPI", "96");  // 设置默认DPI
     qputenv("QT_ENABLE_HIGHDPI_SCALING", "0");  // 禁用高DPI缩放，避免字体问题
-    LOG_INFO("Qt environment variables set");
+    LOG_I("Qt environment variables set");
     
     // 加载中文字体，解决中文乱码问题 - 增强版
     QStringList fontPaths = {
@@ -180,17 +180,17 @@ void ApplicationController::setupFontAndEncoding()
     
     // 尝试从多种路径加载中文字体
     for (const QString &path : fontPaths) {
-        LOG_DEBUG("Trying to load font from: %s", path.toStdString().c_str());
+        LOG_D("Trying to load font from: %s", path.toStdString().c_str());
         int fontId = QFontDatabase::addApplicationFont(path);
         if (fontId != -1) {
             QString fontFamily = QFontDatabase::applicationFontFamilies(fontId).at(0);
-            LOG_INFO("Successfully loaded Chinese font: %s from %s", fontFamily.toStdString().c_str(), path.toStdString().c_str());
+            LOG_I("Successfully loaded Chinese font: %s from %s", fontFamily.toStdString().c_str(), path.toStdString().c_str());
             
             loadedFontFamily = fontFamily;
             fontLoaded = true;
             break;
         } else {
-            LOG_WARNING("Failed to load font from: %s", path.toStdString().c_str());
+            LOG_W("Failed to load font from: %s", path.toStdString().c_str());
         }
     }
     
@@ -199,10 +199,10 @@ void ApplicationController::setupFontAndEncoding()
         // 使用加载的字体
         QFont appFont(loadedFontFamily, 12);
         QApplication::setFont(appFont);
-        LOG_INFO("Global application font set to %s, size 12", loadedFontFamily.toStdString().c_str());
+        LOG_I("Global application font set to %s, size 12", loadedFontFamily.toStdString().c_str());
     } else {
         // 如果无法加载指定字体，设置系统默认中文字体
-        LOG_INFO("Setting default Chinese font family");
+        LOG_I("Setting default Chinese font family");
         QFont defaultFont;
         defaultFont.setFamily("WenQuanYi Micro Hei, SimHei, Microsoft YaHei, NSimSun, Sans Serif");
         defaultFont.setPointSize(12);
@@ -218,12 +218,12 @@ void ApplicationController::setupFontAndEncoding()
     
     for (const QString &widgetType : widgetTypes) {
         QApplication::setFont(QApplication::font(), widgetType.toUtf8().constData());
-        LOG_DEBUG("Font set for widget type: %s", widgetType.toStdString().c_str());
+        LOG_D("Font set for widget type: %s", widgetType.toStdString().c_str());
     }
     
     // 检查当前字体设置
     QFont currentFont = QApplication::font();
-    LOG_INFO("Final application font: family=%s, size=%d", 
+    LOG_I("Final application font: family=%s, size=%d", 
              currentFont.family().toStdString().c_str(), 
              currentFont.pointSize());
     
@@ -232,100 +232,100 @@ void ApplicationController::setupFontAndEncoding()
 
 void ApplicationController::resetIPCConnection()
 {
-    LOG_INFO("ApplicationController: 开始重置IPC连接");
+    LOG_I("ApplicationController: 开始重置IPC连接");
     
     if (m_chargerBusiness) {
         m_chargerBusiness->resetIPCConnection();
     } else {
-        LOG_WARNING("ApplicationController: 充电业务实例不存在，无法重置IPC连接");
+        LOG_W("ApplicationController: 充电业务实例不存在，无法重置IPC连接");
     }
     
-    LOG_INFO("ApplicationController: IPC连接重置操作已发送");
+    LOG_I("ApplicationController: IPC连接重置操作已发送");
 }
 
 void ApplicationController::handleUserActionEvent(const UserActionEvent& event)
 {
-    LOG_INFO("ApplicationController: 处理用户操作事件 - 操作类型: %d, 充电枪ID: %d", 
+    LOG_I("ApplicationController: 处理用户操作事件 - 操作类型: %d, 充电枪ID: %d", 
              static_cast<int>(event.action), event.gunId);
     
     // 根据用户操作类型执行相应的业务逻辑
     switch (event.action) {
     case UserActionEvent::ScanCodeCharging:
         // 扫码充电操作
-        LOG_INFO("ApplicationController: 扫码充电操作，充电枪ID: %d", event.gunId);
+        LOG_I("ApplicationController: 扫码充电操作，充电枪ID: %d", event.gunId);
         if (m_businessInterface) {
             m_businessInterface->executeBusinessOperation("startCharging", event.gunId);
         }
         break;
     case UserActionEvent::ContinueCharging:
         // 继续充电操作
-        LOG_INFO("ApplicationController: 继续充电操作，充电枪ID: %d", event.gunId);
+        LOG_I("ApplicationController: 继续充电操作，充电枪ID: %d", event.gunId);
         if (m_businessInterface) {
             m_businessInterface->executeBusinessOperation("continueCharging", event.gunId);
         }
         break;
     case UserActionEvent::ReturnToStandby:
         // 返回待机操作
-        LOG_INFO("ApplicationController: 返回待机操作");
+        LOG_I("ApplicationController: 返回待机操作");
         if (m_businessInterface) {
             m_businessInterface->executeBusinessOperation("returnToStandby");
         }
         break;
     case UserActionEvent::ResetIPCConnection:
         // 重置IPC连接操作
-        LOG_INFO("ApplicationController: 重置IPC连接操作");
+        LOG_I("ApplicationController: 重置IPC连接操作");
         resetIPCConnection();
         break;
     case UserActionEvent::ToggleFullScreen:
         // 切换全屏/窗口模式操作
-        LOG_INFO("ApplicationController: 切换全屏/窗口模式操作");
+        LOG_I("ApplicationController: 切换全屏/窗口模式操作");
         if (m_mainWindow) {
             m_mainWindow->toggleFullScreen();
         }
         break;
     default:
-        LOG_DEBUG("ApplicationController: 未处理的用户操作类型");
+        LOG_D("ApplicationController: 未处理的用户操作类型");
         break;
     }
 }
 
 void ApplicationController::handleSystemMessageEvent(const SystemMessageEvent& event)
 {
-    LOG_INFO("ApplicationController: 处理系统消息事件 - 消息类型: %d, 消息内容: %s", 
+    LOG_I("ApplicationController: 处理系统消息事件 - 消息类型: %d, 消息内容: %s", 
              static_cast<int>(event.type), event.message.toStdString().c_str());
     
     // 根据消息类型执行相应的处理
     switch (event.type) {
     case SystemMessageEvent::Error:
         // 显示系统错误消息
-        LOG_ERROR("ApplicationController: 系统错误: %s", event.message.toStdString().c_str());
+        LOG_E("ApplicationController: 系统错误: %s", event.message.toStdString().c_str());
         if (m_mainWindow) {
             m_mainWindow->showErrorMessage(event.message);
         }
         break;
     case SystemMessageEvent::Info:
         // 显示系统通知消息
-        LOG_INFO("ApplicationController: 系统通知: %s", event.message.toStdString().c_str());
+        LOG_I("ApplicationController: 系统通知: %s", event.message.toStdString().c_str());
         if (m_mainWindow) {
             m_mainWindow->showNotification(event.message);
         }
         break;
     case SystemMessageEvent::Warning:
         // 显示系统警告消息
-        LOG_WARNING("ApplicationController: 系统警告: %s", event.message.toStdString().c_str());
+        LOG_W("ApplicationController: 系统警告: %s", event.message.toStdString().c_str());
         if (m_mainWindow) {
             m_mainWindow->showNotification(event.message);
         }
         break;
     case SystemMessageEvent::Success:
         // 显示系统成功消息
-        LOG_INFO("ApplicationController: 系统成功: %s", event.message.toStdString().c_str());
+        LOG_I("ApplicationController: 系统成功: %s", event.message.toStdString().c_str());
         if (m_mainWindow) {
             m_mainWindow->showNotification(event.message);
         }
         break;
     default:
-        LOG_DEBUG("ApplicationController: 未处理的系统消息类型");
+        LOG_D("ApplicationController: 未处理的系统消息类型");
         break;
     }
 }

@@ -8,7 +8,7 @@
 #include <QPixmap>
 #include <QTimer>
 #include <QMouseEvent>
-#include "../../infrastructure/logging/logmanager.h"
+#include "../../infrastructure/logging/logmacros.h"
 
 // 引用资源文件中的图标
 const QString SCAN_CODE_PLACEHOLDER = ":/images/qrcode.jpg"; // 二维码图片
@@ -45,20 +45,20 @@ QPixmap& StartingStatusWidget::getQrCodePixmapCache()
 
     // 如果缓存为空，尝试加载图片
     if (qrCodePixmapCache.isNull()) {
-        LOG_DEBUG("首次访问二维码图片缓存，尝试加载图片");
+        LOG_D("首次访问二维码图片缓存，尝试加载图片");
 
         // 方法1：尝试资源路径
         if (qrCodePixmapCache.load(SCAN_CODE_PLACEHOLDER)) {
-            LOG_DEBUG("成功通过资源路径加载二维码图片");
+            LOG_D("成功通过资源路径加载二维码图片");
         }
         // 方法2：尝试绝对路径
         else {
             QString absolutePath = "/home/wqhong/arm-gui-demo/src/resources/images/qrcode.jpg";
-            LOG_DEBUG("资源路径加载失败，尝试绝对路径: %s", absolutePath.toStdString().c_str());
+            LOG_D("资源路径加载失败，尝试绝对路径: %s", absolutePath.toStdString().c_str());
             if (qrCodePixmapCache.load(absolutePath)) {
-                LOG_DEBUG("成功通过绝对路径加载二维码图片");
+                LOG_D("成功通过绝对路径加载二维码图片");
             } else {
-                LOG_WARNING("无法加载二维码图片，将使用占位文本");
+                LOG_W("无法加载二维码图片，将使用占位文本");
             }
         }
     }
@@ -249,7 +249,7 @@ void StartingStatusWidget::onPaymentButtonClicked()
         });
         
         // 记录点击日志
-        LOG_DEBUG("StartingStatusWidget: Payment button clicked: %s", m_lastClickedButtonName.toStdString().c_str());
+        LOG_D("StartingStatusWidget: Payment button clicked: %s", m_lastClickedButtonName.toStdString().c_str());
     }
 }
 
@@ -318,7 +318,7 @@ void StartingStatusWidget::updateProgress(int progress, ChargerDataTypes::GunSta
 {
     // 防御性编程，确保布局有效
     if (!layout()) {
-        LOG_WARNING("StartingStatusWidget::updateProgress: Layout is nullptr");
+        LOG_W("StartingStatusWidget::updateProgress: Layout is nullptr");
         return;
     }
 
@@ -350,7 +350,7 @@ void StartingStatusWidget::updateProgress(int progress, ChargerDataTypes::GunSta
             titleLayout->addLayout(gunStatusLayout);
             titleLayout->setAlignment(gunStatusLayout, Qt::AlignRight);
         } else {
-            LOG_WARNING("StartingStatusWidget::updateProgress: Title layout not found");
+            LOG_W("StartingStatusWidget::updateProgress: Title layout not found");
             return;
         }
     }
@@ -377,7 +377,7 @@ void StartingStatusWidget::updateProgress(int progress, ChargerDataTypes::GunSta
         } else {
             // 如果图标加载失败，使用文本替代
             m_gunStatusIconLabel->setText((gunState == ChargerDataTypes::GunState::CONNECTED) ? "⚡" : "🔌");
-            LOG_WARNING("Failed to load gun status icon");
+            LOG_W("Failed to load gun status icon");
         }
     }
 }
@@ -386,7 +386,7 @@ void StartingStatusWidget::updateQrCode(const QString &qrCodeData)
 {
     // 防御性编程，确保布局有效
     if (!layout()) {
-        LOG_WARNING("StartingStatusWidget::updateQrCode: Layout is nullptr");
+        LOG_W("StartingStatusWidget::updateQrCode: Layout is nullptr");
         return;
     }
 
@@ -396,21 +396,21 @@ void StartingStatusWidget::updateQrCode(const QString &qrCodeData)
         lastQrCodeData = qrCodeData;
 
         // 使用静态方法获取二维码图片缓存
-                LOG_DEBUG("更新二维码图片，使用静态缓存方法");
+                LOG_D("更新二维码图片，使用静态缓存方法");
 
                 if (m_qrCodeLabel) {
                     if (!getQrCodePixmapCache().isNull()) {
                         m_qrCodeLabel->setPixmap(getQrCodePixmapCache().scaled(m_qrCodeLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
                         m_qrCodeLabel->setStyleSheet(""); // 重置样式
-                        LOG_DEBUG("成功使用静态缓存更新二维码图片");
+                        LOG_D("成功使用静态缓存更新二维码图片");
                     } else {
                         // 如果静态缓存为空，显示占位文本
                         m_qrCodeLabel->setText(tr("扫码区域"));
                         m_qrCodeLabel->setStyleSheet("font-size: 16px; color: #666; background-color: #f0f0f0; border-radius: 5px;");
-                        LOG_WARNING("静态缓存为空，显示占位文本");
+                        LOG_W("静态缓存为空，显示占位文本");
                     }
                 } else {
-                    LOG_WARNING("StartingStatusWidget::updateQrCode: m_qrCodeLabel is nullptr");
+                    LOG_W("StartingStatusWidget::updateQrCode: m_qrCodeLabel is nullptr");
                 }
 
         // 更新二维码下方的文本
@@ -422,13 +422,13 @@ void StartingStatusWidget::updateQrCode(const QString &qrCodeData)
                 if (qrCodeTextLabel) {
                     qrCodeTextLabel->setText(qrCodeData);
                 } else {
-                            LOG_WARNING("StartingStatusWidget::updateQrCode: qrCodeTextLabel is nullptr");
+                            LOG_W("StartingStatusWidget::updateQrCode: qrCodeTextLabel is nullptr");
                         }
                     } else {
-                        LOG_WARNING("StartingStatusWidget::updateQrCode: qrCodeFrame or its layout is nullptr");
+                        LOG_W("StartingStatusWidget::updateQrCode: qrCodeFrame or its layout is nullptr");
                     }
                 } else {
-                    LOG_WARNING("StartingStatusWidget::updateQrCode: qrCodeItem or its layout is nullptr");
+                    LOG_W("StartingStatusWidget::updateQrCode: qrCodeItem or its layout is nullptr");
                 }
     }
 }

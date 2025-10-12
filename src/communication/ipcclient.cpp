@@ -1,5 +1,5 @@
 #include "ipcclient.h"
-#include "../infrastructure/logging/logmanager.h"
+#include "../infrastructure/logging/logmacros.h"
 #include <cstring>
 #include <errno.h>
 #include <sys/stat.h>
@@ -60,10 +60,10 @@ bool IPCClient::connectToServer()
     if (m_socketFd < 0) {
         QString errorMsg = QString("创建套接字失败: %1").arg(strerror(errno));
         emit errorOccurred(errorMsg);
-        LOG_WARNING("IPCClient: %s", qPrintable(errorMsg));
+        LOG_W("IPCClient: %s", qPrintable(errorMsg));
         return false;
     }
-    LOG_INFO("IPCClient: 成功创建套接字，文件描述符: %d", m_socketFd);
+    LOG_I("IPCClient: 成功创建套接字，文件描述符: %d", m_socketFd);
 
     // 设置套接字地址
     struct sockaddr_un serverAddr;
@@ -74,7 +74,7 @@ bool IPCClient::connectToServer()
     // 设置套接字选项：允许重用地址，这在重连时很重要
     int reuseAddr = 1;
     if (setsockopt(m_socketFd, SOL_SOCKET, SO_REUSEADDR, &reuseAddr, sizeof(reuseAddr)) < 0) {
-        LOG_WARNING("IPCClient: 设置套接字选项失败: %s", strerror(errno));
+        LOG_W("IPCClient: 设置套接字选项失败: %s", strerror(errno));
         // 继续执行，不因为这个错误而失败
     }
 
@@ -83,7 +83,7 @@ bool IPCClient::connectToServer()
         // 连接失败时，记录错误信息
         QString errorMsg = QString("连接服务器失败: %1").arg(strerror(errno));
         emit errorOccurred(errorMsg);
-        LOG_WARNING("IPCClient: %s", qPrintable(errorMsg));
+        LOG_W("IPCClient: %s", qPrintable(errorMsg));
         
         // 清理资源
         close(m_socketFd);
@@ -96,7 +96,7 @@ bool IPCClient::connectToServer()
     connect(m_socketNotifier, &QSocketNotifier::activated, this, &IPCClient::onSocketReadyRead);
 
     m_isConnected = true;
-    LOG_INFO("IPCClient: 成功连接到服务器");
+    LOG_I("IPCClient: 成功连接到服务器");
     emit connected();
 
     // 重置重连计数器
@@ -130,13 +130,13 @@ void IPCClient::disconnectFromServer()
 
     // 关闭套接字
     if (m_socketFd >= 0) {
-        LOG_INFO("IPCClient: 关闭套接字连接");
+        LOG_I("IPCClient: 关闭套接字连接");
         close(m_socketFd);
         m_socketFd = -1;
     }
 
     m_isConnected = false;
-    LOG_INFO("IPCClient: 已从服务器断开连接");
+    LOG_I("IPCClient: 已从服务器断开连接");
     emit disconnected();
     
     // 如果启用了自动重连且未达到最大重连次数，启动重连定时器
@@ -144,7 +144,7 @@ void IPCClient::disconnectFromServer()
         m_reconnectAttempts++;
         // 计算重连间隔：首次使用默认间隔，之后每次翻倍但不超过60秒
         int nextInterval = (m_reconnectAttempts == 1) ? m_reconnectInterval : std::min(m_reconnectInterval * (1 << (m_reconnectAttempts - 1)), 60000);
-        LOG_INFO("IPCClient: 计划在 %dms 后进行第 %d 次重连", nextInterval, m_reconnectAttempts);
+        LOG_I("IPCClient: 计划在 %dms 后进行第 %d 次重连", nextInterval, m_reconnectAttempts);
         m_reconnectTimer->start(nextInterval);
     }
 }
@@ -183,7 +183,7 @@ void IPCClient::setAutoReconnectEnabled(bool enable)
         m_reconnectTimer->stop();
     }
     
-    LOG_INFO("IPCClient: 自动重连功能已%s", enable ? "启用" : "禁用");
+    LOG_I("IPCClient: 自动重连功能已%s", enable ? "启用" : "禁用");
 }
 
 bool IPCClient::autoReconnectEnabled() const
@@ -204,7 +204,7 @@ void IPCClient::setReconnectInterval(int interval)
     m_reconnectInterval = interval;
     m_reconnectTimer->setInterval(interval);
     
-    LOG_INFO("IPCClient: 重连间隔已设置为 %d 毫秒", interval);
+    LOG_I("IPCClient: 重连间隔已设置为 %d 毫秒", interval);
 }
 
 void IPCClient::setMaxReconnectAttempts(int attempts)
@@ -219,7 +219,7 @@ void IPCClient::setMaxReconnectAttempts(int attempts)
     
     m_maxReconnectAttempts = attempts;
     
-    LOG_INFO("IPCClient: 最大重连次数已设置为 %d 次", attempts);
+    LOG_I("IPCClient: 最大重连次数已设置为 %d 次", attempts);
 }
 
 void IPCClient::onSocketReadyRead()
@@ -237,13 +237,13 @@ void IPCClient::onSocketReadyRead()
     if (bytesRead < 0) {
         // 读取错误，可能是连接断开
         QString errorMsg = QString("读取消息失败: %1").arg(strerror(errno));
-        LOG_WARNING("IPCClient: %s", qPrintable(errorMsg));
+        LOG_W("IPCClient: %s", qPrintable(errorMsg));
         emit errorOccurred(errorMsg);
         disconnectFromServer();
         return;
     } else if (bytesRead == 0) {
         // 连接正常关闭（EOF）
-        LOG_INFO("IPCClient: 检测到服务器连接关闭");
+        LOG_I("IPCClient: 检测到服务器连接关闭");
         emit errorOccurred("服务器连接已关闭");
         disconnectFromServer();
         return;
@@ -254,11 +254,11 @@ void IPCClient::onSocketReadyRead()
         // 发送状态信息信号
         emit statusReceived(status);
         
-        LOG_DEBUG("IPCClient: 收到状态数据 - 充电枪ID: %d, 电量: %d, 电流: %.2f, 电压: %.2f", 
+        LOG_D("IPCClient: 收到状态数据 - 充电枪ID: %d, 电量: %d, 电流: %.2f, 电压: %.2f", 
                  status.gunId, status.batteryLevel, status.current, status.voltage);
     } else {
         // 收到不完整的消息，可能是连接出现问题
-        LOG_WARNING("IPCClient: 收到不完整的消息，字节数: %zd", bytesRead);
+        LOG_W("IPCClient: 收到不完整的消息，字节数: %zd", bytesRead);
         QString errorMsg = QString("收到不完整的消息，字节数: %1")
                             .arg(static_cast<int>(bytesRead));
         emit errorOccurred(errorMsg);
@@ -272,23 +272,23 @@ void IPCClient::onReconnectTimer()
         return;
     }
     
-    LOG_INFO("IPCClient: 执行第 %d 次自动重连尝试", m_reconnectAttempts);
+    LOG_I("IPCClient: 执行第 %d 次自动重连尝试", m_reconnectAttempts);
     
     // 尝试重新连接
     if (connectToServer()) {
-        LOG_INFO("IPCClient: 自动重连成功");
+        LOG_I("IPCClient: 自动重连成功");
     } else {
-        LOG_WARNING("IPCClient: 自动重连失败，剩余重连次数: %d", 
+        LOG_W("IPCClient: 自动重连失败，剩余重连次数: %d", 
                    m_maxReconnectAttempts - m_reconnectAttempts);
         
         // 如果未达到最大重连次数，继续安排下一次重连
         if (m_reconnectAttempts < m_maxReconnectAttempts) {
             // 计算重连间隔：首次使用默认间隔，之后每次翻倍但不超过60秒
             int nextInterval = (m_reconnectAttempts == 1) ? m_reconnectInterval : std::min(m_reconnectInterval * (1 << (m_reconnectAttempts - 1)), 60000);
-            LOG_INFO("IPCClient: 计划在 %dms 后进行下一次重连", nextInterval);
+            LOG_I("IPCClient: 计划在 %dms 后进行下一次重连", nextInterval);
             m_reconnectTimer->start(nextInterval);
         } else {
-            LOG_ERROR("IPCClient: 已达到最大重连次数 %d 次，停止自动重连", m_maxReconnectAttempts);
+            LOG_E("IPCClient: 已达到最大重连次数 %d 次，停止自动重连", m_maxReconnectAttempts);
             emit maxReconnectAttemptsReached();
         }
     }
@@ -306,7 +306,7 @@ void IPCClient::checkConnectionHealth()
     struct stat socketStat;
     if (stat(SOCKET_PATH, &socketStat) != 0) {
         // 套接字文件不存在，说明服务器可能已崩溃或套接字被删除
-        LOG_WARNING("IPCClient: 检测到套接字文件不存在，可能连接已断开");
+        LOG_W("IPCClient: 检测到套接字文件不存在，可能连接已断开");
         emit errorOccurred("检测到套接字文件不存在，连接已断开");
         disconnectFromServer();
         return;
@@ -320,7 +320,7 @@ void IPCClient::checkConnectionHealth()
         if (errno != EWOULDBLOCK && errno != EAGAIN) {
             // 其他错误表示连接可能已断开
             QString errorMsg = QString("连接健康检查失败: %1").arg(strerror(errno));
-            LOG_WARNING("IPCClient: %s", qPrintable(errorMsg));
+            LOG_W("IPCClient: %s", qPrintable(errorMsg));
             emit errorOccurred(errorMsg);
             disconnectFromServer();
         }

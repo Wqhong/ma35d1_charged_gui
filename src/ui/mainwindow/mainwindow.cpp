@@ -11,7 +11,7 @@
 #include <QScreen>
 #include <QDesktopWidget>
 #include <QMessageBox>
-#include "../../infrastructure/logging/logmanager.h"
+#include "../../infrastructure/logging/logmacros.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -84,8 +84,8 @@ MainWindow::MainWindow(QWidget *parent)
     checkAndAdaptScreenResolution();
 
     // 输出设置后的窗口大小日志
-    LOG_INFO("MainWindow: 窗口大小已自适应设置为 - 宽度: %d, 高度: %d", this->width(), this->height());
-    LOG_INFO("MainWindow: 全屏状态: %s", m_isFullScreen ? "是" : "否");
+    LOG_I("MainWindow: 窗口大小已自适应设置为 - 宽度: %d, 高度: %d", this->width(), this->height());
+    LOG_I("MainWindow: 全屏状态: %s", m_isFullScreen ? "是" : "否");
 
     // 初始化定时器更新时间
     m_timeTimer = new QTimer(this);
@@ -160,25 +160,25 @@ void MainWindow::switchToState(int gunId, Status status)
     // 判断充电枪ID是否有效
     if (gunId < 1 || gunId > 2)
     {
-        LOG_QERROR(QString("MainWindow: 无效的充电枪ID: %1，有效范围是1-2").arg(gunId));
+        QT_LOG_E(QString("MainWindow: 无效的充电枪ID: %1，有效范围是1-2").arg(gunId));
         return;
     }
 
     int index = gunId - 1;
     if (index < 0 || index >= 2)
     {
-        LOG_QERROR(QString("MainWindow: Invalid gun ID %1 in switchToState").arg(gunId));
+        QT_LOG_E(QString("MainWindow: Invalid gun ID %1 in switchToState").arg(gunId));
         return;
     }
 
     if (!m_gunUIs[index].stackedLayout)
     {
-        LOG_QERROR(QString("MainWindow: Stacked layout for gun %1 is not initialized").arg(gunId));
+        QT_LOG_E(QString("MainWindow: Stacked layout for gun %1 is not initialized").arg(gunId));
         return;
     }
 
     // 记录日志
-    LOG_DEBUG("MainWindow: 切换到充电枪%1的%2状态", gunId, static_cast<int>(status));
+    LOG_D("MainWindow: 切换到充电枪%1的%2状态", gunId, static_cast<int>(status));
 
     // 根据状态切换到对应的界面
     int layoutIndex = -1;
@@ -200,7 +200,7 @@ void MainWindow::switchToState(int gunId, Status status)
         layoutIndex = 4;
         break;
     default:
-        LOG_QWARNING(QString("MainWindow: Unknown status %1").arg(static_cast<int>(status)));
+        QT_LOG_W(QString("MainWindow: Unknown status %1").arg(static_cast<int>(status)));
         return;
     }
 
@@ -222,7 +222,7 @@ void MainWindow::switchToStandbyInterface()
     // 切换到当前选中充电枪的待机界面
     if (m_currentGunId < 1 || m_currentGunId > 2)
     {
-        LOG_QERROR(QString("MainWindow: 无效的充电枪ID: %1，有效范围是1-2").arg(m_currentGunId));
+        QT_LOG_E(QString("MainWindow: 无效的充电枪ID: %1，有效范围是1-2").arg(m_currentGunId));
         return;
     }
     
@@ -239,7 +239,7 @@ void MainWindow::switchToStandbyInterface()
             stackWidget->repaint();
         }
         
-        LOG_QINFO(QString("MainWindow: 切换到充电枪%1的待机界面").arg(m_currentGunId));
+        QT_LOG_I(QString("MainWindow: 切换到充电枪%1的待机界面").arg(m_currentGunId));
     }
 }
 
@@ -256,7 +256,7 @@ void MainWindow::switchToStartingInterface()
     // 切换到当前选中充电枪的启动界面
     if (m_currentGunId < 1 || m_currentGunId > 2)
     {
-        LOG_ERROR("MainWindow: 无效的充电枪ID: %d，有效范围是1-2", m_currentGunId);
+        LOG_E("MainWindow: 无效的充电枪ID: %d，有效范围是1-2", m_currentGunId);
         return;
     }
     
@@ -272,7 +272,7 @@ void MainWindow::switchToStartingInterface()
             stackWidget->repaint();
         }
         
-        LOG_INFO("MainWindow: 切换到充电枪%d的启动界面", m_currentGunId);
+        LOG_I("MainWindow: 切换到充电枪%d的启动界面", m_currentGunId);
     }
 }
 
@@ -282,7 +282,7 @@ void MainWindow::switchToChargingInterface()
     // 切换到当前选中充电枪的充电界面
     if (m_currentGunId < 1 || m_currentGunId > 2)
     {
-        LOG_ERROR("MainWindow: 无效的充电枪ID: %d，有效范围是1-2", m_currentGunId);
+        LOG_E("MainWindow: 无效的充电枪ID: %d，有效范围是1-2", m_currentGunId);
         return;
     }
     
@@ -298,7 +298,7 @@ void MainWindow::switchToChargingInterface()
             stackWidget->repaint();
         }
         
-        LOG_INFO("MainWindow: 切换到充电枪%d的充电界面", m_currentGunId);
+        LOG_I("MainWindow: 切换到充电枪%d的充电界面", m_currentGunId);
     }
 }
 
@@ -308,7 +308,7 @@ void MainWindow::switchToMaintenanceInterface()
     // 切换到当前选中充电枪的维护界面
     if (m_currentGunId < 1 || m_currentGunId > 2)
     {
-        LOG_ERROR("MainWindow: 无效的充电枪ID: %d，有效范围是1-2", m_currentGunId);
+        LOG_E("MainWindow: 无效的充电枪ID: %d，有效范围是1-2", m_currentGunId);
         return;
     }
     
@@ -324,19 +324,19 @@ void MainWindow::switchToMaintenanceInterface()
             stackWidget->repaint();
         }
         
-        LOG_INFO("MainWindow: 切换到充电枪%d的维护界面", m_currentGunId);
+        LOG_I("MainWindow: 切换到充电枪%d的维护界面", m_currentGunId);
     }
 }
 
 void MainWindow::showErrorMessage(const QString& message)
 {
-    LOG_ERROR("MainWindow: 显示错误消息: %s", message.toStdString().c_str());
+    LOG_E("MainWindow: 显示错误消息: %s", message.toStdString().c_str());
     QMessageBox::critical(this, tr("错误"), message);
 }
 
 void MainWindow::showNotification(const QString& message)
 {
-    LOG_INFO("MainWindow: 显示通知消息: %s", message.toStdString().c_str());
+    LOG_I("MainWindow: 显示通知消息: %s", message.toStdString().c_str());
     QMessageBox::information(this, tr("通知"), message);
 }
 
@@ -355,12 +355,12 @@ void MainWindow::closeEvent(QCloseEvent *event)
 // 重置IPC连接
 void MainWindow::resetIPCConnection()
 {
-    LOG_INFO("MainWindow: 触发IPC连接重置");
+    LOG_I("MainWindow: 触发IPC连接重置");
 
     if (m_chargeManager) {
         m_chargeManager->resetIPCConnection();
     } else {
-        LOG_WARNING("MainWindow: 充电管理器不存在，无法重置IPC连接");
+        LOG_W("MainWindow: 充电管理器不存在，无法重置IPC连接");
     }
 }
 
@@ -472,7 +472,7 @@ void MainWindow::createGunUI(int gunId)
 {
     int index = gunId - 1; // 0对应枪1，1对应枪2
     if (index < 0 || index >= 2) {
-        LOG_ERROR("MainWindow: Invalid gun ID %d", gunId);
+        LOG_E("MainWindow: Invalid gun ID %d", gunId);
         return;
     }
 
@@ -510,7 +510,7 @@ StandbyStatusWidget* MainWindow::getStandbyWidget(int gunId) const
 {
     int index = gunId - 1;
     if (index < 0 || index >= 2) {
-        LOG_ERROR("MainWindow: Invalid gun ID %d in getStandbyWidget", gunId);
+        LOG_E("MainWindow: Invalid gun ID %d in getStandbyWidget", gunId);
         return nullptr;
     }
     return m_gunUIs[index].standbyWidget;
@@ -520,7 +520,7 @@ StartingStatusWidget* MainWindow::getStartingWidget(int gunId) const
 {
     int index = gunId - 1;
     if (index < 0 || index >= 2) {
-        LOG_ERROR("MainWindow: Invalid gun ID %d in getStartingWidget", gunId);
+        LOG_E("MainWindow: Invalid gun ID %d in getStartingWidget", gunId);
         return nullptr;
     }
     return m_gunUIs[index].startingWidget;
@@ -530,7 +530,7 @@ ChargingStatusWidget* MainWindow::getChargingWidget(int gunId) const
 {
     int index = gunId - 1;
     if (index < 0 || index >= 2) {
-        LOG_ERROR("MainWindow: Invalid gun ID %d in getChargingWidget", gunId);
+        LOG_E("MainWindow: Invalid gun ID %d in getChargingWidget", gunId);
         return nullptr;
     }
     return m_gunUIs[index].chargingWidget;
@@ -540,7 +540,7 @@ ChargedStatusWidget* MainWindow::getChargedWidget(int gunId) const
 {
     int index = gunId - 1;
     if (index < 0 || index >= 2) {
-        LOG_ERROR("MainWindow: Invalid gun ID %d in getChargedWidget", gunId);
+        LOG_E("MainWindow: Invalid gun ID %d in getChargedWidget", gunId);
         return nullptr;
     }
     return m_gunUIs[index].chargedWidget;
@@ -550,7 +550,7 @@ MaintenanceWidget* MainWindow::getMaintenanceWidget(int gunId) const
 {
     int index = gunId - 1;
     if (index < 0 || index >= 2) {
-        LOG_ERROR("MainWindow: Invalid gun ID %d in getMaintenanceWidget", gunId);
+        LOG_E("MainWindow: Invalid gun ID %d in getMaintenanceWidget", gunId);
         return nullptr;
     }
     return m_gunUIs[index].maintenanceWidget;
@@ -586,7 +586,7 @@ MaintenanceWidget* MainWindow::getCurrentMaintenanceWidget() const
 void MainWindow::setCurrentGunId(int gunId)
 {
     if (gunId < 1 || gunId > 2) {
-        LOG_ERROR("MainWindow: Invalid gun ID %d in setCurrentGunId", gunId);
+        LOG_E("MainWindow: Invalid gun ID %d in setCurrentGunId", gunId);
         return;
     }
 
