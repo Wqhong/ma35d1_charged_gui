@@ -99,6 +99,30 @@ public:
      */
     void setLogFileMaxBackupCount(int maxBackupCount);
     
+private:
+    /**
+     * @brief 打开日志文件
+     * @return 是否打开成功
+     */
+    bool openLogFile();
+    
+    /**
+     * @brief 关闭日志文件
+     */
+    void closeLogFile();
+    
+    /**
+     * @brief 获取日志文件当前大小
+     * @return 文件大小（字节）
+     */
+    size_t getCurrentFileSize();
+    
+    /**
+     * @brief 执行日志文件滚动
+     * @return 是否滚动成功
+     */
+    bool rollLogFile();
+    
     /**
      * @brief 获取日志文件最大备份数量
      * @return 最大备份数量
@@ -129,21 +153,15 @@ private:
     mutable std::mutex m_mutex;                  ///< 互斥锁，用于线程安全
     
     /**
-     * @brief 打开日志文件
-     * @return 是否打开成功
-     */
-    bool openLogFile();
-    
-    /**
      * @brief 检查并执行日志文件滚动
      */
     void checkAndRollFile();
     
     /**
-     * @brief 获取日志文件当前大小
-     * @return 文件大小（字节）
+     * @brief 刷新文件输出缓冲区（不带锁版本，供内部调用）
+     * 注意：调用此方法前必须确保已经持有m_mutex锁
      */
-    std::streampos getFileSize() const;
+    void flushImpl();
     
     /**
      * @brief 执行日志文件滚动

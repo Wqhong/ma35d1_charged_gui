@@ -1,15 +1,19 @@
 #ifndef STDLOGGER_H
 #define STDLOGGER_H
 
-#include <string>
-#include <memory>
-#include <mutex>
-#include <fstream>
-#include <thread>
-#include <chrono>
 #include "ILogger.h"
 #include "ILogConfig.h"
 #include "ILogFormatter.h"
+#include "ILogAppender.h"
+#include "ConsoleAppender.h"
+#include "FileAppender.h"
+#include <mutex>
+#include <fstream>
+#include <string>
+#include <memory>
+#include <thread>
+#include <chrono>
+#include <vector>
 
 /**
  * @brief 标准日志实现类
@@ -147,6 +151,14 @@ explicit StdLogger(std::shared_ptr<ILogConfig> config,
      * @return 是否启用
      */
     bool isLevelEnabled(const std::string& moduleName, LogLevel level) const override;
+    
+    /**
+     * @brief 检查是否启用了指定模块和级别的日志（内部不带锁版本）
+     * @param moduleName 模块名称
+     * @param level 日志级别
+     * @return 是否启用
+     */
+    bool isLevelEnabledImpl(const std::string& moduleName, LogLevel level) const;
 
     /**
      * @brief 设置日志格式化器
@@ -196,6 +208,12 @@ explicit StdLogger(std::shared_ptr<ILogConfig> config,
      * @param message 日志消息
      */
     void fatal(const std::string& moduleName, const std::string& message) override;
+
+    /**
+     * @brief 获取所有日志输出器（非接口方法，内部使用）
+     * @return 日志输出器列表
+     */
+    std::vector<std::shared_ptr<ILogAppender>> getAppenders() const;
 
     /**
      * @brief 输出格式化调试日志（重载版本，带模块名和格式化参数）
@@ -287,9 +305,21 @@ explicit StdLogger(std::shared_ptr<ILogConfig> config,
     /**
      * @brief 清除所有日志输出器
      */
-    void clearAppenders() override;
+    void clearAppenders();
+    
+private:
+    /**
+     * @brief 清除所有日志输出器（内部不带锁版本）
+     */
+    void clearAppendersImpl();
 
 private:
+    /**
+     * @brief 添加日志输出器（内部不带锁版本）
+     * @param appender 日志输出器
+     */
+    void addAppenderImpl(std::shared_ptr<ILogAppender> appender);
+    
     /**
      * @brief 格式化日志消息
      * @param level 日志级别
@@ -341,8 +371,8 @@ private:
     std::shared_ptr<ILogFormatter> m_formatter;
     // 模块名称
     std::string m_moduleName;
-    // 互斥锁，保证线程安全
-    mutable std::mutex m_mutex;
+    // 递归互斥锁，避免递归获取同一把锁导致死锁
+    mutable std::recursive_mutex m_mutex;
     // 日志文件流
     std::ofstream m_logFile;
     // 日志文件路径
@@ -353,6 +383,12 @@ private:
     bool m_isInitialized;
     // 线程本地存储，用于优化性能
     static thread_local std::string m_threadLocalBuffer;
+    // 日志输出器列表
+    std::vector<std::shared_ptr<ILogAppender>> m_appenders;
+    // 控制台输出器
+    std::shared_ptr<ConsoleAppender> m_consoleAppender;
+    // 文件输出器
+    std::shared_ptr<FileAppender> m_fileAppender;
 };
 
 #endif // STDLOGGER_H

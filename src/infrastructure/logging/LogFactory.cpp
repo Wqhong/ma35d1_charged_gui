@@ -25,11 +25,9 @@ LogFactory& LogFactory::getInstance() {
  * @return 是否初始化成功
  */
 bool LogFactory::initialize(std::shared_ptr<ILogConfig> config) {
-    std::cout << "[DEBUG] LogFactory::initialize - 开始" << std::endl;
     std::lock_guard<std::mutex> lock(m_mutex);
     
     if (m_isInitialized) {
-        std::cout << "[DEBUG] LogFactory::initialize - 已初始化，关闭所有实例" << std::endl;
         // 已经初始化过，先关闭所有日志实例
         // 由于已经持有锁，直接调用无锁版本的关闭方法
         shutdownImpl();
@@ -39,28 +37,21 @@ bool LogFactory::initialize(std::shared_ptr<ILogConfig> config) {
     m_config = config;
     
     if (m_config) {
-        std::cout << "[DEBUG] LogFactory::initialize - 初始化配置" << std::endl;
         // 初始化配置
         if (!m_config->initialize()) {
-            std::cout << "[DEBUG] LogFactory::initialize - 配置初始化失败" << std::endl;
             return false;
         }
         
-        std::cout << "[DEBUG] LogFactory::initialize - 创建默认日志实例" << std::endl;
         // 创建默认日志实例
     m_defaultLogger = std::make_shared<StdLogger>(m_config, m_formatter);
         if (m_defaultLogger) {
-            std::cout << "[DEBUG] LogFactory::initialize - 初始化默认日志实例" << std::endl;
             if (!m_defaultLogger->initialize()) {
-                std::cout << "[DEBUG] LogFactory::initialize - 默认日志实例初始化失败" << std::endl;
                 return false;
             }
         }
-        std::cout << "[DEBUG] LogFactory::initialize - 默认日志实例创建成功" << std::endl;
     }
     
     m_isInitialized = true;
-    std::cout << "[DEBUG] LogFactory::initialize - 完成" << std::endl;
     return true;
 }
 

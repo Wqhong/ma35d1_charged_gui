@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <sstream>
 #include <filesystem>
+#include <algorithm>
 #include "StdLogConfig.h"
 #include "StdLogFormatter.h"
 
@@ -39,16 +40,13 @@ StdLogger::~StdLogger() {
  * @return 是否初始化成功
  */
 bool StdLogger::initialize() {
-    std::cout << "[DEBUG] StdLogger::initialize - 开始 (模块: " << m_moduleName << ")" << std::endl;
-    std::lock_guard<std::mutex> lock(m_mutex);
+    std::unique_lock<decltype(m_mutex)> lock(m_mutex);
     
     if (m_isInitialized) {
-        std::cout << "[DEBUG] StdLogger::initialize - 已经初始化，直接返回" << std::endl;
         return true;
     }
     
     if (!m_config) {
-        std::cout << "[DEBUG] StdLogger::initialize - 没有配置对象，创建默认配置" << std::endl;
         m_config = std::make_shared<StdLogConfig>();
         m_config->initialize();
     }
@@ -59,18 +57,56 @@ bool StdLogger::initialize() {
         m_formatter->initialize();
     }
     
-    // 如果启用了文件输出，打开日志文件
-    if (m_config->isFileOutputEnabled()) {
-        std::cout << "[DEBUG] StdLogger::initialize - 启用了文件输出，尝试打开日志文件" << std::endl;
-        if (!openLogFile()) {
-            std::cout << "[DEBUG] StdLogger::initialize - 打开日志文件失败" << std::endl;
-            return false;
+    // 清空旧的输出器 - 使用无锁版本避免死锁
+    clearAppendersImpl();
+    
+    // 创建并添加控制台输出器（如果启用）
+    if (m_config->isConsoleOutputEnabled()) {
+        m_consoleAppender = std::make_shared<ConsoleAppender>();
+        m_consoleAppender->setFormatter(m_formatter);
+        m_consoleAppender->setLogLevel(m_config->getGlobalLogLevel());
+        m_consoleAppender->setColorOutputEnabled(true);
+        
+        // 释放锁，在锁外初始化appender
+        lock.unlock();
+        
+        // 初始化appender
+        bool consoleInitialized = m_consoleAppender->initialize();
+        
+        // 重新获取锁
+        lock.lock();
+        
+        // 如果初始化成功，添加appender
+        if (consoleInitialized) {
+            addAppenderImpl(m_consoleAppender);
         }
-        std::cout << "[DEBUG] StdLogger::initialize - 打开日志文件成功" << std::endl;
+    }
+    
+    // 创建并添加文件输出器（如果启用）
+    if (m_config->isFileOutputEnabled()) {
+        m_fileAppender = std::make_shared<FileAppender>();
+        m_fileAppender->setFormatter(m_formatter);
+        m_fileAppender->setLogLevel(m_config->getGlobalLogLevel());
+        m_fileAppender->setLogFilePath(m_config->getLogFilePath());
+        m_fileAppender->setLogFileMaxSize(m_config->getMaxLogFileSize());
+        m_fileAppender->setLogFileMaxBackupCount(m_config->getLogFileBackupCount());
+        
+        // 释放锁，在锁外初始化appender
+        lock.unlock();
+        
+        // 初始化appender
+        bool fileInitialized = m_fileAppender->initialize();
+        
+        // 重新获取锁
+        lock.lock();
+        
+        // 如果初始化成功，添加appender
+        if (fileInitialized) {
+            addAppenderImpl(m_fileAppender);
+        }
     }
     
     m_isInitialized = true;
-    std::cout << "[DEBUG] StdLogger::initialize - 完成" << std::endl;
     return true;
 }
 
@@ -79,13 +115,20 @@ bool StdLogger::initialize() {
  * @param level 日志级别
  */
 void StdLogger::setLogLevel(LogLevel level) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    std::lock_guard<decltype(m_mutex)> lock(m_mutex);
     
     if (m_config) {
         if (m_moduleName.empty()) {
             m_config->setGlobalLogLevel(level);
         } else {
             m_config->setModuleLogLevel(m_moduleName, level);
+        }
+    }
+    
+    // 同步更新所有appender的日志级别
+    for (const auto& appender : m_appenders) {
+        if (appender) {
+            appender->setLogLevel(level);
         }
     }
 }
@@ -95,7 +138,7 @@ void StdLogger::setLogLevel(LogLevel level) {
  * @return 当前日志级别
  */
 LogLevel StdLogger::getLogLevel() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    std::lock_guard<decltype(m_mutex)> lock(m_mutex);
     
     if (m_config) {
         if (m_moduleName.empty()) {
@@ -114,7 +157,7 @@ LogLevel StdLogger::getLogLevel() const {
  * @param enable 是否启用控制台输出
  */
 void StdLogger::setConsoleOutputEnabled(bool enable) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    std::lock_guard<decltype(m_mutex)> lock(m_mutex);
     
     if (m_config) {
         m_config->setConsoleOutputEnabled(enable);
@@ -126,7 +169,7 @@ void StdLogger::setConsoleOutputEnabled(bool enable) {
  * @return 控制台输出是否启用
  */
 bool StdLogger::isConsoleOutputEnabled() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    std::lock_guard<decltype(m_mutex)> lock(m_mutex);
     
     if (m_config) {
         return m_config->isConsoleOutputEnabled();
@@ -140,11 +183,28 @@ bool StdLogger::isConsoleOutputEnabled() const {
  * @brief 关闭日志系统
  */
 void StdLogger::shutdown() {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    std::vector<std::shared_ptr<ILogAppender>> appendersCopy;
+    bool wasInitialized = false;
     
-    if (m_isInitialized) {
-        closeLogFile();
-        m_isInitialized = false;
+    {
+        std::lock_guard<decltype(m_mutex)> lock(m_mutex);
+        
+        if (m_isInitialized) {
+            // 先复制appenders列表
+            appendersCopy = m_appenders;
+            m_appenders.clear();
+            m_isInitialized = false;
+            wasInitialized = true;
+        }
+    }
+    
+    // 在锁外关闭所有appenders
+    if (wasInitialized) {
+        for (const auto& appender : appendersCopy) {
+            if (appender) {
+                appender->close();
+            }
+        }
     }
 }
 
@@ -254,8 +314,40 @@ bool StdLogger::isLevelEnabled(LogLevel level) const {
  * @return 是否启用
  */
 bool StdLogger::isLevelEnabled(const std::string& moduleName, LogLevel level) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    // 先在锁内获取必要的配置信息
+    std::shared_ptr<ILogConfig> config;
+    std::string currentModuleName;
+    {
+        std::lock_guard<decltype(m_mutex)> lock(m_mutex);
+        config = m_config;
+        currentModuleName = m_moduleName;
+    }
     
+    // 在锁外进行判断，避免在持有锁期间调用外部方法
+    if (!config) {
+        // 默认只有INFO及以上级别启用
+        return level >= LogLevel::INFO;
+    }
+    
+    LogLevel configLevel;
+    if (moduleName.empty() && !currentModuleName.empty()) {
+        configLevel = config->getModuleLogLevel(currentModuleName);
+    } else if (!moduleName.empty()) {
+        configLevel = config->getModuleLogLevel(moduleName);
+    } else {
+        configLevel = config->getGlobalLogLevel();
+    }
+    
+    return level >= configLevel;
+}
+
+/**
+ * @brief 检查是否启用了指定模块和级别的日志（内部不带锁版本）
+ * @param moduleName 模块名称
+ * @param level 日志级别
+ * @return 是否启用
+ */
+bool StdLogger::isLevelEnabledImpl(const std::string& moduleName, LogLevel level) const {
     if (!m_config) {
         // 默认只有INFO及以上级别启用
         return level >= LogLevel::INFO;
@@ -324,76 +416,66 @@ std::string StdLogger::formatLogMessage(LogLevel level, const char* format, va_l
  * @param message 日志消息
  */
 void StdLogger::writeLog(LogLevel level, const std::string& message) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    // 检查初始化状态
+    bool isInitialized;
+    {
+        std::lock_guard<decltype(m_mutex)> lock(m_mutex);
+        isInitialized = m_isInitialized;
+    }
     
-    if (!m_isInitialized) {
+    if (!isInitialized) {
         return;
     }
     
-    // 简化版本的日志记录 - 仅在控制台输出启用时输出（避免不必要的flush操作）
-    if (m_config && m_config->isConsoleOutputEnabled()) {
-        // 不使用颜色，避免可能的终端兼容性问题
-        if (level == LogLevel::ERROR || level == LogLevel::FATAL) {
-            std::cerr << message;
-            std::cerr.flush();
-        } else {
-            std::cout << message;
-            std::cout.flush();
+    // 创建日志事件（在锁外）
+    LogEvent event;
+    event.level = level;
+    event.message = message;
+    event.timestamp = getCurrentDateTime();
+    
+    // 获取线程ID
+    std::stringstream threadIdStream;
+    threadIdStream << std::this_thread::get_id();
+    event.threadId = threadIdStream.str();
+    
+    // 设置其他事件属性
+    event.fileName = "";
+    event.lineNumber = 0;
+    
+    // 获取模块名称和appenders列表
+    std::string moduleName;
+    std::vector<std::shared_ptr<ILogAppender>> appendersCopy;
+    {
+        std::lock_guard<decltype(m_mutex)> lock(m_mutex);
+        moduleName = m_moduleName;
+        appendersCopy.reserve(m_appenders.size());
+        for (const auto& appender : m_appenders) {
+            if (appender) {
+                appendersCopy.push_back(appender);
+            }
         }
     }
     
-    // 文件输出
-    if (m_config && m_config->isFileOutputEnabled() && m_logFile.is_open()) {
-        // 写入消息
-        m_logFile << message;
-        // 刷新到磁盘以确保日志被写入
-        m_logFile.flush();
-        // 更新当前日志文件大小
-        m_currentLogFileSize += message.size();
+    // 设置模块名称
+    event.moduleName = moduleName;
+    
+    // 在锁外使用所有已注册的Appender输出日志
+    for (const auto& appender : appendersCopy) {
+        if (appender) {
+            if (appender->isLevelEnabled(level)) {
+                appender->append(event);
+            }
+        }
     }
 }
 
 /**
  * @brief 检查并可能滚动日志文件
+ * 注意：此方法已弃用，日志滚动功能现在由FileAppender负责
  */
 void StdLogger::checkAndRollLogFile() {
-    if (!m_config || !m_logFile.is_open() || m_logFilePath.empty()) {
-        return;
-    }
-    
-    size_t maxSize = m_config->getMaxLogFileSize();
-    if (maxSize > 0 && m_currentLogFileSize >= maxSize) {
-        // 需要滚动日志文件
-        closeLogFile();
-        
-        // 备份旧的日志文件
-        size_t backupCount = m_config->getLogFileBackupCount();
-        if (backupCount > 0) {
-            // 先删除最老的备份文件
-            std::string lastBackupPath = m_logFilePath + "." + std::to_string(backupCount);
-            if (std::filesystem::exists(lastBackupPath)) {
-                std::filesystem::remove(lastBackupPath);
-            }
-            
-            // 重命名现有的备份文件
-            for (size_t i = backupCount; i > 1; --i) {
-                std::string oldBackupPath = m_logFilePath + "." + std::to_string(i - 1);
-                std::string newBackupPath = m_logFilePath + "." + std::to_string(i);
-                if (std::filesystem::exists(oldBackupPath)) {
-                    std::filesystem::rename(oldBackupPath, newBackupPath);
-                }
-            }
-            
-            // 重命名当前日志文件为第一个备份
-            if (std::filesystem::exists(m_logFilePath)) {
-                std::string firstBackupPath = m_logFilePath + ".1";
-                std::filesystem::rename(m_logFilePath, firstBackupPath);
-            }
-        }
-        
-        // 打开新的日志文件
-        openLogFile();
-    }
+    // 不再使用直接文件操作进行日志滚动，日志滚动功能现在由FileAppender负责
+    // 保留此方法以保持向后兼容性
 }
 
 /**
@@ -438,14 +520,8 @@ std::string StdLogger::getLogLevelString(LogLevel level) const {
     }
 }
 
-/**
- * @brief 打开日志文件
- * @return 是否成功打开
- */
 bool StdLogger::openLogFile() {
-    std::cout << "[DEBUG] StdLogger::openLogFile - 开始" << std::endl;
     if (!m_config) {
-        std::cout << "[DEBUG] StdLogger::openLogFile - 没有配置对象" << std::endl;
         return false;
     }
     
@@ -453,44 +529,28 @@ bool StdLogger::openLogFile() {
     if (m_logFilePath.empty()) {
         // 如果没有指定日志文件路径，使用默认路径
         m_logFilePath = "/tmp/charger_gui.log";
-        std::cout << "[DEBUG] StdLogger::openLogFile - 使用默认日志文件路径: " << m_logFilePath << std::endl;
-    } else {
-        std::cout << "[DEBUG] StdLogger::openLogFile - 使用配置的日志文件路径: " << m_logFilePath << std::endl;
     }
     
     // 确保日志文件目录存在
-    std::cout << "[DEBUG] StdLogger::openLogFile - 检查日志文件目录" << std::endl;
     std::filesystem::path logDir = std::filesystem::path(m_logFilePath).parent_path();
     if (!std::filesystem::exists(logDir)) {
-        std::cout << "[DEBUG] StdLogger::openLogFile - 日志文件目录不存在，尝试创建: " << logDir << std::endl;
         try {
             std::filesystem::create_directories(logDir);
-            std::cout << "[DEBUG] StdLogger::openLogFile - 日志文件目录创建成功" << std::endl;
         } catch (const std::exception& e) {
-            std::cout << "[DEBUG] StdLogger::openLogFile - 创建日志文件目录失败: " << e.what() << std::endl;
             return false;
         }
-    } else {
-        std::cout << "[DEBUG] StdLogger::openLogFile - 日志文件目录已存在" << std::endl;
     }
     
     // 以追加模式打开日志文件
-    std::cout << "[DEBUG] StdLogger::openLogFile - 尝试打开日志文件" << std::endl;
     m_logFile.open(m_logFilePath, std::ios::out | std::ios::app);
     if (!m_logFile.is_open()) {
-        std::cout << "[DEBUG] StdLogger::openLogFile - 打开日志文件失败" << std::endl;
         return false;
     }
     
-    std::cout << "[DEBUG] StdLogger::openLogFile - 打开日志文件成功" << std::endl;
-    
     // 获取当前日志文件大小
-    std::cout << "[DEBUG] StdLogger::openLogFile - 获取日志文件大小" << std::endl;
     m_logFile.seekp(0, std::ios::end);
     m_currentLogFileSize = m_logFile.tellp();
-    std::cout << "[DEBUG] StdLogger::openLogFile - 日志文件大小: " << m_currentLogFileSize << " 字节" << std::endl;
     
-    std::cout << "[DEBUG] StdLogger::openLogFile - 完成" << std::endl;
     return true;
 }
 
@@ -510,7 +570,7 @@ void StdLogger::closeLogFile() {
  * @param formatter 日志格式化器
  */
 void StdLogger::setFormatter(std::shared_ptr<ILogFormatter> formatter) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    std::lock_guard<decltype(m_mutex)> lock(m_mutex);
     m_formatter = formatter;
 }
 
@@ -519,7 +579,7 @@ void StdLogger::setFormatter(std::shared_ptr<ILogFormatter> formatter) {
  * @return 日志格式化器
  */
 std::shared_ptr<ILogFormatter> StdLogger::getFormatter() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    std::lock_guard<decltype(m_mutex)> lock(m_mutex);
     return m_formatter;
 }
 
@@ -866,7 +926,7 @@ void StdLogger::log(LogLevel level, const std::string& moduleName, const char* f
  * @param config 日志配置对象
  */
 void StdLogger::setConfig(std::shared_ptr<ILogConfig> config) {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    std::lock_guard<decltype(m_mutex)> lock(m_mutex);
     m_config = config;
 }
 
@@ -875,8 +935,24 @@ void StdLogger::setConfig(std::shared_ptr<ILogConfig> config) {
  * @return 日志配置对象
  */
 std::shared_ptr<ILogConfig> StdLogger::getConfig() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
+    std::lock_guard<decltype(m_mutex)> lock(m_mutex);
     return m_config;
+}
+
+/**
+ * @brief 添加日志输出器（内部不带锁版本）
+ * @param appender 日志输出器
+ */
+void StdLogger::addAppenderImpl(std::shared_ptr<ILogAppender> appender) {
+    // 注意：这个方法假设已经在锁的保护下调用，
+    // 但initialize是在锁外进行的，避免锁顺序问题
+    if (appender) {
+        // 检查是否已存在该输出器
+        auto it = std::find(m_appenders.begin(), m_appenders.end(), appender);
+        if (it == m_appenders.end()) {
+            m_appenders.push_back(appender);
+        }
+    }
 }
 
 /**
@@ -884,8 +960,17 @@ std::shared_ptr<ILogConfig> StdLogger::getConfig() const {
  * @param appender 日志输出器
  */
 void StdLogger::addAppender(std::shared_ptr<ILogAppender> appender) {
-    // 目前StdLogger不支持多个输出器，这里只是空实现
-    (void)appender; // 避免未使用参数的警告
+    if (!appender) {
+        return;
+    }
+    
+    // 在锁外初始化appender，避免锁顺序问题
+    if (!appender->initialize()) {
+        return;
+    }
+    
+    std::lock_guard<decltype(m_mutex)> lock(m_mutex);
+    addAppenderImpl(appender);
 }
 
 /**
@@ -893,13 +978,42 @@ void StdLogger::addAppender(std::shared_ptr<ILogAppender> appender) {
  * @param appender 日志输出器
  */
 void StdLogger::removeAppender(std::shared_ptr<ILogAppender> appender) {
-    // 目前StdLogger不支持多个输出器，这里只是空实现
-    (void)appender; // 避免未使用参数的警告
+    std::lock_guard<decltype(m_mutex)> lock(m_mutex);
+    
+    if (appender) {
+        auto it = std::find(m_appenders.begin(), m_appenders.end(), appender);
+        if (it != m_appenders.end()) {
+            (*it)->close();
+            m_appenders.erase(it);
+        }
+    }
+}
+
+/**
+ * @brief 清除所有日志输出器（内部不带锁版本）
+ */
+void StdLogger::clearAppendersImpl() {
+    for (const auto& appender : m_appenders) {
+        if (appender) {
+            appender->close();
+        }
+    }
+    m_appenders.clear();
 }
 
 /**
  * @brief 清除所有日志输出器
  */
 void StdLogger::clearAppenders() {
-    // 目前StdLogger不支持多个输出器，这里只是空实现
+    std::lock_guard<decltype(m_mutex)> lock(m_mutex);
+    clearAppendersImpl();
+}
+
+/**
+ * @brief 获取所有日志输出器
+ * @return 日志输出器列表
+ */
+std::vector<std::shared_ptr<ILogAppender>> StdLogger::getAppenders() const {
+    std::lock_guard<decltype(m_mutex)> lock(m_mutex);
+    return m_appenders;
 }

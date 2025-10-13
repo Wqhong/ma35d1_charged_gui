@@ -152,8 +152,9 @@ TEST_F(LoggerTest, BasicLoggingTest) {
     const std::string errorMsg = "Error message test";
     const std::string fatalMsg = "Fatal message test";
 
-    logger->debug("%s", debugMsg.c_str());
-    logger->info("%s", infoMsg.c_str());
+    // 使用只接受字符串参数的版本，避免方法重载歧义
+    logger->debug(debugMsg);
+    logger->info(infoMsg);
     logger->warning("%s", warningMsg.c_str());
     logger->error("%s", errorMsg.c_str());
     logger->fatal("%s", fatalMsg.c_str());
@@ -174,14 +175,22 @@ TEST_F(LoggerTest, LogLevelFilterTest) {
     // 设置日志级别为WARNING
     logger->setLogLevel(LogLevel::WARNING);
 
+    // 验证日志级别设置是否生效
+    EXPECT_FALSE(logger->isLevelEnabled(LogLevel::DEBUG));
+    EXPECT_FALSE(logger->isLevelEnabled(LogLevel::INFO));
+    EXPECT_TRUE(logger->isLevelEnabled(LogLevel::WARNING));
+    EXPECT_EQ(logger->getLogLevel(), LogLevel::WARNING);
+    EXPECT_EQ(config->getModuleLogLevel("TestModule"), LogLevel::WARNING);
+
     // 尝试记录不同级别的日志
     const std::string debugMsg = "This debug message should not appear";
     const std::string infoMsg = "This info message should not appear";
     const std::string warningMsg = "This warning message should appear";
 
-    logger->debug("%s", debugMsg.c_str());
-    logger->info("%s", infoMsg.c_str());
-    logger->warning("%s", warningMsg.c_str());
+    // 使用只接受字符串参数的版本，避免方法重载歧义
+    logger->debug(debugMsg);
+    logger->info(infoMsg);
+    logger->warning(warningMsg);
 
     // 关闭日志器以确保所有数据都写入文件
     logger->shutdown();

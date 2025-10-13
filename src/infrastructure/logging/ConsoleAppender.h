@@ -2,6 +2,7 @@
 #define __CONSOLEAPPENDER_H__
 
 #include "ILogAppender.h"
+#include <mutex>
 
 /**
  * @brief 控制台日志输出器
@@ -84,6 +85,7 @@ private:
     LogLevel m_logLevel;                        ///< 日志输出级别阈值
     bool m_colorEnabled;                        ///< 是否启用彩色输出
     bool m_isInitialized;                       ///< 是否已初始化
+    mutable std::mutex m_mutex;                 ///< 互斥锁，用于线程安全
     
     /**
      * @brief 根据日志级别获取控制台颜色代码
