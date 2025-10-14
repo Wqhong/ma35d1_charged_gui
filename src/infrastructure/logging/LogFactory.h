@@ -8,6 +8,7 @@
 #include "ILogger.h"
 #include "ILogConfig.h"
 #include "ILogFormatter.h"
+#include "AsyncLogger.h"
 
 /**
  * @brief 日志工厂类
@@ -114,6 +115,12 @@ private:
     // 日志格式化器
     std::shared_ptr<ILogFormatter> m_formatter;
     
+    // 异步日志启用标志
+    bool m_asyncLoggingEnabled{false};
+    
+    // 异步日志队列大小
+    size_t m_asyncQueueSize{1024};
+    
     /**
      * @brief 创建默认日志实例
      * @return 默认日志实例
@@ -126,6 +133,36 @@ private:
      * @return 指定模块的日志实例
      */
     std::shared_ptr<ILogger> createModuleLogger(const std::string& moduleName);
+    
+    /**
+     * @brief 创建异步日志包装器
+     * @param appender 要包装的日志输出器
+     * @return 异步日志包装器
+     */
+    std::shared_ptr<ILogAppender> createAsyncWrapper(std::shared_ptr<ILogAppender> appender);
+public:
+    /**
+     * @brief 启用异步日志功能
+     * @param queueSize 异步日志队列大小
+     */
+    void enableAsyncLogging(size_t queueSize = 1024);
+    
+    /**
+     * @brief 禁用异步日志功能
+     */
+    void disableAsyncLogging();
+    
+    /**
+     * @brief 检查异步日志是否启用
+     * @return 异步日志是否启用
+     */
+    bool isAsyncLoggingEnabled() const;
+    
+    /**
+     * @brief 设置异步日志队列大小
+     * @param queueSize 队列大小
+     */
+    void setAsyncQueueSize(size_t queueSize);
 };
 
 // 全局便捷方法

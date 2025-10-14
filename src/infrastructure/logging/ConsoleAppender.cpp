@@ -40,7 +40,7 @@ bool ConsoleAppender::initialize() {
  * @return 是否输出成功
  */
 bool ConsoleAppender::append(const LogEvent& event) {
-    if (!m_isInitialized || !isLevelEnabled(event.level)) {
+    if (!m_isInitialized || !isLevelEnabled(event.getLevel())) {
         return false;
     }
     
@@ -54,19 +54,19 @@ bool ConsoleAppender::append(const LogEvent& event) {
             formattedMessage = m_formatter->format(event);
         } else {
             // 否则使用简单的格式化
-            formattedMessage = event.message;
+            formattedMessage = event.getMessage();
         }
         
         // 根据日志级别和是否启用彩色输出决定输出到标准输出还是标准错误
-        if (event.level >= LogLevel::ERROR) {
+        if (event.getLevel() >= LogLevel::ERROR) {
             if (m_colorEnabled) {
-                std::cerr << getColorCode(event.level) << formattedMessage << getResetColorCode() << std::endl;
+                std::cerr << getColorCode(event.getLevel()) << formattedMessage << getResetColorCode() << std::endl;
             } else {
                 std::cerr << formattedMessage << std::endl;
             }
         } else {
             if (m_colorEnabled) {
-                std::cout << getColorCode(event.level) << formattedMessage << getResetColorCode() << std::endl;
+                std::cout << getColorCode(event.getLevel()) << formattedMessage << getResetColorCode() << std::endl;
             } else {
                 std::cout << formattedMessage << std::endl;
             }

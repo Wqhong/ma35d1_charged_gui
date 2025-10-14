@@ -378,18 +378,8 @@ std::string StdLogger::formatLogMessage(LogLevel level, const char* format, va_l
     
     // 使用日志格式化器格式化完整的日志消息
     if (m_formatter) {
-        LogEvent event;
-        event.level = level;
-        event.moduleName = m_moduleName;
-        event.message = content;
-        event.timestamp = getCurrentDateTime();
-        // 直接获取线程ID
-        std::stringstream threadIdStream;
-        threadIdStream << std::this_thread::get_id();
-        event.threadId = threadIdStream.str();
-        // fileName和lineNumber这里无法获取，设为空和0
-        event.fileName = "";
-        event.lineNumber = 0;
+        // 创建LogEvent对象
+        LogEvent event(level, m_moduleName, content);
         return m_formatter->format(event);
     }
     
@@ -428,20 +418,6 @@ void StdLogger::writeLog(LogLevel level, const std::string& message) {
     }
     
     // 创建日志事件（在锁外）
-    LogEvent event;
-    event.level = level;
-    event.message = message;
-    event.timestamp = getCurrentDateTime();
-    
-    // 获取线程ID
-    std::stringstream threadIdStream;
-    threadIdStream << std::this_thread::get_id();
-    event.threadId = threadIdStream.str();
-    
-    // 设置其他事件属性
-    event.fileName = "";
-    event.lineNumber = 0;
-    
     // 获取模块名称和appenders列表
     std::string moduleName;
     std::vector<std::shared_ptr<ILogAppender>> appendersCopy;
@@ -456,8 +432,8 @@ void StdLogger::writeLog(LogLevel level, const std::string& message) {
         }
     }
     
-    // 设置模块名称
-    event.moduleName = moduleName;
+    // 创建LogEvent对象
+    LogEvent event(level, moduleName, message);
     
     // 在锁外使用所有已注册的Appender输出日志
     for (const auto& appender : appendersCopy) {

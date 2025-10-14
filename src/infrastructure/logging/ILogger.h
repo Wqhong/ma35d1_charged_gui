@@ -4,26 +4,7 @@
 #include <string>
 #include <cstdarg>
 #include <memory>
-
-// 日志级别枚举
-enum class LogLevel {
-    DEBUG = 0,   // 调试信息，仅在开发环境使用
-    INFO = 1,    // 普通信息，记录正常运行状态
-    WARNING = 2, // 警告信息，不影响程序运行但需要关注
-    ERROR = 3,   // 错误信息，发生了错误但程序仍能继续运行
-    FATAL = 4    // 致命错误，程序无法继续运行
-};
-
-// 日志事件结构体
-struct LogEvent {
-    LogLevel level;
-    std::string moduleName;
-    std::string message;
-    std::string timestamp;
-    std::string threadId;
-    std::string fileName;
-    int lineNumber;
-};
+#include "LogEvent.h"
 
 // 前向声明
 class ILogConfig;

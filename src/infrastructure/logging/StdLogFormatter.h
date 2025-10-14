@@ -114,6 +114,20 @@ private:
      * @return 线程ID的字符串表示
      */
     std::string getThreadIdString() const;
+    
+    /**
+     * @brief 获取指定线程ID的字符串表示
+     * @param threadId 线程ID
+     * @return 线程ID的字符串表示
+     */
+    std::string getThreadIdString(const std::thread::id& threadId) const;
+    
+    /**
+     * @brief 格式化时间戳
+     * @param timestamp 时间戳
+     * @return 格式化后的时间字符串
+     */
+    std::string formatTimestamp(const std::chrono::system_clock::time_point& timestamp) const;
 
 private:
     std::string m_logFormat;          // 日志格式字符串

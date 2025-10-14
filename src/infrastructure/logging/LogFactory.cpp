@@ -1,5 +1,6 @@
 #include "LogFactory.h"
 #include "StdLogger.h"
+#include "AsyncLogger.h"
 #include <iostream>
 
 /**
@@ -43,7 +44,7 @@ bool LogFactory::initialize(std::shared_ptr<ILogConfig> config) {
         }
         
         // 创建默认日志实例
-    m_defaultLogger = std::make_shared<StdLogger>(m_config, m_formatter);
+        m_defaultLogger = std::make_shared<StdLogger>(m_config, m_formatter);
         if (m_defaultLogger) {
             if (!m_defaultLogger->initialize()) {
                 return false;
@@ -242,4 +243,58 @@ void LogFactory::clearAllLoggersImpl() {
 void LogFactory::clearAllLoggers() {
     std::lock_guard<std::mutex> lock(m_mutex);
     clearAllLoggersImpl();
+}
+
+std::shared_ptr<ILogAppender> LogFactory::createAsyncWrapper(std::shared_ptr<ILogAppender> appender) {
+    if (!appender || !m_asyncLoggingEnabled) {
+        return appender;
+    }
+    
+    return std::make_shared<AsyncLogger>(appender, m_asyncQueueSize);
+}
+
+void LogFactory::enableAsyncLogging(size_t queueSize) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    
+    if (!m_asyncLoggingEnabled) {
+        m_asyncLoggingEnabled = true;
+        m_asyncQueueSize = queueSize;
+        
+        // 重新创建所有日志实例以使用异步输出器
+        shutdownImpl();
+        clearAllLoggersImpl();
+        
+        if (m_config) {
+            m_config->initialize();
+        }
+    }
+}
+
+void LogFactory::disableAsyncLogging() {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    
+    if (m_asyncLoggingEnabled) {
+        m_asyncLoggingEnabled = false;
+        
+        // 重新创建所有日志实例以使用同步输出器
+        shutdownImpl();
+        clearAllLoggersImpl();
+        
+        if (m_config) {
+            m_config->initialize();
+        }
+    }
+}
+
+bool LogFactory::isAsyncLoggingEnabled() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_asyncLoggingEnabled;
+}
+
+void LogFactory::setAsyncQueueSize(size_t queueSize) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    
+    if (queueSize > 0) {
+        m_asyncQueueSize = queueSize;
+    }
 }

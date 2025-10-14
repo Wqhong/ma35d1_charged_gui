@@ -60,7 +60,7 @@ bool FileAppender::initialize() {
  * @return 是否输出成功
  */
 bool FileAppender::append(const LogEvent& event) {
-    if (!m_isInitialized || !isLevelEnabled(event.level) || !m_fileStream.is_open()) {
+    if (!m_isInitialized || !isLevelEnabled(event.getLevel()) || !m_fileStream.is_open()) {
         return false;
     }
 
@@ -73,7 +73,7 @@ bool FileAppender::append(const LogEvent& event) {
             formattedMessage = m_formatter->format(event);
         } else {
             // 否则使用简单的格式化
-            formattedMessage = event.message;
+            formattedMessage = event.getMessage();
         }
 
         // 写入日志到文件

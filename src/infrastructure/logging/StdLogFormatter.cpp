@@ -49,21 +49,21 @@ std::string StdLogFormatter::format(const LogEvent& event) {
     if (m_includeDateTime) {
         pos = formatTemplate.find("%datetime%");
         if (pos != std::string::npos) {
-            formatTemplate.replace(pos, 10, event.timestamp.empty() ? getCurrentDateTime() : event.timestamp);
+            formatTemplate.replace(pos, 10, formatTimestamp(event.getTimestamp()));
         }
     }
     
     // 添加日志级别
     pos = formatTemplate.find("%level%");
     if (pos != std::string::npos) {
-        formatTemplate.replace(pos, 7, getLogLevelString(event.level));
+        formatTemplate.replace(pos, 7, getLogLevelString(event.getLevel()));
     }
     
     // 如果有模块名称，添加模块名称
-    if (!event.moduleName.empty()) {
+    if (!event.getModule().empty()) {
         pos = formatTemplate.find("%module%");
         if (pos != std::string::npos) {
-            formatTemplate.replace(pos, 8, "[" + event.moduleName + "]");
+            formatTemplate.replace(pos, 8, "[" + event.getModule() + "]");
         }
     }
     
@@ -71,15 +71,15 @@ std::string StdLogFormatter::format(const LogEvent& event) {
     if (m_includeThreadId) {
         pos = formatTemplate.find("%threadid%");
         if (pos != std::string::npos) {
-            formatTemplate.replace(pos, 10, "(T:" + (event.threadId.empty() ? getThreadIdString() : event.threadId) + ")");
+            formatTemplate.replace(pos, 10, "(T:" + getThreadIdString(event.getThreadId()) + ")");
         }
     }
     
     // 如果配置了包含文件信息，添加文件信息
-    if (m_includeFileInfo && !event.fileName.empty()) {
+    if (m_includeFileInfo && !event.getFile().empty()) {
         pos = formatTemplate.find("%fileinfo%");
         if (pos != std::string::npos) {
-            std::string fileInfo = event.fileName + ":" + std::to_string(event.lineNumber);
+            std::string fileInfo = event.getFile() + ":" + std::to_string(event.getLine());
             formatTemplate.replace(pos, 11, "(" + fileInfo + ")");
         }
     }
@@ -87,7 +87,7 @@ std::string StdLogFormatter::format(const LogEvent& event) {
     // 替换实际的日志消息
     pos = formatTemplate.find("%message%");
     if (pos != std::string::npos) {
-        formatTemplate.replace(pos, 9, event.message);
+        formatTemplate.replace(pos, 9, event.getMessage());
     }
     
     // 如果没有使用模板，使用默认格式
@@ -97,39 +97,39 @@ std::string StdLogFormatter::format(const LogEvent& event) {
         
         // 如果配置了包含日期时间，添加日期时间
         if (m_includeDateTime) {
-            formattedMessage += (event.timestamp.empty() ? getCurrentDateTime() : event.timestamp);
+            formattedMessage += formatTimestamp(event.getTimestamp());
             formattedMessage += " ";
         }
         
         // 添加日志级别
-        formattedMessage += getLogLevelString(event.level);
+        formattedMessage += getLogLevelString(event.getLevel());
         formattedMessage += " ";
         
         // 如果有模块名称，添加模块名称
-        if (!event.moduleName.empty()) {
+        if (!event.getModule().empty()) {
             formattedMessage += "[";
-            formattedMessage += event.moduleName;
+            formattedMessage += event.getModule();
             formattedMessage += "] ";
         }
         
         // 如果配置了包含线程ID，添加线程ID
         if (m_includeThreadId) {
             formattedMessage += "(T:";
-            formattedMessage += (event.threadId.empty() ? getThreadIdString() : event.threadId);
+            formattedMessage += getThreadIdString(event.getThreadId());
             formattedMessage += ") ";
         }
         
         // 如果配置了包含文件信息，添加文件信息
-        if (m_includeFileInfo && !event.fileName.empty()) {
+        if (m_includeFileInfo && !event.getFile().empty()) {
             formattedMessage += "(";
-            formattedMessage += event.fileName;
+            formattedMessage += event.getFile();
             formattedMessage += ":";
-            formattedMessage += std::to_string(event.lineNumber);
+            formattedMessage += std::to_string(event.getLine());
             formattedMessage += ") ";
         }
         
         // 添加实际的日志消息
-        formattedMessage += event.message;
+        formattedMessage += event.getMessage();
     } else {
         formattedMessage = formatTemplate;
     }
@@ -277,4 +277,35 @@ std::string StdLogFormatter::getThreadIdString() const {
     std::stringstream threadIdStream;
     threadIdStream << std::this_thread::get_id();
     return threadIdStream.str();
+}
+
+/**
+ * @brief 获取指定线程ID的字符串表示
+ * @param threadId 线程ID
+ * @return 线程ID的字符串表示
+ */
+std::string StdLogFormatter::getThreadIdString(const std::thread::id& threadId) const {
+    std::stringstream threadIdStream;
+    threadIdStream << threadId;
+    return threadIdStream.str();
+}
+
+/**
+ * @brief 格式化时间戳
+ * @param timestamp 时间戳
+ * @return 格式化后的时间字符串
+ */
+std::string StdLogFormatter::formatTimestamp(const std::chrono::system_clock::time_point& timestamp) const {
+    auto now_c = std::chrono::system_clock::to_time_t(timestamp);
+    
+    char buffer[64];
+    std::strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M:%S", std::localtime(&now_c));
+    
+    // 添加毫秒部分
+    auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(timestamp.time_since_epoch()) % 1000;
+    
+    std::stringstream ss;
+    ss << buffer << "." << std::setw(3) << std::setfill('0') << ms.count();
+    
+    return ss.str();
 }
