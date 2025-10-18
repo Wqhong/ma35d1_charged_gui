@@ -15,40 +15,40 @@
 #define LOG_DEBUG(format, ...) \
 { \
     auto logger = LogFactory::getInstance().getLogger("default"); \
-    if (logger && logger->isLevelEnabled(LogLevel::DEBUG)) { \
-        logger->debugFormat("default", format, ##__VA_ARGS__); \
+    if (logger && logger->isLevelEnabled(std::string("default"), LogLevel::DEBUG)) { \
+        logger->debugFormat(std::string("default"), format, ##__VA_ARGS__); \
     } \
 }
 
 #define LOG_INFO(format, ...) \
 { \
     auto logger = LogFactory::getInstance().getLogger("default"); \
-    if (logger && logger->isLevelEnabled(LogLevel::INFO)) { \
-        logger->infoFormat("default", format, ##__VA_ARGS__); \
+    if (logger && logger->isLevelEnabled(std::string("default"), LogLevel::INFO)) { \
+        logger->infoFormat(std::string("default"), format, ##__VA_ARGS__); \
     } \
 }
 
 #define LOG_WARNING(format, ...) \
 { \
     auto logger = LogFactory::getInstance().getLogger("default"); \
-    if (logger && logger->isLevelEnabled(LogLevel::WARNING)) { \
-        logger->warningFormat("default", format, ##__VA_ARGS__); \
+    if (logger && logger->isLevelEnabled(std::string("default"), LogLevel::WARNING)) { \
+        logger->warningFormat(std::string("default"), format, ##__VA_ARGS__); \
     } \
 }
 
 #define LOG_ERROR(format, ...) \
 { \
     auto logger = LogFactory::getInstance().getLogger("default"); \
-    if (logger && logger->isLevelEnabled(LogLevel::ERROR)) { \
-        logger->errorFormat("default", format, ##__VA_ARGS__); \
+    if (logger && logger->isLevelEnabled(std::string("default"), LogLevel::ERROR)) { \
+        logger->errorFormat(std::string("default"), format, ##__VA_ARGS__); \
     } \
 }
 
 #define LOG_FATAL(format, ...) \
 { \
     auto logger = LogFactory::getInstance().getLogger("default"); \
-    if (logger && logger->isLevelEnabled(LogLevel::FATAL)) { \
-        logger->fatalFormat("default", format, ##__VA_ARGS__); \
+    if (logger && logger->isLevelEnabled(std::string("default"), LogLevel::FATAL)) { \
+        logger->fatalFormat(std::string("default"), format, ##__VA_ARGS__); \
     } \
 }
 
@@ -56,40 +56,40 @@
 #define LOG_DEBUG_MODULE(module, format, ...) \
 { \
     auto logger = LogFactory::getInstance().getLogger(module); \
-    if (logger && logger->isLevelEnabled(LogLevel::DEBUG)) { \
-        logger->debugFormat(module, format, ##__VA_ARGS__); \
+    if (logger && logger->isLevelEnabled(std::string(module), LogLevel::DEBUG)) { \
+        logger->debugFormat(std::string(module), format, ##__VA_ARGS__); \
     } \
 }
 
 #define LOG_INFO_MODULE(module, format, ...) \
 { \
     auto logger = LogFactory::getInstance().getLogger(module); \
-    if (logger && logger->isLevelEnabled(LogLevel::INFO)) { \
-        logger->infoFormat(module, format, ##__VA_ARGS__); \
+    if (logger && logger->isLevelEnabled(std::string(module), LogLevel::INFO)) { \
+        logger->infoFormat(std::string(module), format, ##__VA_ARGS__); \
     } \
 }
 
 #define LOG_WARNING_MODULE(module, format, ...) \
 { \
     auto logger = LogFactory::getInstance().getLogger(module); \
-    if (logger && logger->isLevelEnabled(LogLevel::WARNING)) { \
-        logger->warningFormat(module, format, ##__VA_ARGS__); \
+    if (logger && logger->isLevelEnabled(std::string(module), LogLevel::WARNING)) { \
+        logger->warningFormat(std::string(module), format, ##__VA_ARGS__); \
     } \
 }
 
 #define LOG_ERROR_MODULE(module, format, ...) \
 { \
     auto logger = LogFactory::getInstance().getLogger(module); \
-    if (logger && logger->isLevelEnabled(LogLevel::ERROR)) { \
-        logger->errorFormat(module, format, ##__VA_ARGS__); \
+    if (logger && logger->isLevelEnabled(std::string(module), LogLevel::ERROR)) { \
+        logger->errorFormat(std::string(module), format, ##__VA_ARGS__); \
     } \
 }
 
 #define LOG_FATAL_MODULE(module, format, ...) \
 { \
     auto logger = LogFactory::getInstance().getLogger(module); \
-    if (logger && logger->isLevelEnabled(LogLevel::FATAL)) { \
-        logger->fatalFormat(module, format, ##__VA_ARGS__); \
+    if (logger && logger->isLevelEnabled(std::string(module), LogLevel::FATAL)) { \
+        logger->fatalFormat(std::string(module), format, ##__VA_ARGS__); \
     } \
 }
 

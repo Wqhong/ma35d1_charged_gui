@@ -61,7 +61,7 @@ echo_info "配置日志系统接口测试项目..."
 mkdir -p "${BUILD_DIR}/logging_interface"
 cd "${BUILD_DIR}/logging_interface" && cmake "${LOGGING_TEST_SRC_DIR}" -DCMAKE_BUILD_TYPE=Debug \
     -DCMAKE_PREFIX_PATH=${PROJECT_ROOT}/third_party \
-    -DBUILD_TESTING=OFF 2>&1 | tee -a "${LOG_FILE}"
+    -DBUILD_TESTING=ON 2>&1 | tee -a "${LOG_FILE}"
 
 # 检查CMake配置是否成功
 if [ $? -ne 0 ]; then
@@ -79,6 +79,8 @@ cd "${BUILD_DIR}/logging_interface" && make -j$(nproc) 2>&1 | tee -a "${LOG_FILE
 LOGGING_TEST_EXECUTABLE="${BUILD_DIR}/logging_interface/test_bin/logging_interface_test"
 if [ ! -f "${LOGGING_TEST_EXECUTABLE}" ]; then
     echo_error "日志系统接口测试构建未生成可执行文件!"
+    echo_error "尝试查找其他可能的测试可执行文件..."
+    find "${BUILD_DIR}/logging_interface" -name "*test*" -type f -executable
     exit 1
 fi
 
@@ -98,6 +100,16 @@ rm -f /tmp/charger_gui_test.log /tmp/charger_gui_test_config.ini /tmp/interface_
 # 运行日志系统接口测试可执行文件
 echo_info "开始执行日志系统接口测试..."
 "${LOGGING_TEST_EXECUTABLE}" 2>&1 | tee -a "${LOG_FILE}"
+
+# 检查测试结果
+if [ $? -eq 0 ]; then
+    echo_success "日志系统单元测试全部通过!"
+else
+    echo_error "日志系统单元测试失败!"
+    exit 1
+fi
+
+echo_success "日志系统综合测试构建和运行完成!"
 LOGGING_TEST_EXIT_CODE=$?
 
 echo_info "日志系统接口测试完成，退出码: ${LOGGING_TEST_EXIT_CODE}"
