@@ -52,7 +52,8 @@ std::vector<ChargingSessionPtr> MemorySessionRepository::getSessionsByGun(int gu
     std::lock_guard<std::mutex> lock(m_mutex);
     std::vector<ChargingSessionPtr> result;
     
-    for (const auto &[id, session] : m_sessions) {
+    for (const auto &sessionPair : m_sessions) {
+        const auto &session = sessionPair.second;
         if (session->getGunId() == gunId) {
             result.push_back(session);
         }
@@ -73,8 +74,9 @@ std::vector<ChargingSessionPtr> MemorySessionRepository::getSessionsByTimeRange(
     // 在实际实现中，应该从会话对象中获取准确的时间信息进行比较
     
     // 为了简化，这里返回所有会话
-    for (const auto &[id, session] : m_sessions) {
+    for (const auto &sessionPair : m_sessions) {
         // 实际项目中应该添加时间比较逻辑
+        const auto &session = sessionPair.second;
         result.push_back(session);
     }
     
@@ -87,7 +89,8 @@ std::vector<ChargingSessionPtr> MemorySessionRepository::getAllSessions()
     std::lock_guard<std::mutex> lock(m_mutex);
     std::vector<ChargingSessionPtr> result;
     
-    for (const auto &[id, session] : m_sessions) {
+    for (const auto &sessionPair : m_sessions) {
+        const auto &session = sessionPair.second;
         result.push_back(session);
     }
     
@@ -140,7 +143,8 @@ float MemorySessionRepository::getTotalEnergy(const QDateTime &startTime, const 
     // 同样，这里做简化处理
     // 在实际实现中，应该基于会话的时间信息进行过滤
     
-    for (const auto &[id, session] : m_sessions) {
+    for (const auto &sessionPair : m_sessions) {
+        const auto &session = sessionPair.second;
         totalEnergy += session->getEnergy();
     }
     
@@ -156,7 +160,8 @@ float MemorySessionRepository::getTotalRevenue(const QDateTime &startTime, const
     // 同样，这里做简化处理
     // 在实际实现中，应该基于会话的时间信息进行过滤
     
-    for (const auto &[id, session] : m_sessions) {
+    for (const auto &sessionPair : m_sessions) {
+        const auto &session = sessionPair.second;
         totalRevenue += session->getChargedAmount();
     }
     

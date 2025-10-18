@@ -1,4 +1,5 @@
 #include "uistatemanager.h"
+#include <QObject>
 #include "../infrastructure/logging/logmacros.h"
 #include "../../api/interfacedefinitions.h"
 #include <QTimer>
@@ -24,20 +25,20 @@ UIStateManager::UIStateManager(MainWindow *mainWindow, BusinessInterface *busine
     for (int i = 0; i < 2; i++) {
         m_gunStates[i] = AppState::Standby;
     }
-    
+
     // 订阅事件总线中的事件
     EventBus::instance()->subscribe<StateChangedEvent>([this](const StateChangedEvent& event) {
         this->handleStateChangedEvent(event);
     });
-    
+
     EventBus::instance()->subscribe<UserActionEvent>([this](const UserActionEvent& event) {
         this->handleUserActionEvent(event);
     });
-    
+
     EventBus::instance()->subscribe<IPCConnectionChangedEvent>([this](const IPCConnectionChangedEvent& event) {
         this->handleIPCConnectionChangedEvent(event);
     });
-    
+
     EventBus::instance()->subscribe<SystemMessageEvent>([this](const SystemMessageEvent& event) {
         this->handleSystemMessageEvent(event);
     });
@@ -62,31 +63,31 @@ void UIStateManager::initialize()
     m_autoSwitchTimer->start(refreshInterval);
 
     LOG_D("UIStateManager: UI refresh timer started, interval: %d ms (30 times per second)", refreshInterval);
-    
+
     // 如果有businessInterface，保持向后兼容
     if (m_businessInterface) {
         LOG_D("UIStateManager: Initializing with BusinessInterface for backward compatibility");
-        
+
         // 连接状态变化信号
         connect(m_businessInterface, &BusinessInterface::stateChanged, this, &UIStateManager::onStateChanged);
-        
+
         // 注册状态变化处理函数
         m_businessInterface->registerStateChangeHandler(AppState::Standby, [this](AppState state, const BusinessData &data) {
             this->switchToState(state, data);
         });
-        
+
         m_businessInterface->registerStateChangeHandler(AppState::Starting, [this](AppState state, const BusinessData &data) {
             this->switchToState(state, data);
         });
-        
+
         m_businessInterface->registerStateChangeHandler(AppState::Charging, [this](AppState state, const BusinessData &data) {
             this->switchToState(state, data);
         });
-        
+
         m_businessInterface->registerStateChangeHandler(AppState::Charged, [this](AppState state, const BusinessData &data) {
             this->switchToState(state, data);
         });
-        
+
         m_businessInterface->registerStateChangeHandler(AppState::Maintenance, [this](AppState state, const BusinessData &data) {
             this->switchToState(state, data);
         });
@@ -97,7 +98,7 @@ void UIStateManager::initialize()
             BusinessData data;
             data.gunId = i;
             data.gunState = ChargerDataTypes::GunState::DISCONNECTED;
-            
+
             StateChangedEvent event(AppState::Standby, data);
             EventBus::instance()->publish(event);
         }
@@ -117,7 +118,7 @@ void UIStateManager::onStateChanged(AppState state, const BusinessData &data)
     // 通过事件总线发布状态变化事件
     StateChangedEvent event(state, data);
     EventBus::instance()->publish(event);
-    
+
     // 保留原始逻辑以保持向后兼容性
     // 更新对应充电枪的状态
     m_gunStates[data.gunId - 1] = state;
@@ -169,13 +170,13 @@ void UIStateManager::refreshUI()
         // 只更新实际收到数据的充电枪的UI，不复制数据给未启用的充电枪
         // 这样可以避免未启用的充电枪状态异常变化
         updateUIData(defaultData);
-        
+
         // 发布充电参数更新事件
         if (defaultData.gunId >= 1 && defaultData.gunId <= 2) {
-            ChargingParamsUpdatedEvent event(defaultData.gunId, 
-                                           defaultData.soc, 
-                                           defaultData.current, 
-                                           defaultData.voltage, 
+            ChargingParamsUpdatedEvent event(defaultData.gunId,
+                                           defaultData.soc,
+                                           defaultData.current,
+                                           defaultData.voltage,
                                            defaultData.chargingTime);
             EventBus::instance()->publish(event);
         }
@@ -189,7 +190,7 @@ void UIStateManager::refreshUI()
             data.current = 0;
             data.voltage = 0;
             data.chargingTime = 0;
-            
+
             // 发布充电参数更新事件
             ChargingParamsUpdatedEvent event(gunId, data.soc, data.current, data.voltage, data.chargingTime);
             EventBus::instance()->publish(event);
@@ -341,16 +342,16 @@ void UIStateManager::updateUIData(const BusinessData &data)
 
 void UIStateManager::handleStateChangedEvent(const StateChangedEvent& event)
 {
-    LOG_D("UIStateManager: Handling state changed event to %d for gun %d", 
+    LOG_D("UIStateManager: Handling state changed event to %d for gun %d",
              static_cast<int>(event.state), event.data.gunId);
-    
+
     // 更新对应充电枪的状态
     if (event.data.gunId >= 1 && event.data.gunId <= 2) {
         m_gunStates[event.data.gunId - 1] = event.state;
-        
+
         // 切换到对应的UI状态
         switchToState(event.state, event.data);
-        
+
         // 更新UI数据
         updateUIData(event.data);
     } else {
@@ -360,22 +361,22 @@ void UIStateManager::handleStateChangedEvent(const StateChangedEvent& event)
 
 void UIStateManager::handleUserActionEvent(const UserActionEvent& event)
 {
-    LOG_D("UIStateManager: Handling user action event: %d, gunId: %d", 
+    LOG_D("UIStateManager: Handling user action event: %d, gunId: %d",
              static_cast<int>(event.action), event.gunId);
-    
+
     if (!m_mainWindow) {
         LOG_W("UIStateManager: m_mainWindow is nullptr, cannot handle user action");
         return;
     }
-    
+
     // 验证充电枪ID的有效性
-    if (event.action != UserActionEvent::ResetIPCConnection && event.action != UserActionEvent::ToggleFullScreen && 
+    if (event.action != UserActionEvent::ResetIPCConnection && event.action != UserActionEvent::ToggleFullScreen &&
         (event.gunId < 1 || event.gunId > 2)) {
-        LOG_E("UIStateManager: Invalid gun ID %d for user action %d", 
+        LOG_E("UIStateManager: Invalid gun ID %d for user action %d",
                  event.gunId, static_cast<int>(event.action));
         return;
     }
-    
+
     // 根据用户操作执行相应的UI操作
     switch (event.action) {
     case UserActionEvent::ScanCodeCharging:
@@ -402,7 +403,7 @@ void UIStateManager::handleUserActionEvent(const UserActionEvent& event)
         m_mainWindow->toggleFullScreen();
         break;
     default:
-        LOG_W("UIStateManager: Unknown user action: %d with gunId: %d", 
+        LOG_W("UIStateManager: Unknown user action: %d with gunId: %d",
                    static_cast<int>(event.action), event.gunId);
         break;
     }
@@ -415,8 +416,8 @@ void UIStateManager::handleIPCConnectionChangedEvent(const IPCConnectionChangedE
     case IPCConnectionChangedEvent::Connected: {
         LOG_D("IPC连接已建立: %s", qPrintable(event.message));
         // 发布系统消息事件
-        SystemMessageEvent systemEvent(SystemMessageEvent::Success, 
-                                      "连接成功", 
+        SystemMessageEvent systemEvent(SystemMessageEvent::Success,
+                                      "连接成功",
                                       "已成功连接到业务处理模块");
         EventBus::instance()->publish(systemEvent);
         break;
@@ -424,8 +425,8 @@ void UIStateManager::handleIPCConnectionChangedEvent(const IPCConnectionChangedE
     case IPCConnectionChangedEvent::Disconnected: {
         LOG_D("IPC连接已断开: %s", qPrintable(event.message));
         // 发布系统消息事件
-        SystemMessageEvent disconnectEvent(SystemMessageEvent::Warning, 
-                                         "连接断开", 
+        SystemMessageEvent disconnectEvent(SystemMessageEvent::Warning,
+                                         "连接断开",
                                          "与业务处理模块的连接已断开");
         EventBus::instance()->publish(disconnectEvent);
         break;
@@ -436,14 +437,14 @@ void UIStateManager::handleIPCConnectionChangedEvent(const IPCConnectionChangedE
     case IPCConnectionChangedEvent::Error: {
         LOG_E("IPC连接错误: %s", qPrintable(event.message));
         // 发布系统消息事件
-        SystemMessageEvent errorEvent(SystemMessageEvent::Error, 
-                                    "连接错误", 
+        SystemMessageEvent errorEvent(SystemMessageEvent::Error,
+                                    "连接错误",
                                     event.message);
         EventBus::instance()->publish(errorEvent);
         break;
     }
     default:
-        LOG_W("UIStateManager: Unknown IPC connection state: %d", static_cast<int>(event.state));
+        LOG_W("Unknown IPC connection state: %d", static_cast<int>(event.state));
         break;
     }
 }
@@ -451,11 +452,8 @@ void UIStateManager::handleIPCConnectionChangedEvent(const IPCConnectionChangedE
 void UIStateManager::handleSystemMessageEvent(const SystemMessageEvent& event)
 {
     // 处理系统消息
-    LOG_D("系统消息 (type: %d): %s - %s", 
-             static_cast<int>(event.type), 
-             qPrintable(event.title), 
-             qPrintable(event.message));
-    
+    LOG_D("System message event handled");
+
     // 这里可以添加消息弹窗或状态栏消息等UI反馈
     // 由于我们在UI层，可能需要在MainWindow中添加显示消息的方法
 }

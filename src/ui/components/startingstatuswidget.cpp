@@ -160,8 +160,8 @@ void StartingStatusWidget::createPaymentButton(QHBoxLayout *layout, const QStrin
     QFrame *buttonFrame = new QFrame(this);
     // 移除边框，使用与周围一致的背景色
     buttonFrame->setStyleSheet(
-        "QFrame { background-color: transparent; border-radius: 10px; }" 
-        "QFrame:hover { background-color: #e6f2ff; }" 
+        "QFrame { background-color: transparent; border-radius: 10px; }"
+        "QFrame:hover { background-color: #e6f2ff; }"
         "QFrame:pressed { background-color: #d4eaff; }"
     );
     buttonFrame->setFixedSize(140, 100); // 调整按钮尺寸，适合一行文本显示
@@ -202,7 +202,7 @@ void StartingStatusWidget::createPaymentButton(QHBoxLayout *layout, const QStrin
     textLabel->setObjectName("textLabel" + text); // 设置对象名以便在点击处理中识别
     applyTextLabelProperties(textLabel, text); // 使用统一的属性应用函数
     buttonInnerLayout->addWidget(textLabel, 0, Qt::AlignCenter); // 调整权重，适合一行显示
-    
+
     // 将按钮添加到布局
     layout->addWidget(buttonFrame);
 }
@@ -211,10 +211,10 @@ void StartingStatusWidget::createPaymentButton(QHBoxLayout *layout, const QStrin
 bool StartingStatusWidget::eventFilter(QObject *obj, QEvent *event)
 {
     // 检查是否是按钮的鼠标按下事件
-    if (event->type() == QEvent::MouseButtonPress && 
-        qobject_cast<QFrame*>(obj) && 
+    if (event->type() == QEvent::MouseButtonPress &&
+        qobject_cast<QFrame*>(obj) &&
         (obj->objectName() == "刷卡" || obj->objectName() == "POS刷卡" || obj->objectName() == "VIN识别")) {
-        
+
         QMouseEvent *mouseEvent = static_cast<QMouseEvent*>(event);
         if (mouseEvent->button() == Qt::LeftButton) {
             // 存储被点击按钮的名称
@@ -222,7 +222,7 @@ bool StartingStatusWidget::eventFilter(QObject *obj, QEvent *event)
             onPaymentButtonClicked();
         }
     }
-    
+
     // 调用父类的事件过滤器
     return BaseWidget::eventFilter(obj, event);
 }
@@ -233,21 +233,21 @@ void StartingStatusWidget::onPaymentButtonClicked()
     // 查找对应的文本标签
     QString textLabelName = "textLabel" + m_lastClickedButtonName;
     QLabel *textLabel = findChild<QLabel*>(textLabelName);
-    
+
     if (textLabel) {
         // 保存原始文本
         QString originalText = textLabel->text();
-        
+
         // 切换为提示文本
         textLabel->setText(tr("功能暂不支持"));
         textLabel->setStyleSheet("font-size: 14px; color: #ff6b6b; font-weight: bold;");
-        
+
         // 3秒后恢复原始文本和样式
         QTimer::singleShot(3000, [this, textLabel, originalText]() {
             textLabel->setText(originalText);
             textLabel->setStyleSheet("font-size: 14px; color: #333; font-weight: 500;");
         });
-        
+
         // 记录点击日志
         LOG_D("StartingStatusWidget: Payment button clicked: %s", m_lastClickedButtonName.toStdString().c_str());
     }

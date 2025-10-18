@@ -178,7 +178,7 @@ void MainWindow::switchToState(int gunId, Status status)
     }
 
     // 记录日志
-    LOG_D("MainWindow: 切换到充电枪%1的%2状态", gunId, static_cast<int>(status));
+    LOG_D("MainWindow: 切换到充电枪%d的%d状态", gunId, static_cast<int>(status));
 
     // 根据状态切换到对应的界面
     int layoutIndex = -1;
@@ -613,23 +613,23 @@ void MainWindow::setCurrentGunId(int gunId)
     // 确保在切换充电枪之前，基准尺寸已经计算完成
     if (m_baseWidth == 0 || m_baseHeight == 0) {
         // 如果基准尺寸尚未计算，先调用forceContentAdaptation计算基准尺寸
-        LOG_INFO("MainWindow: 首次切换充电枪ID: %d，先计算基准窗口大小", gunId);
+        LOG_I("MainWindow: 首次切换充电枪ID: %d，先计算基准窗口大小", gunId);
         forceContentAdaptation();
     }
 
     // 立即强制应用基准大小，确保窗口大小不会先自适应再调整导致的高度异常
-    LOG_INFO("MainWindow: 切换充电枪后立即应用基准窗口大小: 宽度=%d, 高度=%d", m_baseWidth, m_baseHeight);
+    LOG_I("MainWindow: 切换充电枪后立即应用基准窗口大小: 宽度=%d, 高度=%d", m_baseWidth, m_baseHeight);
     resize(m_baseWidth, m_baseHeight);
 
     // 在切换充电枪后进行内容自适应调整
     if (m_isFullScreen) {
         // 全屏模式下，确保内容正确适应全屏
-        LOG_INFO("MainWindow: 全屏模式下切换充电枪ID: %d，调整内容适应全屏", gunId);
+        LOG_INFO("MainWindow", "全屏模式下切换充电枪ID: %d，调整内容适应全屏", gunId);
         forceContentAdaptation();
         showFullScreen(); // 确保仍保持全屏状态
     } else {
         // 窗口模式下，调整窗口适应内容
-        LOG_INFO("MainWindow: 窗口模式下切换充电枪ID: %d，调整窗口适应内容", gunId);
+        LOG_INFO("MainWindow", "窗口模式下切换充电枪ID: %d，调整窗口适应内容", gunId);
         resetWindowSizeConstraints();
         forceContentAdaptation();
     }
@@ -648,7 +648,7 @@ void MainWindow::updateGunStatus(int gunId, ChargerDataTypes::GunState state)
     }
 
     if (!button) {
-        LOG_ERROR("MainWindow: Invalid gun ID %d", gunId);
+        LOG_ERROR("MainWindow", "Invalid gun ID %d", gunId);
         return;
     }
 
@@ -757,19 +757,19 @@ void MainWindow::checkAndAdaptScreenResolution()
     QRect screenGeometry = screen->availableGeometry();
     QSize screenSize = screenGeometry.size();
 
-    LOG_INFO("MainWindow: 屏幕分辨率 - 宽度: %d, 高度: %d", screenSize.width(), screenSize.height());
-    LOG_INFO("MainWindow: 内容自适应大小 - 宽度: %d, 高度: %d", m_idealSize.width(), m_idealSize.height());
+    LOG_INFO("MainWindow", "屏幕分辨率 - 宽度: %d, 高度: %d", screenSize.width(), screenSize.height());
+    LOG_INFO("MainWindow", "内容自适应大小 - 宽度: %d, 高度: %d", m_idealSize.width(), m_idealSize.height());
 
     // 检查屏幕分辨率是否足够显示自适应内容大小
     if (screenSize.width() < m_idealSize.width() * 0.8 || screenSize.height() < m_idealSize.height() * 0.8) {
         // 分辨率严重不足，强制全屏并缩放内容
-        LOG_INFO("MainWindow: 屏幕分辨率严重不足，强制全屏并适配");
+        LOG_INFO("MainWindow", "屏幕分辨率严重不足，强制全屏并适配");
         showFullScreen();
         m_isFullScreen = true;
         adjustSize(); // 确保内容在全屏下正确调整
     } else if (screenSize.width() < m_idealSize.width() || screenSize.height() < m_idealSize.height()) {
         // 分辨率略小，以窗口模式显示并适配屏幕大小
-        LOG_INFO("MainWindow: 屏幕分辨率略小，适配窗口大小");
+        LOG_INFO("MainWindow", "屏幕分辨率略小，适配窗口大小");
         resize(qMin(m_idealSize.width(), screenSize.width()), qMin(m_idealSize.height(), screenSize.height()));
         resetWindowSizeConstraints();
     } else {
@@ -787,14 +787,14 @@ void MainWindow::toggleFullScreen()
         this->showNormal();
         resize(m_lastWindowedSize);
         resetWindowSizeConstraints(); // 允许调整窗口大小
-        LOG_INFO("MainWindow: 已切换到窗口模式 - 窗口大小: %dx%d", m_lastWindowedSize.width(), m_lastWindowedSize.height());
+        LOG_INFO("MainWindow", "已切换到窗口模式 - 窗口大小: %dx%d", m_lastWindowedSize.width(), m_lastWindowedSize.height());
     } else {
         // 保存当前窗口大小
         m_lastWindowedSize = this->size();
 
         // 从窗口切换到全屏模式
         this->showFullScreen();
-        LOG_INFO("MainWindow: 已切换到全屏模式 - 保存窗口大小: %dx%d", m_lastWindowedSize.width(), m_lastWindowedSize.height());
+        LOG_INFO("MainWindow", "已切换到全屏模式 - 保存窗口大小: %dx%d", m_lastWindowedSize.width(), m_lastWindowedSize.height());
     }
 
     m_isFullScreen = !m_isFullScreen;
@@ -856,7 +856,7 @@ void MainWindow::forceContentAdaptation()
                 QSize actualSize = stackWidget->size();
                 maxWidth = qMax(maxWidth, qMax(sizeHint.width(), actualSize.width()));
                 maxHeight = qMax(maxHeight, qMax(sizeHint.height(), actualSize.height()));
-                LOG_INFO("MainWindow: 计算充电枪%d界面尺寸 - sizeHint: %dx%d, actualSize: %dx%d", 
+                LOG_INFO("MainWindow", "计算充电枪%d界面尺寸 - sizeHint: %dx%d, actualSize: %dx%d", 
                     gunId, sizeHint.width(), sizeHint.height(), actualSize.width(), actualSize.height());
                 
                 // 如果不是当前选中的充电枪，暂时保持显示但透明度设为0
@@ -883,12 +883,12 @@ void MainWindow::forceContentAdaptation()
             }
         }
         
-        LOG_INFO("MainWindow: 设置基准窗口大小(考虑所有充电枪界面): 宽度=%d, 高度=%d", m_baseWidth, m_baseHeight);
+        LOG_INFO("MainWindow", "设置基准窗口大小(考虑所有充电枪界面): 宽度=%d, 高度=%d", m_baseWidth, m_baseHeight);
     }
     
     // 后续调整时，保持基准大小不变
     if (width() != m_baseWidth || height() != m_baseHeight) {
-        LOG_INFO("MainWindow: 标准化窗口大小 - 从(宽度=%d, 高度=%d) 调整到(宽度=%d, 高度=%d)", width(), height(), m_baseWidth, m_baseHeight);
+        LOG_INFO("MainWindow", "标准化窗口大小 - 从(宽度=%d, 高度=%d) 调整到(宽度=%d, 高度=%d)", width(), height(), m_baseWidth, m_baseHeight);
         resize(m_baseWidth, m_baseHeight);
     }
     
@@ -900,7 +900,7 @@ void MainWindow::forceContentAdaptation()
         resetWindowSizeConstraints();
     }
     
-    LOG_INFO("MainWindow: 内容自适应调整后窗口大小 - 宽度: %d, 高度: %d", width(), height());
+    LOG_INFO("MainWindow", "内容自适应调整后窗口大小 - 宽度: %d, 高度: %d", width(), height());
 }
 
 // 处理全屏/窗口切换按钮点击

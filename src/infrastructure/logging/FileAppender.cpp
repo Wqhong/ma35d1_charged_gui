@@ -1,9 +1,46 @@
 #include "FileAppender.h"
 #include <iostream>
-#include <filesystem>
+#include <string>
+#include <fstream>
 #include <sstream>
 #include <chrono>
 #include <iomanip>
+// 使用条件编译处理filesystem库
+#if __cplusplus >= 201703L
+#include <filesystem>
+namespace fs = std::filesystem;
+#else
+// C++17之前版本的替代实现
+namespace fs {
+    class path {
+    public:
+        path(const std::string& p) : m_path(p) {}
+        path parent_path() const {
+            size_t pos = m_path.find_last_of("/\\");
+            return pos != std::string::npos ? m_path.substr(0, pos) : ".";
+        }
+        operator std::string() const { return m_path; }
+    private:
+        std::string m_path;
+    };
+    
+    bool exists(const path& p) {
+        FILE* file = fopen(std::string(p).c_str(), "r");
+        if (file) {
+            fclose(file);
+            return true;
+        }
+        return false;
+    }
+    
+    class error_code {};
+    
+    bool create_directories(const path& p, error_code&) {
+        std::string cmd = "mkdir -p " + std::string(p);
+        return system(cmd.c_str()) == 0;
+    }
+}
+#endif // __cplusplus >= 201703L
 
 /**
  * @brief 构造函数

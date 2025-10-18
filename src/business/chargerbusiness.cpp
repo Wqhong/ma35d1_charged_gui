@@ -188,7 +188,7 @@ void ChargerBusiness::resetIPCConnection()
 
 void ChargerBusiness::onOperationRequested(const QString &operation, int gunId, const QString &param)
 {
-    LOG_I("接收到业务操作请求: %s，枪ID: %d，参数: %s", operation.toStdString().c_str(), gunId, param.toStdString().c_str());
+    LOG_I("接收到业务操作请求: %s，枪ID: %d，参数: %s", qPrintable(operation), gunId, qPrintable(param));
 
     // 这里可以根据需要实现各种业务操作
     // 例如开始充电、停止充电、查询状态等

@@ -232,100 +232,100 @@ void ApplicationController::setupFontAndEncoding()
 
 void ApplicationController::resetIPCConnection()
 {
-    LOG_I("ApplicationController: 开始重置IPC连接");
+    LOG_I("开始重置IPC连接");
     
     if (m_chargerBusiness) {
         m_chargerBusiness->resetIPCConnection();
     } else {
-        LOG_W("ApplicationController: 充电业务实例不存在，无法重置IPC连接");
+        LOG_W("充电业务实例不存在，无法重置IPC连接");
     }
     
-    LOG_I("ApplicationController: IPC连接重置操作已发送");
+    LOG_I("IPC连接重置操作已发送");
 }
 
 void ApplicationController::handleUserActionEvent(const UserActionEvent& event)
 {
-    LOG_I("ApplicationController: 处理用户操作事件 - 操作类型: %d, 充电枪ID: %d", 
+    LOG_I("处理用户操作事件 - 操作类型: %d, 充电枪ID: %d", 
              static_cast<int>(event.action), event.gunId);
     
     // 根据用户操作类型执行相应的业务逻辑
     switch (event.action) {
     case UserActionEvent::ScanCodeCharging:
         // 扫码充电操作
-        LOG_I("ApplicationController: 扫码充电操作，充电枪ID: %d", event.gunId);
+        LOG_I("扫码充电操作，充电枪ID: %d", event.gunId);
         if (m_businessInterface) {
             m_businessInterface->executeBusinessOperation("startCharging", event.gunId);
         }
         break;
     case UserActionEvent::ContinueCharging:
         // 继续充电操作
-        LOG_I("ApplicationController: 继续充电操作，充电枪ID: %d", event.gunId);
+        LOG_I("继续充电操作，充电枪ID: %d", event.gunId);
         if (m_businessInterface) {
             m_businessInterface->executeBusinessOperation("continueCharging", event.gunId);
         }
         break;
     case UserActionEvent::ReturnToStandby:
         // 返回待机操作
-        LOG_I("ApplicationController: 返回待机操作");
+        LOG_I("返回待机操作");
         if (m_businessInterface) {
             m_businessInterface->executeBusinessOperation("returnToStandby");
         }
         break;
     case UserActionEvent::ResetIPCConnection:
         // 重置IPC连接操作
-        LOG_I("ApplicationController: 重置IPC连接操作");
+        LOG_I("重置IPC连接操作");
         resetIPCConnection();
         break;
     case UserActionEvent::ToggleFullScreen:
         // 切换全屏/窗口模式操作
-        LOG_I("ApplicationController: 切换全屏/窗口模式操作");
+        LOG_I("切换全屏/窗口模式操作");
         if (m_mainWindow) {
             m_mainWindow->toggleFullScreen();
         }
         break;
     default:
-        LOG_D("ApplicationController: 未处理的用户操作类型");
+        LOG_D("未处理的用户操作类型");
         break;
     }
 }
 
 void ApplicationController::handleSystemMessageEvent(const SystemMessageEvent& event)
 {
-    LOG_I("ApplicationController: 处理系统消息事件 - 消息类型: %d, 消息内容: %s", 
+    LOG_I("处理系统消息事件 - 消息类型: %d, 消息内容: %s", 
              static_cast<int>(event.type), event.message.toStdString().c_str());
     
     // 根据消息类型执行相应的处理
     switch (event.type) {
     case SystemMessageEvent::Error:
         // 显示系统错误消息
-        LOG_E("ApplicationController: 系统错误: %s", event.message.toStdString().c_str());
+        LOG_E("系统错误: %s", event.message.toStdString().c_str());
         if (m_mainWindow) {
             m_mainWindow->showErrorMessage(event.message);
         }
         break;
     case SystemMessageEvent::Info:
         // 显示系统通知消息
-        LOG_I("ApplicationController: 系统通知: %s", event.message.toStdString().c_str());
+        LOG_I("系统通知: %s", event.message.toStdString().c_str());
         if (m_mainWindow) {
             m_mainWindow->showNotification(event.message);
         }
         break;
     case SystemMessageEvent::Warning:
         // 显示系统警告消息
-        LOG_W("ApplicationController: 系统警告: %s", event.message.toStdString().c_str());
+        LOG_W("系统警告: %s", event.message.toStdString().c_str());
         if (m_mainWindow) {
             m_mainWindow->showNotification(event.message);
         }
         break;
     case SystemMessageEvent::Success:
         // 显示系统成功消息
-        LOG_I("ApplicationController: 系统成功: %s", event.message.toStdString().c_str());
+        LOG_I("系统成功: %s", event.message.toStdString().c_str());
         if (m_mainWindow) {
             m_mainWindow->showNotification(event.message);
         }
         break;
     default:
-        LOG_D("ApplicationController: 未处理的系统消息类型");
+        LOG_D("未处理的系统消息类型");
         break;
     }
 }

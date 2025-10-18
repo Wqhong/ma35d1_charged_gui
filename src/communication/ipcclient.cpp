@@ -254,7 +254,7 @@ void IPCClient::onSocketReadyRead()
         // 发送状态信息信号
         emit statusReceived(status);
         
-        LOG_D("IPCClient: 收到状态数据 - 充电枪ID: %d, 电量: %d, 电流: %.2f, 电压: %.2f", 
+        LOG_D("IPCClient: 收到状态数据 - 充电枪ID: %d, 电量: %f, 电流: %f, 电压: %f", 
                  status.gunId, status.batteryLevel, status.current, status.voltage);
     } else {
         // 收到不完整的消息，可能是连接出现问题
