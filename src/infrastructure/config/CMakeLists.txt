@@ -98,13 +98,25 @@ if(BUILD_CONFIG_DEMO)
     )
     
     set_target_properties(config_demo PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
+    )
+endif()
+
+# 添加配置管理测试程序
+option(BUILD_CONFIG_TEST "Build Config test application" ON)
+if(BUILD_CONFIG_TEST)
+    add_executable(config_test
+        config_test.cpp
+    )
+    
+    target_link_libraries(config_test
+        ${LIB_NAME}
+        Qt5::Core
+    )
+    
+    set_target_properties(config_test PROPERTIES
         CXX_STANDARD 17
         CXX_STANDARD_REQUIRED ON
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
-    )
-    
-    # 安装演示程序
-    install(TARGETS config_demo
-        RUNTIME DESTINATION bin
     )
 endif()

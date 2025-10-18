@@ -82,3 +82,31 @@ if(BUILD_DEMO)
         CXX_EXTENSIONS OFF
     )
 endif()
+
+# 构建日志系统测试程序
+if(BUILD_LOG_TEST)
+    # 查找Google Test
+    find_package(GTest REQUIRED)
+    
+    # 添加测试程序
+    add_executable(logging_test logging_test.cpp)
+    
+    # 链接必要的库
+    target_link_libraries(logging_test
+        logging
+        GTest::GTest
+        GTest::Main
+    )
+    
+    # 设置测试程序的属性
+    set_target_properties(logging_test PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
+        CXX_STANDARD 17
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF
+    )
+    
+    # 启用测试
+    enable_testing()
+    add_test(NAME LoggingTest COMMAND logging_test)
+endif()

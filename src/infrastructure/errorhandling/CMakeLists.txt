@@ -100,3 +100,37 @@ if(BUILD_ERROR_DEMO)
         RUNTIME DESTINATION bin
     )
 endif()
+
+# 添加错误处理测试程序（条件编译）
+option(BUILD_ERROR_TEST "Build Error Handling test application" OFF)
+if(BUILD_ERROR_TEST)
+    # 查找Google Test
+    find_package(GTest REQUIRED)
+    
+    # 添加测试可执行文件
+    add_executable(errorhandling_test
+        errorhandling_test.cpp
+    )
+    
+    # 链接库
+    target_link_libraries(errorhandling_test
+        ${LIB_NAME}
+        GTest::GTest
+        GTest::Main
+    )
+    
+    # 设置目标属性
+    set_target_properties(errorhandling_test PROPERTIES
+        CXX_STANDARD 17
+        CXX_STANDARD_REQUIRED ON
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
+    )
+    
+    # 添加测试
+    add_test(NAME errorhandling_test COMMAND errorhandling_test)
+    
+    # 安装测试程序
+    install(TARGETS errorhandling_test
+        RUNTIME DESTINATION bin/tests
+    )
+endif()
