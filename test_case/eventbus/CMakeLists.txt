@@ -40,15 +40,9 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus
 )
 
-# 添加事件总线源文件（用于测试）
-set(EVENT_BUS_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/common/eventbus.cpp
-)
-
 # 添加重构后的事件总线源文件
-set(NEW_EVENT_BUS_SOURCES
+set(EVENT_BUS_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus/EventBus.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus/BaseEvent.cpp
 )
 
 # === 主要测试 ===
@@ -61,12 +55,11 @@ set(TEST_SOURCES
 add_executable(event_bus_test
     ${TEST_SOURCES}
     ${EVENT_BUS_SOURCES}
-    # 暂时移除NEW_EVENT_BUS_SOURCES，因为存在兼容性问题
 )
 add_dependencies(event_bus_test clean_old_target)
 
 # 链接GTest库、Qt库和线程库
-target_link_libraries(event_bus_test
+target_link_libraries(event_bus_test PRIVATE
     ${GTEST_BOTH_LIBRARIES}
     Qt5::Core
     ${CMAKE_THREAD_LIBS_INIT}
@@ -88,6 +81,51 @@ gtest_discover_tests(event_bus_test
     PROPERTIES
         LABELS "EventBus"
         TIMEOUT 10
+)
+
+# 事件池测试
+add_executable(event_pool_test
+    event_pool_test.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus/EventBus.cpp
+)
+
+# 包含目录
+target_include_directories(event_pool_test PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+)
+
+# 链接库
+target_link_libraries(event_pool_test PRIVATE
+    GTest::GTest
+    GTest::Main
+    Qt5::Core
+    ${CMAKE_THREAD_LIBS_INIT}
+)
+
+# 设置AUTOMOC属性
+set_target_properties(event_pool_test PROPERTIES
+    AUTOMOC ON
+    AUTOUIC ON
+    AUTORCC ON
+)
+
+# 添加编译选项以处理线程安全
+target_compile_options(event_pool_test PRIVATE -pthread)
+
+# 添加测试目标
+gtest_discover_tests(event_pool_test
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    PROPERTIES
+        LABELS "EventPool"
+        TIMEOUT 10
+)
+
+# 为事件池测试创建一个方便的目标
+add_custom_target(run_event_pool_test
+    COMMAND ${CMAKE_CURRENT_BINARY_DIR}/event_pool_test
+    DEPENDS event_pool_test
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "Running EventPool tests..."
 )
 
 # === 便捷目标 ===

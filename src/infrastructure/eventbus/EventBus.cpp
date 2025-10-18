@@ -14,6 +14,12 @@ EventBus::~EventBus() {
     qDebug() << "EventBus being destroyed, cleaning up all subscriptions";
     // 清理所有监听器
     unsubscribeAll();
+    
+    // 清理所有事件池
+    // 注意：由于类型擦除，我们无法直接删除所有池
+    // 在实际使用中，应该手动调用每个已知类型的unregisterEventPool方法
+    // 或者为每个类型注册时存储删除函数
+    
     qDebug() << "EventBus destruction complete";
 }
 

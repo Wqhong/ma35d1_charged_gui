@@ -118,13 +118,24 @@ build_linux_eventbus_test() {
     # 运行测试
     echo_info "正在运行测试..."
     echo "\n========= 测试结果 =========" >> "${LOG_FILE}"
-    ./eventbus_test 2>&1 | tee -a "${LOG_FILE}"
-    TEST_RESULT=$?
     
-    if [ ${TEST_RESULT} -eq 0 ]; then
+    # 运行event_bus_test
+    echo "\n----- EventBus测试结果 -----" >> "${LOG_FILE}"
+    ${PROJECT_ROOT}/bin/event_bus_test 2>&1 | tee -a "${LOG_FILE}"
+    EVENT_BUS_RESULT=$?
+    
+    # 运行event_pool_test
+    echo "\n----- EventPool测试结果 -----" >> "${LOG_FILE}"
+    ${PROJECT_ROOT}/bin/event_pool_test 2>&1 | tee -a "${LOG_FILE}"
+    EVENT_POOL_RESULT=$?
+    
+    # 综合测试结果
+    if [ ${EVENT_BUS_RESULT} -eq 0 ] && [ ${EVENT_POOL_RESULT} -eq 0 ]; then
         echo_success "所有测试通过！"
+        TEST_RESULT=0
     else
         echo_error "测试失败！"
+        TEST_RESULT=1
     fi
     
     echo_info "测试日志已保存至: ${LOG_FILE}"
