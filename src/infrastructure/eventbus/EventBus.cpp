@@ -1,372 +1,424 @@
-#include "EventBus.h"
-#include "IEvent.h"
-#include <iostream>
-#include <chrono>
+#include "eventbus.h"
+#include <QCoreApplication>
+#include <QThread>
 
-/**
- * @brief 获取事件总线单例实例
- * @return 事件总线实例
- */
-EventBus& EventBus::getInstance() {
-    static EventBus instance;
-    return instance;
+// 初始化静态成员变量
+std::atomic<EventBus*> EventBus::m_instance(nullptr);
+QMutex EventBus::m_instanceMutex;
+
+EventBus::EventBus(QObject *parent) : QObject(parent), m_nextSubscriptionId(1) {
+    qDebug() << "EventBus initialized";
 }
 
-/**
- * @brief 构造函数
- */
-EventBus::EventBus() 
-    : m_nextSubscriptionId(1),
-      m_isInitialized(false),
-      m_isRunning(false) {
-    // 初始化时设置当前线程为主线程
-    m_mainThreadId = std::this_thread::get_id();
-}
-
-/**
- * @brief 析构函数
- */
 EventBus::~EventBus() {
-    // 确保在析构函数中关闭事件总线
-    if (m_isRunning) {
-        shutdown();
+    qDebug() << "EventBus being destroyed, cleaning up all subscriptions";
+    // 清理所有监听器
+    unsubscribeAll();
+    qDebug() << "EventBus destruction complete";
+}
+
+EventBus* EventBus::instance() {
+    // 使用内存序memory_order_acquire确保正确的内存同步
+    EventBus* temp = m_instance.load(std::memory_order_acquire);
+    if (!temp) {
+        QMutexLocker instanceLocker(&m_instanceMutex);
+        temp = m_instance.load(std::memory_order_relaxed);
+        if (!temp) {
+            // 创建实例并连接到应用程序的aboutToQuit信号
+            temp = new EventBus(QCoreApplication::instance());
+            
+            // 如果应用程序对象存在，连接其aboutToQuit信号以在程序退出时销毁单例
+            if (QCoreApplication::instance()) {
+                QObject::connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit,
+                               []() {
+                                   EventBus::destroyInstance();
+                               });
+            }
+            
+            // 使用memory_order_release确保实例完全构造后再发布
+            m_instance.store(temp, std::memory_order_release);
+            qDebug() << "EventBus singleton instance created";
+        }
+    }
+    return temp;
+}
+
+void EventBus::destroyInstance() {
+    QMutexLocker instanceLocker(&m_instanceMutex);
+    EventBus* temp = m_instance.load(std::memory_order_relaxed);
+    if (temp) {
+        // 断开所有信号连接
+        temp->disconnect();
+        delete temp;
+        m_instance.store(nullptr, std::memory_order_release);
+        qDebug() << "EventBus singleton instance destroyed";
     }
 }
 
-/**
- * @brief 初始化事件总线
- * @return 是否初始化成功
- */
-bool EventBus::initialize() {
-    if (m_isInitialized) {
-        return true;
-    }
-
-    try {
-        m_isRunning = true;
-        // 启动事件分发线程
-        m_eventDispatchThread = std::thread(&EventBus::eventDispatchLoop, this);
-        m_isInitialized = true;
-        return true;
-    } catch (const std::exception& e) {
-        std::cerr << "Failed to initialize EventBus: " << e.what() << std::endl;
-        m_isRunning = false;
-        m_isInitialized = false;
-        return false;
-    }
-}
-
-/**
- * @brief 关闭事件总线
- */
-void EventBus::shutdown() {
-    if (!m_isRunning) {
+void EventBus::unsubscribe(uint64_t subscriptionId) {
+    if (subscriptionId == 0) {
         return;
     }
-
-    m_isRunning = false;
-    m_mainThreadEventQueueCV.notify_one();
-
-    if (m_eventDispatchThread.joinable()) {
-        m_eventDispatchThread.join();
-    }
-
-    // 清空所有订阅
-    { 
-        std::lock_guard<std::mutex> lock(m_mutex);
-        m_subscriptionsById.clear();
-        m_subscriptionsByType.clear();
-    }
-
-    // 清空主线程事件队列
-    { 
-        std::lock_guard<std::mutex> lock(m_mainThreadEventQueueMutex);
-        std::queue<std::unique_ptr<IEvent>> empty;
-        std::swap(m_mainThreadEventQueue, empty);
-    }
-
-    m_isInitialized = false;
-}
-
-/**
- * @brief 设置主线程ID
- * @param threadId 主线程ID
- */
-void EventBus::setMainThreadId(std::thread::id threadId) {
-    m_mainThreadId = threadId;
-}
-
-/**
- * @brief 获取主线程ID
- * @return 主线程ID
- */
-std::thread::id EventBus::getMainThreadId() const {
-    return m_mainThreadId;
-}
-
-/**
- * @brief 实现订阅的纯虚函数
- * @param eventType 事件类型
- * @param handler 事件处理函数
- * @param source 事件源对象
- * @return 订阅ID
- */
-SubscriptionId EventBus::subscribeImpl(const std::type_index& eventType, GenericEventHandler handler, const void* source) {
-    SubscriptionId id = m_nextSubscriptionId++;
     
-    // 使用自定义构造函数创建SubscriptionInfo对象
-    uint64_t timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::system_clock::now().time_since_epoch()).count();
-    SubscriptionInfo info(id, eventType, handler, timestamp, source, true);
-
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_subscriptionsById.insert({id, info});
-    m_subscriptionsByType[eventType].push_back(id);
-
-    return id;
-}
-
-/**
- * @brief 实现取消特定类型所有订阅的纯虚函数
- * @param eventType 事件类型
- * @return 取消的订阅数量
- */
-size_t EventBus::unsubscribeAllImpl(const std::type_index& eventType) {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    auto it = m_subscriptionsByType.find(eventType);
-    if (it == m_subscriptionsByType.end()) {
-        return 0;
-    }
-
-    size_t count = 0;
-    for (SubscriptionId id : it->second) {
-        auto subscriptionIt = m_subscriptionsById.find(id);
-        if (subscriptionIt != m_subscriptionsById.end()) {
-            m_subscriptionsById.erase(subscriptionIt);
-            count++;
-        }
-    }
-
-    m_subscriptionsByType.erase(it);
-    return count;
-}
-
-/**
- * @brief 实现发布事件的纯虚函数
- * @param event 事件对象
- * @return 有多少个订阅者收到了事件
- */
-size_t EventBus::publishImpl(const IEvent& event) {
-    // 如果当前线程是主线程，则直接处理事件
-    if (std::this_thread::get_id() == m_mainThreadId) {
-        // 收集订阅者数量
-        size_t subscriberCount = 0;
-        std::type_index eventType = event.getEventType();
+    QMutexLocker locker(&m_mutex);
+    
+    // 遍历所有事件类型查找订阅ID
+    for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it) {
+        QList<Subscription>& subscriptions = it.value();
         
-        { 
-            std::lock_guard<std::mutex> lock(m_mutex);
-            auto it = m_subscriptionsByType.find(eventType);
-            if (it != m_subscriptionsByType.end()) {
-                subscriberCount = it->second.size();
-            }
-        }
+        // 查找并删除对应的订阅
+        auto subIt = std::find_if(subscriptions.begin(), subscriptions.end(),
+                                [subscriptionId](const Subscription& sub) {
+                                    return sub.id == subscriptionId;
+                                });
         
-        processEvent(event);
-        return subscriberCount;
-    } else {
-        // 否则，将事件发布到主线程
-        return publishOnMainThreadImpl(event) ? 1 : 0;
-    }
-}
-
-/**
- * @brief 实现在主线程发布事件的纯虚函数
- * @param event 事件对象
- * @return 是否成功发布到主线程
- */
-bool EventBus::publishOnMainThreadImpl(const IEvent& /* event */) {
-    try {
-        // 注意：由于IEvent接口没有clone方法，这里简化实现
-        // 实际应用中可能需要重新设计事件系统以支持主线程发布
-        std::cerr << "EventBus::publishOnMainThreadImpl is not fully implemented due to missing clone method in IEvent interface" << std::endl;
-        return false;
-    } catch (const std::exception& e) {
-        std::cerr << "Failed to publish event to main thread: " << e.what() << std::endl;
-        return false;
-    }
-}
-
-/**
- * @brief 实现获取特定类型事件订阅数量的纯虚函数
- * @param eventType 事件类型
- * @return 订阅数量
- */
-size_t EventBus::getSubscriptionCountImpl(const std::type_index& eventType) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    auto it = m_subscriptionsByType.find(eventType);
-    if (it == m_subscriptionsByType.end()) {
-        return 0;
-    }
-    return it->second.size();
-}
-
-/**
- * @brief 取消特定ID的订阅
- * @param id 订阅ID
- * @return 是否取消成功
- */
-bool EventBus::unsubscribe(SubscriptionId id) {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    auto it = m_subscriptionsById.find(id);
-    if (it == m_subscriptionsById.end()) {
-        return false;
-    }
-
-    // 从类型映射中移除
-    const std::type_index& eventType = it->second.eventType;
-    auto typeIt = m_subscriptionsByType.find(eventType);
-    if (typeIt != m_subscriptionsByType.end()) {
-        auto& ids = typeIt->second;
-        auto removeIt = std::remove(ids.begin(), ids.end(), id);
-        if (removeIt != ids.end()) {
-            ids.erase(removeIt, ids.end());
-            if (ids.empty()) {
-                m_subscriptionsByType.erase(typeIt);
+        if (subIt != subscriptions.end()) {
+            // 存储需要清理的资源信息
+            void* listenerData = subIt->listenerData;
+            std::function<void(void*)> cleanupFunc = subIt->cleanupFunc;
+            
+            qDebug() << "Unsubscribing subscription ID:" << subscriptionId;
+            
+            // 删除订阅
+            subscriptions.erase(subIt);
+            
+            // 如果该事件类型的订阅列表为空，则删除该事件类型
+            if (subscriptions.isEmpty()) {
+                m_listeners.remove(it.key());
+                qDebug() << "Removed empty event type:" << QString::fromStdString(it.key().name());
             }
-        }
-    }
-
-    // 从ID映射中移除
-    m_subscriptionsById.erase(it);
-    return true;
-}
-
-/**
- * @brief 取消与特定对象关联的所有订阅
- * @param object 对象指针
- * @return 取消的订阅数量
- */
-size_t EventBus::unsubscribeAll(const void* object) {
-    if (!object) {
-        return 0;
-    }
-
-    std::lock_guard<std::mutex> lock(m_mutex);
-    std::vector<SubscriptionId> idsToRemove;
-
-    // 查找与指定对象关联的所有订阅ID
-    for (const auto& pair : m_subscriptionsById) {
-        if (pair.second.source == object) {
-            idsToRemove.push_back(pair.first);
-        }
-    }
-
-    // 从订阅映射中移除这些ID
-    size_t removedCount = 0;
-    for (SubscriptionId id : idsToRemove) {
-        auto it = m_subscriptionsById.find(id);
-        if (it != m_subscriptionsById.end()) {
-            // 从类型映射中移除
-            const std::type_index& eventType = it->second.eventType;
-            auto typeIt = m_subscriptionsByType.find(eventType);
-            if (typeIt != m_subscriptionsByType.end()) {
-                auto& ids = typeIt->second;
-                auto removeIt = std::remove(ids.begin(), ids.end(), id);
-                if (removeIt != ids.end()) {
-                    ids.erase(removeIt, ids.end());
-                    if (ids.empty()) {
-                        m_subscriptionsByType.erase(typeIt);
-                    }
+            
+            // 解锁后再清理资源，避免死锁
+            locker.unlock();
+            
+            // 执行清理函数
+            if (listenerData && cleanupFunc) {
+                try {
+                    cleanupFunc(listenerData);
+                    qDebug() << "Cleaned up resources for subscription ID:" << subscriptionId;
+                } catch (const std::exception& e) {
+                    qWarning() << "Exception during resource cleanup for subscription" << subscriptionId << ":" << e.what();
+                } catch (...) {
+                    qWarning() << "Unknown exception during resource cleanup for subscription" << subscriptionId;
                 }
             }
+            
+            return;
+        }
+    }
+    
+    qWarning() << "Failed to unsubscribe, subscription ID not found:" << subscriptionId;
+}
 
-            // 从ID映射中移除
-            m_subscriptionsById.erase(it);
-            removedCount++;
+// 取消指定对象的所有订阅并返回移除数量
+size_t EventBus::unsubscribeAll(QObject* object) {
+    if (!object) {
+        qWarning() << "EventBus::unsubscribeAll: Object is nullptr";
+        return 0;
+    }
+
+    QMutexLocker locker(&m_mutex);
+
+    // 标记需要删除的事件类型
+    QList<std::type_index> typesToRemove;
+    // 用于存储需要清理的资源
+    QList<std::pair<void*, std::function<void(void*)>>> resourcesToClean;
+    
+    // 计算移除的订阅数量
+    size_t removedCount = 0;
+
+    // 遍历所有事件类型的监听器列表
+    for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it) {
+        const std::type_index& eventType = it.key();
+        QList<Subscription>& subscriptions = it.value();
+        size_t originalSize = subscriptions.size();
+
+        // 查找并移除与指定对象关联的订阅
+        auto subIt = std::remove_if(subscriptions.begin(), subscriptions.end(),
+                                   [object, &resourcesToClean](const Subscription& sub) {
+                                       if (sub.receiver == object && sub.listenerData && sub.cleanupFunc) {
+                                           resourcesToClean.append({sub.listenerData, sub.cleanupFunc});
+                                       }
+                                       return sub.receiver == object;
+                                   });
+
+        if (subIt != subscriptions.end()) {
+            size_t removed = originalSize - subscriptions.size();
+            removedCount += removed;
+            
+            subscriptions.erase(subIt, subscriptions.end());
+            // 如果该类型的监听器列表为空，则标记删除
+            if (subscriptions.isEmpty()) {
+                typesToRemove.append(eventType);
+            }
         }
     }
 
+    // 删除空的事件类型条目
+    for (const auto& type : typesToRemove) {
+        m_listeners.remove(type);
+    }
+
+    qDebug() << "Unsubscribed all" << removedCount << "subscriptions for object" << object;
+
+    // 解锁后再清理资源，避免死锁
+    locker.unlock();
+
+    // 清理资源
+    for (const auto& resource : resourcesToClean) {
+        if (resource.first && resource.second) {
+            try {
+                resource.second(resource.first);
+            } catch (const std::exception& e) {
+                qWarning() << "Exception during resource cleanup:" << e.what();
+            } catch (...) {
+                qWarning() << "Unknown exception during resource cleanup";
+            }
+        }
+    }
+    
     return removedCount;
 }
 
-/**
- * @brief 清理过期的订阅
- * @return 清理的订阅数量
- */
-size_t EventBus::cleanupExpiredSubscriptions() {
-    // 注意：此方法未完全实现，因为在当前设计中没有设置订阅的过期时间
-    // 实际实现时需要根据具体需求进行修改
-    std::cerr << "EventBus::cleanupExpiredSubscriptions is not fully implemented" << std::endl;
-    return 0;
+// 取消对象的所有订阅（兼容旧版本）
+void EventBus::unsubscribeAllForObject(QObject* object) {
+    unsubscribeAll(object);
 }
 
-/**
- * @brief 获取当前的订阅数量
- * @return 订阅数量
- */
-size_t EventBus::getSubscriptionCount() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    return m_subscriptionsById.size();
-}
-
-/**
- * @brief 主线程事件分发循环
- */
-void EventBus::eventDispatchLoop() {
-    while (m_isRunning) {
-        std::unique_ptr<IEvent> event;
+void EventBus::unsubscribeAll() {
+    QMutexLocker locker(&m_mutex);
+    
+    // 存储需要清理的资源信息
+    QList<std::pair<void*, std::function<void(void*)>>> resourcesToClean;
+    size_t subscriptionCount = 0;
+    
+    // 收集所有资源
+    for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it) {
+        const QList<Subscription>& subscriptions = it.value();
+        subscriptionCount += subscriptions.size();
         
-        { 
-            std::unique_lock<std::mutex> lock(m_mainThreadEventQueueMutex);
-            // 等待事件或退出信号
-            m_mainThreadEventQueueCV.wait(lock, [this] {
-                return !m_isRunning || !m_mainThreadEventQueue.empty();
-            });
-            
-            if (!m_isRunning && m_mainThreadEventQueue.empty()) {
-                break;
-            }
-            
-            if (!m_mainThreadEventQueue.empty()) {
-                event = std::move(m_mainThreadEventQueue.front());
-                m_mainThreadEventQueue.pop();
+        for (const auto& subscription : subscriptions) {
+            if (subscription.listenerData && subscription.cleanupFunc) {
+                resourcesToClean.append({subscription.listenerData, subscription.cleanupFunc});
             }
         }
+    }
+    
+    qDebug() << "Unsubscribing all" << subscriptionCount << "subscriptions";
+    
+    // 清空所有监听器列表
+    m_listeners.clear();
+    
+    // 解锁后再清理资源，避免死锁
+    locker.unlock();
+    
+    // 执行清理函数
+    size_t cleanedCount = 0;
+    for (const auto& resource : resourcesToClean) {
+        if (resource.first && resource.second) {
+            try {
+                resource.second(resource.first);
+                cleanedCount++;
+            } catch (const std::exception& e) {
+                qWarning() << "Exception during resource cleanup:" << e.what();
+            } catch (...) {
+                qWarning() << "Unknown exception during resource cleanup";
+            }
+        }
+    }
+    
+    qDebug() << "Completed unsubscribeAll, cleaned up" << cleanedCount << "resources";
+}
+
+bool EventBus::isValidSubscription(uint64_t subscriptionId) const {
+    if (subscriptionId == 0) {
+        return false;
+    }
+    
+    QMutexLocker locker(&m_mutex);
+    
+    // 遍历所有事件类型查找订阅ID
+    for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it) {
+        const QList<Subscription>& subscriptions = it.value();
+        for (const auto& subscription : subscriptions) {
+            if (subscription.id == subscriptionId) {
+                return true;
+            }
+        }
+    }
+    
+    return false;
+}
+
+bool EventBus::isEmpty() const {
+    QMutexLocker locker(&m_mutex);
+    return m_listeners.isEmpty();
+}
+
+size_t EventBus::getTotalSubscriptionCount() const {
+    QMutexLocker locker(&m_mutex);
+    
+    size_t totalCount = 0;
+    for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it) {
+        totalCount += it.value().size();
+    }
+    
+    return totalCount;
+}
+
+bool EventBus::isObjectValid(const QObject* obj) const {
+    if (!obj) {
+        return false;
+    }
+    
+    // 在Qt中，对象被销毁后其线程指针会变为nullptr
+    // 这是一种简单但不够完全可靠的检查方法
+    return obj->thread() != nullptr;
+}
+
+void EventBus::cleanExpiredSubscriptions() {
+    QMutexLocker locker(&m_mutex);
+    
+    // 标记需要删除的事件类型
+    QList<std::type_index> typesToRemove;
+    // 用于存储需要清理的资源
+    QList<std::pair<void*, std::function<void(void*)>>> resourcesToClean;
+    
+    // 统计过期订阅数量
+    size_t expiredCount = 0;
+    
+    // 遍历所有事件类型的监听器列表
+    for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it) {
+        const std::type_index& eventType = it.key();
+        QList<Subscription>& subscriptions = it.value();
         
-        if (event) {
-            processEvent(*event);
+        // 查找并移除过期的订阅
+        auto subIt = std::remove_if(subscriptions.begin(), subscriptions.end(),
+                                   [&resourcesToClean, &expiredCount](const Subscription& sub) {
+                                       bool isExpired = sub.isExpired();
+                                       if (isExpired) {
+                                           expiredCount++;
+                                           if (sub.listenerData && sub.cleanupFunc) {
+                                               resourcesToClean.append({sub.listenerData, sub.cleanupFunc});
+                                           }
+                                       }
+                                       return isExpired;
+                                   });
+        
+        if (subIt != subscriptions.end()) {
+            subscriptions.erase(subIt, subscriptions.end());
+            // 如果该类型的监听器列表为空，则标记删除
+            if (subscriptions.isEmpty()) {
+                typesToRemove.append(eventType);
+            }
+        }
+    }
+    
+    // 删除空的事件类型条目
+    for (const auto& type : typesToRemove) {
+        m_listeners.remove(type);
+    }
+    
+    if (expiredCount > 0) {
+        qDebug() << "Cleaned up" << expiredCount << "expired subscriptions";
+    }
+    
+    // 解锁后再清理资源，避免死锁
+    locker.unlock();
+    
+    // 清理资源
+    for (const auto& resource : resourcesToClean) {
+        if (resource.first && resource.second) {
+            try {
+                resource.second(resource.first);
+            } catch (const std::exception& e) {
+                qWarning() << "Exception during resource cleanup:" << e.what();
+            } catch (...) {
+                qWarning() << "Unknown exception during resource cleanup";
+            }
         }
     }
 }
 
-/**
- * @brief 执行事件处理
- * @param event 事件对象
- */
-void EventBus::processEvent(const IEvent& event) {
-    std::vector<GenericEventHandler> handlers;
-    std::type_index eventType = event.getEventType();
+void EventBus::handleEventInMainThread(const QVariant& eventVariant, const QString& eventTypeName) {
+    // 确保我们在主线程中处理事件
+    QCoreApplication* app = QCoreApplication::instance();
+    if (!app || QThread::currentThread() != app->thread()) {
+        qWarning() << "EventBus::handleEventInMainThread called from non-main thread or app instance is null";
+        return;
+    }
     
-    // 收集处理函数
-    { 
-        std::lock_guard<std::mutex> lock(m_mutex);
-        auto it = m_subscriptionsByType.find(eventType);
-        if (it != m_subscriptionsByType.end()) {
-            for (SubscriptionId id : it->second) {
-                auto subscriptionIt = m_subscriptionsById.find(id);
-                if (subscriptionIt != m_subscriptionsById.end() && subscriptionIt->second.isActive) {
-                    handlers.push_back(subscriptionIt->second.handler);
+    // 遍历所有注册的事件类型
+    QMutexLocker locker(&m_mutex);
+    for (auto it = m_listeners.begin(); it != m_listeners.end(); ++it) {
+        std::string typeName = it.key().name();
+        if (QString::fromStdString(typeName).contains(eventTypeName)) {
+            // 找到匹配的事件类型，复制订阅列表以避免在回调期间锁定
+            QList<Subscription> subscriptionsCopy = it.value();
+            
+            // 解锁以允许回调中进行其他操作
+            locker.unlock();
+            
+            // 分发事件到所有监听器
+            for (const auto& subscription : subscriptionsCopy) {
+                try {
+                    // 在调用监听器前检查对象是否有效
+                    if (!subscription.receiver || isObjectValid(subscription.receiver)) {
+                        subscription.listenerFunc(subscription.listenerData, eventVariant);
+                    }
+                } catch (const std::exception& e) {
+                    qWarning() << "Exception in event listener:" << e.what();
+                } catch (...) {
+                    qWarning() << "Unknown exception in event listener";
                 }
             }
+            
+            return;
         }
     }
     
-    // 执行处理函数
-    for (const auto& handler : handlers) {
-        try {
-            handler(event);
-        } catch (const std::exception& e) {
-            std::cerr << "Exception in event handler: " << e.what() << std::endl;
-        }
-    }
+    // 如果找不到匹配的事件类型，记录警告
+    qWarning() << "EventBus::handleEventInMainThread: No listeners found for event type:" << eventTypeName;
 }
+
+// 模板方法实现
+
+// 发布事件模板方法，支持在任意线程中发布事件
+// T 必须是 Event 的派生类
+// event 是事件对象的引用
+// 注意：publish和publishOnMainThread方法的模板实现已经在头文件中定义
+// 这里不再重复实现，避免编译错误
+
+
+// 特化订阅方法模板，为不同类型的监听器提供具体实现
+
+// 注意：std::function版本的subscribe方法实现已经在头文件中定义
+// 这里不再重复实现，避免编译错误
+
+// 添加常用事件类型的显式模板实例化，避免链接错误
+// 这里只是占位，实际使用时应该替换为项目中实际的事件类型
+// 注意：需要在使用EventBus的地方包含对应的事件头文件
+
+// 为Event基类提供基本的模板实例化
+// 在实际应用中，应该为每个具体的事件类型添加实例化
+
+// 定义一个基础事件类用于模板实例化
+class BasicEvent : public Event {
+    Q_GADGET
+public:
+    BasicEvent() = default;
+    ~BasicEvent() override = default;
+    
+    std::string getTypeName() const override {
+        return "BasicEvent";
+    }
+};
+
+// 为BasicEvent注册元类型
+Q_DECLARE_METATYPE(BasicEvent)
+
+// 包含必要的moc文件
+#include "EventBus.moc"
+
+// 注意：subscribe方法的模板实现已经在头文件中定义
+// 这里不再重复实现，避免编译错误

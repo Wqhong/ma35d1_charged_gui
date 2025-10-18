@@ -12,8 +12,8 @@
 #include "../ui/components/chargedstatuswidget.h"
 #include "../ui/components/maintenancewidget.h"
 #include "../../api/uistatedata.h" // 包含界面状态数据定义
-#include "../common/eventbus.h"     // 包含事件总线
-#include "../common/applicationevents.h" // 包含应用事件类型
+#include "../infrastructure/eventbus/eventbus.h"     // 包含事件总线
+#include "../infrastructure/eventbus/applicationevents.h" // 包含应用事件类型
 
 UIStateManager::UIStateManager(MainWindow *mainWindow, BusinessInterface *businessInterface, QObject *parent)
     : QObject(parent)

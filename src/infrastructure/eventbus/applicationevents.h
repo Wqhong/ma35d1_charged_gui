@@ -1,14 +1,14 @@
 #ifndef APPLICATIONEVENTS_H
 #define APPLICATIONEVENTS_H
 
-#include <QMetaType>
-#include <QString>
+#include <QtCore/QMetaType>
+#include <QtCore/QString>
 #include "eventbus.h"
 #include "../../api/appstates.h" // 包含AppState类型定义
 #include "../interface/businessinterface.h" // 包含BusinessData类型定义
 
 // 定义向Qt元对象系统注册类型的宏
-#define declare_meta_type(type) \
+#define declare_meta_type_and_ptr(type) \
     Q_DECLARE_METATYPE(type) \
     Q_DECLARE_METATYPE(std::shared_ptr<type>)
 
@@ -26,7 +26,7 @@ public:
 };
 
 // 向Qt元对象系统注册StateChangedEvent类型
-declare_meta_type(StateChangedEvent);
+declare_meta_type_and_ptr(StateChangedEvent);
 
 // 用户操作事件 - 当用户进行操作时触发
 class UserActionEvent : public Event {
@@ -50,7 +50,7 @@ public:
 };
 
 // 向Qt元对象系统注册UserActionEvent类型
-declare_meta_type(UserActionEvent);
+declare_meta_type_and_ptr(UserActionEvent);
 
 // IPC连接状态变化事件 - 当IPC连接状态发生变化时触发
 class IPCConnectionChangedEvent : public Event {
@@ -73,7 +73,7 @@ public:
 };
 
 // 向Qt元对象系统注册IPCConnectionChangedEvent类型
-declare_meta_type(IPCConnectionChangedEvent);
+declare_meta_type_and_ptr(IPCConnectionChangedEvent);
 
 // 系统消息事件 - 用于发送系统消息通知
 class SystemMessageEvent : public Event {
@@ -98,7 +98,7 @@ public:
 };
 
 // 向Qt元对象系统注册SystemMessageEvent类型
-declare_meta_type(SystemMessageEvent);
+declare_meta_type_and_ptr(SystemMessageEvent);
 
 // 充电参数更新事件 - 当充电参数发生变化时触发
 class ChargingParamsUpdatedEvent : public Event {
@@ -117,6 +117,6 @@ public:
 };
 
 // 向Qt元对象系统注册ChargingParamsUpdatedEvent类型
-declare_meta_type(ChargingParamsUpdatedEvent);
+declare_meta_type_and_ptr(ChargingParamsUpdatedEvent);
 
 #endif // APPLICATIONEVENTS_H

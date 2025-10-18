@@ -11,9 +11,12 @@
 #include <functional>
 #include <typeindex>
 #include <chrono>
+#include <memory>
+#include <atomic>
 
 // 事件基类
 class Event {
+    Q_GADGET
 public:
     virtual ~Event() = default;
     
@@ -22,17 +25,25 @@ public:
         return m_timestamp;
     }
     
+    // 获取事件类型名称
+    virtual std::string getTypeName() const {
+        return typeid(*this).name();
+    }
+    
 private:
     // 事件创建时的时间戳
     std::chrono::system_clock::time_point m_timestamp = std::chrono::system_clock::now();
 };
+
+// 为Event类注册元类型
+Q_DECLARE_METATYPE(std::shared_ptr<Event>)
 
 // 事件总线类 - 实现组件间低耦合通信
 class EventBus : public QObject {
     Q_OBJECT
 
 public:
-    // 获取单例实例
+    // 获取单例实例 - 线程安全实现
     static EventBus* instance();
     
     // 销毁单例实例
@@ -78,8 +89,17 @@ public:
     template<typename EventType>
     int getSubscriptionCount();
     
+    // 检查订阅ID是否有效
+    bool isValidSubscription(uint64_t subscriptionId) const;
+    
     // 清空过期订阅（弱引用）
     void cleanExpiredSubscriptions();
+    
+    // 检查事件总线是否为空
+    bool isEmpty() const;
+    
+    // 获取当前总订阅数
+    size_t getTotalSubscriptionCount() const;
 
 private slots:
     // 内部槽函数，用于在主线程中处理事件
@@ -101,24 +121,30 @@ private:
         QObject* receiver; // 可选，用于对象级别订阅管理
         
         // 构造函数
-        Subscription(uint64_t id, void* data, void (*func)(void*, const QVariant&), std::function<void(void*)> cleanup = nullptr, QObject* receiver = nullptr)
+        Subscription(uint64_t id, void* data, void (*func)(void*, const QVariant&), 
+                    std::function<void(void*)> cleanup = nullptr, QObject* receiver = nullptr)
             : id(id), listenerData(data), listenerFunc(func), cleanupFunc(cleanup), receiver(receiver) {}
+        
+        // 检查订阅是否过期
+        bool isExpired() const {
+            return receiver && !receiver->thread();
+        }
     };
     
     // 事件监听器映射
     QMap<std::type_index, QList<Subscription>> m_listeners;
     
     // 互斥锁，保证线程安全
-    QMutex m_mutex;
+    mutable QMutex m_mutex;
     
     // 单例实例
-    static EventBus* m_instance;
+    static std::atomic<EventBus*> m_instance;
     
     // 全局锁（用于单例创建）
     static QMutex m_instanceMutex;
     
-    // 订阅ID计数器
-    uint64_t m_nextSubscriptionId;
+    // 订阅ID计数器 - 使用原子操作确保线程安全
+    std::atomic<uint64_t> m_nextSubscriptionId;
     
     // 辅助方法：添加监听器到特定事件类型
     template<typename EventType>
@@ -126,12 +152,17 @@ private:
     
     // 辅助方法：带清理函数的监听器添加
     template<typename EventType>
-    uint64_t addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver, std::function<void(void*)> cleanupFunc);
+    uint64_t addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), 
+                         QObject* receiver, std::function<void(void*)> cleanupFunc);
 
     // 辅助方法：分发事件到所有监听器
     template<typename EventType>
     void dispatchEvent(const EventType& event);
+    
+    // 验证对象是否有效（线程安全检查）
+    bool isObjectValid(const QObject* obj) const;
 };
+
 
 // 辅助方法实现
 

@@ -1,14 +1,14 @@
 #ifndef APPLICATIONCONTROLLER_H
 #define APPLICATIONCONTROLLER_H
 
-#include <QObject>
-#include <QApplication>
+#include <QtCore/QObject>
+#include <QtWidgets/QApplication>
 #include "../ui/mainwindow/mainwindow.h"
 #include "../interface/businessinterface.h"
 #include "../statemanagement/uistatemanager.h"
 #include "../business/chargerbusiness.h"
-#include "../common/eventbus.h"     // 包含事件总线
-#include "../common/applicationevents.h" // 包含应用事件类型
+#include "../infrastructure/eventbus/eventbus.h"     // 包含事件总线
+#include "../infrastructure/eventbus/applicationevents.h" // 包含应用事件类型
 
 /**
  * @brief 应用程序控制器
@@ -28,7 +28,7 @@ public:
                                   ChargerBusiness *chargerBusiness = nullptr,
                                   QObject *parent = nullptr);
     
-    ~ApplicationController();
+    ~ApplicationController() override;
 
     // 初始化应用程序组件
     bool initialize();
@@ -36,13 +36,13 @@ public:
     // 启动应用程序
     int start();
 
-public slots:
+public Q_SLOTS:
     // 重置IPC连接
     void resetIPCConnection();
     
     // 事件处理方法
-    void handleUserActionEvent(const UserActionEvent& event);
-    void handleSystemMessageEvent(const SystemMessageEvent& event);
+    void handleUserActionEvent(const class UserActionEvent& event);
+    void handleSystemMessageEvent(const class SystemMessageEvent& event);
 
 private:
     // 设置字体和编码

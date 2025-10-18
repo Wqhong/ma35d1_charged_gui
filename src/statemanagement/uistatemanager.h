@@ -1,13 +1,13 @@
 #ifndef UISTATEMANAGER_H
 #define UISTATEMANAGER_H
 
-#include <QObject>
-#include <QTimer>
+#include <QtCore/QObject>
+#include <QtCore/QTimer>
 #include "../interface/businessinterface.h"
 #include "../../api/appstates.h"
 #include "../ui/mainwindow/mainwindow.h" // 包含Status枚举定义
-#include "../common/eventbus.h"          // 包含事件总线
-#include "../common/applicationevents.h" // 包含应用事件类型
+#include "../infrastructure/eventbus/eventbus.h"        // 包含事件总线
+#include "../infrastructure/eventbus/applicationevents.h" // 包含应用事件类型
 
 // 前向声明MainWindow类
 class MainWindow;
@@ -25,36 +25,52 @@ class UIStateManager : public QObject
     Q_OBJECT
 public:
     explicit UIStateManager(MainWindow *mainWindow, BusinessInterface *businessInterface = nullptr, QObject *parent = nullptr);
-    ~UIStateManager() override;
+    ~UIStateManager();
 
     // 初始化UI状态管理器
     void initialize();
 
     // 定期刷新UI数据
     void refreshUI();
+    
+    // 获取当前UI状态
+    AppState getCurrentState() const;
 
-private slots:
+    // 发送用户操作事件
+    void sendUserActionEvent(UserActionEvent::Action action, int gunId = -1);
+
+    // 发送系统消息事件
+    void sendSystemMessageEvent(SystemMessageEvent::MessageType type, const QString& title, const QString& message);
+    
+Q_SIGNALS:
+    // UI状态变化信号
+    void uiStateChanged(AppState state, const struct BusinessData& data);
+    
+    // 错误消息信号
+    void errorMessage(const QString& message);
+
+private Q_SLOTS:
     // 处理状态变化
-    void onStateChanged(AppState state, const BusinessData &data);
+    void onStateChanged(AppState state, const struct BusinessData &data);
 
 private:
     // 处理状态变化事件（通过事件总线接收）
-    void handleStateChangedEvent(const StateChangedEvent& event);
+    void handleStateChangedEvent(const class StateChangedEvent& event);
     
     // 处理用户操作事件（通过事件总线接收）
-    void handleUserActionEvent(const UserActionEvent& event);
+    void handleUserActionEvent(const class UserActionEvent& event);
     
     // 处理IPC连接状态变化事件（通过事件总线接收）
-    void handleIPCConnectionChangedEvent(const IPCConnectionChangedEvent& event);
+    void handleIPCConnectionChangedEvent(const class IPCConnectionChangedEvent& event);
     
     // 处理系统消息事件（通过事件总线接收）
-    void handleSystemMessageEvent(const SystemMessageEvent& event);
+    void handleSystemMessageEvent(const class SystemMessageEvent& event);
 
     // 切换到指定状态的UI
-    void switchToState(AppState state, const BusinessData &data);
+    void switchToState(AppState state, const struct BusinessData &data);
 
     // 更新UI数据
-    void updateUIData(const BusinessData &data);
+    void updateUIData(const struct BusinessData &data);
 
     // 主窗口指针
     MainWindow *m_mainWindow;

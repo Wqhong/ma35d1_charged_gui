@@ -8,16 +8,13 @@ set(LIB_NAME eventbus)
 
 # 收集源文件
 set(SOURCES
-    BaseEvent.cpp
-    EventBus.cpp
+    eventbus.cpp
 )
 
 # 收集头文件
 set(HEADERS
-    IEvent.h
-    IEventBus.h
-    BaseEvent.h
-    EventBus.h
+    eventbus.h
+    applicationevents.h
 )
 
 # 添加库目标
@@ -26,10 +23,13 @@ add_library(${LIB_NAME} STATIC
     ${HEADERS}
 )
 
-# 设置C++标准
+# 设置C++标准和自动MOC/UIC/RCC
 set_target_properties(${LIB_NAME} PROPERTIES
     CXX_STANDARD 17
     CXX_STANDARD_REQUIRED ON
+    AUTOMOC ON
+    AUTOUIC ON
+    AUTORCC ON
 )
 
 # 包含Qt头文件

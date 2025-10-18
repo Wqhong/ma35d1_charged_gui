@@ -51,8 +51,9 @@ set(GUI_SOURCES
     ui/components/chargingstatuswidget.cpp
     ui/components/chargedstatuswidget.cpp
     ui/components/maintenancewidget.cpp
-    common/eventbus.cpp
-    common/applicationevents.h
+    infrastructure/eventbus/eventbus.cpp
+    infrastructure/eventbus/eventbus.h
+    infrastructure/eventbus/applicationevents.h
     domain/models/charginggun.cpp
     domain/models/chargingsession.cpp
     domain/services/chargingservice.cpp
@@ -121,6 +122,7 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/mainwindow
     ${CMAKE_CURRENT_SOURCE_DIR}/resources
     ${CMAKE_CURRENT_SOURCE_DIR}/infrastructure/logging
+    ${CMAKE_CURRENT_SOURCE_DIR}/infrastructure/eventbus
     ${ROOT_DIR}/api
 )
 

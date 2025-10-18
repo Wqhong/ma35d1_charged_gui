@@ -56,8 +56,8 @@ source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES
 )
 
 # 公共组件源文件
-source_group(TREE ${ROOT_DIR}/src/common FILES
-    ${ROOT_DIR}/src/common/eventbus.cpp
+source_group(TREE ${ROOT_DIR}/src/infrastructure/eventbus FILES
+    ${ROOT_DIR}/src/infrastructure/eventbus/EventBus.cpp
 )
 
 # 日志系统源文件
@@ -73,7 +73,7 @@ if(BUILD_FOR_ARM)
         ${CMAKE_CURRENT_SOURCE_DIR}/infra_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/event_bus_integration_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/log_system_integration_test.cpp
-        ${ROOT_DIR}/src/common/eventbus.cpp
+        ${ROOT_DIR}/src/infrastructure/eventbus/EventBus.cpp
         ${ROOT_DIR}/src/infrastructure/logging/logmanager.cpp
         ${ROOT_DIR}/src/infrastructure/logging/logconfig.cpp
         ${ROOT_DIR}/src/infrastructure/logging/logutils.cpp
@@ -84,7 +84,7 @@ else()
         ${CMAKE_CURRENT_SOURCE_DIR}/infra_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/event_bus_integration_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/log_system_integration_test.cpp
-        ${ROOT_DIR}/src/common/eventbus.cpp
+        ${ROOT_DIR}/src/infrastructure/eventbus/EventBus.cpp
         ${ROOT_DIR}/src/infrastructure/logging/logmanager.cpp
         ${ROOT_DIR}/src/infrastructure/logging/logconfig.cpp
         ${ROOT_DIR}/src/infrastructure/logging/logutils.cpp
