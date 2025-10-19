@@ -6,6 +6,157 @@
 
 **2025年9月20日更新**：项目已引入统一构建入口脚本 `build.sh`，替代了原有的多入口构建方式。现在所有构建操作都应通过这个统一入口执行，详见第4节和第6节的相关说明。
 
+## 构建脚本使用指南
+
+本指南详细介绍了项目中构建脚本的使用方法，包括本地构建和测试构建等功能。
+
+### 1. 构建脚本概述
+
+项目的构建脚本位于 `scripts` 目录下，主要包括：
+
+- **build.sh**: 主构建脚本，提供统一的构建接口
+- **tests/**: 测试构建脚本目录
+  - **build_all_tests.sh**: 构建所有单元测试
+  - **build_eventbus_test.sh**: EventBus测试构建脚本
+  - **build_errorhandling_test.sh**: 错误处理测试构建脚本
+  - **build_logging_test.sh**: 日志系统测试构建脚本
+  - **build_shm_test.sh**: 共享内存测试构建脚本
+  - **build_config_test.sh**: 配置管理测试构建脚本
+  - **build_infra_coverage_test.sh**: 基础设施覆盖率测试构建脚本
+  - **build_integration_tests.sh**: 集成测试构建脚本
+  - **build_communication_test.sh**: 通信模块测试构建脚本
+  - **build_domain_test.sh**: 领域模型测试构建脚本
+  - **build_root_eventbus_test.sh**: 根EventBus测试构建脚本
+
+### 2. 构建准备
+
+在使用构建脚本前，请确保已安装以下依赖：
+
+#### 2.1 本地构建依赖
+- Qt 5.12.8 或更高版本
+- CMake 3.10 或更高版本
+- GCC 7.0 或更高版本
+- libqt5svg5-dev
+
+### 3. 主构建脚本 (build.sh)
+
+#### 3.1 脚本功能
+
+`build.sh` 是项目的主构建脚本，提供了统一的构建接口，支持以下功能：
+
+1. 本地构建（Linux）
+2. 测试构建
+
+#### 3.2 使用方法
+
+```bash
+# 查看帮助信息
+./scripts/build.sh --help
+
+# 构建Linux本地版本
+./scripts/build.sh --linux
+
+# 构建Linux GUI版本（包含测试）
+./scripts/build.sh --linux-gui
+
+# 构建所有版本
+./scripts/build.sh --all
+
+# 清理构建产物
+./scripts/build.sh --clean
+```
+
+#### 3.3 参数说明
+
+| 参数 | 描述 |
+|------|------|
+| `--help` | 显示帮助信息 |
+| `--linux` | 构建Linux本地版本 |
+| `--linux-gui` | 构建Linux GUI版本（包含测试） |
+| `--all` | 构建所有版本 |
+| `--clean` | 清理构建产物 |
+
+### 4. 测试构建
+
+#### 4.1 构建所有单元测试
+
+```bash
+# 使用主构建脚本构建测试
+./scripts/build.sh --linux-gui
+
+# 或直接使用测试构建脚本
+./scripts/tests/build_all_tests.sh --linux
+```
+
+#### 4.2 单独构建特定测试
+
+```bash
+# 构建EventBus测试
+./scripts/tests/build_eventbus_test.sh
+
+# 构建日志系统测试
+./scripts/tests/build_logging_test.sh
+
+# 构建共享内存测试
+./scripts/tests/build_shm_test.sh
+
+# 构建配置管理测试
+./scripts/tests/build_config_test.sh
+
+# 构建集成测试
+./scripts/tests/build_integration_tests.sh
+
+# 构建通信模块测试
+./scripts/tests/build_communication_test.sh
+
+# 构建领域模型测试
+./scripts/tests/build_domain_test.sh
+
+# 构建根EventBus测试
+./scripts/tests/build_root_eventbus_test.sh
+```
+
+#### 4.3 运行测试
+
+```bash
+# 运行所有测试
+./scripts/tests/run_all_tests.sh
+
+# 或单独运行特定测试
+./bin/event_bus_test
+./bin/log_system_test
+./bin/shm_test
+./bin/config_system_test
+./bin/infra_test
+./bin/communication_test
+./bin/domain_test
+./bin/root_eventbus_test
+```
+
+### 5. 构建产物位置
+
+所有构建产物均位于 `bin/` 目录：
+
+- Linux本地版本：`bin/`
+- 测试可执行文件：`bin/`
+
+### 6. 常见问题解决
+
+#### 6.1 Qt相关问题
+
+- **qmake未找到**: 确保Qt已正确安装，并将其bin目录添加到环境变量PATH中
+- **Qt库找不到**: 可以使用以下命令临时设置Qt环境：
+  ```bash
+  export LD_LIBRARY_PATH=/path/to/qt/lib:$LD_LIBRARY_PATH
+  ```
+
+#### 6.2 其他问题
+
+- **构建失败**: 检查错误日志，确保所有依赖已正确安装
+- **权限问题**: 确保脚本有执行权限，使用 `chmod +x script_name.sh` 添加执行权限
+- **测试执行问题**: 确保测试进程和GUI进程的启动顺序正确，先启动测试进程，再启动GUI进程
+- **通信问题**: 检查测试日志位于 `logs/tests/` 目录，分析通信失败原因
+
 ## 1. 项目概述
 
 ARM GUI项目是一个基于Qt框架开发的充电桩界面应用程序，支持本地Linux开发环境构建和ARM平台交叉编译。项目采用模块化设计，包含界面UI模块、业务逻辑模块、通信模块和测试模块。
@@ -47,6 +198,18 @@ arm-gui-demo/
 │   └── qmake/                # qmake构建入口，包含构建脚本
 │   └── cmake/                # cmake构建入口，包含构建脚本
 │   └── tests/                # 单元测试构建和执行脚本目录
+│       ├── build_all_tests.sh # 构建所有单元测试
+│       ├── build_eventbus_test.sh # EventBus测试构建脚本
+│       ├── build_errorhandling_test.sh # 错误处理测试构建脚本
+│       ├── build_logging_test.sh # 日志系统测试构建脚本
+│       ├── build_shm_test.sh # 共享内存测试构建脚本
+│       ├── build_config_test.sh # 配置管理测试构建脚本
+│       ├── build_infra_coverage_test.sh # 基础设施覆盖率测试构建脚本
+│       ├── build_integration_tests.sh # 集成测试构建脚本
+│       ├── build_communication_test.sh # 通信模块测试构建脚本
+│       ├── build_domain_test.sh # 领域模型测试构建脚本
+│       ├── build_root_eventbus_test.sh # 根EventBus测试构建脚本
+│       └── run_all_tests.sh # 运行所有测试脚本
 ├── simu_test/                # 模拟测试模块（独立进程）
 │   ├── CMakeLists.txt        # CMake构建配置
 │   ├── charger_control_base.cpp # 充电控制基类实现
@@ -76,16 +239,14 @@ arm-gui-demo/
 
 **主要功能**：
 - 提供统一的命令行接口
-- 支持构建不同版本（Linux GUI、ARM GUI、Linux测试、ARM测试）
+- 支持构建不同版本（Linux GUI、Linux测试）
 - 负责创建必要的目录结构
 - 提供清晰的日志输出
 
 | 命令选项 | 功能描述 |
 |---------|---------|
 | --linux-gui | 构建Linux GUI版本 |
-| --arm-gui | 构建ARM GUI版本 |
 | --linux-test | 构建Linux测试版本 |
-| --arm-test | 构建ARM测试版本 |
 | --all | 构建所有版本 |
 | --clean | 清理所有构建目录 |
 | --help | 显示帮助信息 |
@@ -118,13 +279,6 @@ arm-gui-demo/
 - `configure`: 配置本地构建环境，生成Makefile
 - `build`: 执行本地构建过程，生成LinuxChargerGUI可执行文件
 - `clean`: 清理本地构建目录和中间文件
-- `help`: 显示脚本使用帮助
-
-#### arm.sh
-- `check`: 检查ARM交叉编译工具链是否已正确安装
-- `configure`: 配置ARM构建环境，生成Makefile
-- `build`: 执行ARM构建过程，生成ArmChargerGUI可执行文件
-- `clean`: 清理ARM构建目录和中间文件
 - `help`: 显示脚本使用帮助
 
 #### build_all.sh
@@ -164,9 +318,6 @@ sudo apt-get install build-essential cmake
 
 # 安装Qt开发环境
 # 可以从Qt官网下载安装包进行安装
-
-# 安装ARM交叉编译工具链
-sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 ```
 
 ### 5.2 项目内部依赖
@@ -189,14 +340,8 @@ sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 # 构建Linux GUI版本
 ./scripts/build.sh --linux-gui
 
-# 构建ARM GUI版本
-./scripts/build.sh --arm-gui
-
 # 构建Linux测试版本
 ./scripts/build.sh --linux-test
-
-# 构建ARM测试版本
-./scripts/build.sh --arm-test
 
 # 清理所有构建目录
 ./scripts/build.sh --clean
@@ -246,10 +391,15 @@ sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 | 可执行文件名称 | 架构 | 模块类型 |
 |--------------|------|---------|
 | LinuxChargerGUI | x86_64 | 本地GUI界面 |
-| ArmChargerGUI | ARM | ARM GUI界面 |
 | LinuxControlTest | x86_64 | 本地测试进程（业务逻辑模拟） |
-| ArmControlTest | ARM | ARM测试进程（业务逻辑模拟） |
-| *test | x86_64 | 单元测试可执行文件（如eventbus_test、errorhandling_test等） |
+| event_bus_test | x86_64 | EventBus单元测试 |
+| log_system_test | x86_64 | 日志系统单元测试 |
+| shm_test | x86_64 | 共享内存单元测试 |
+| config_system_test | x86_64 | 配置管理单元测试 |
+| infra_test | x86_64 | 集成测试 |
+| communication_test | x86_64 | 通信模块测试 |
+| domain_test | x86_64 | 领域模型测试 |
+| root_eventbus_test | x86_64 | 根EventBus测试 |
 
 ## 7. 关键配置点
 
@@ -259,8 +409,7 @@ sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 
 | 环境变量 | 说明 | 默认值 |
 |---------|------|-------|
-| SDK_PATH | ARM工具链路径 | /opt/aarch64-nuvoton-linux-gnu_sdk-buildroot |
-| CROSS_COMPILE | ARM编译器前缀 | aarch64-linux-gnu- |
+| QT_PATH | Qt安装路径 | 系统默认Qt路径
 
 通过合理配置这些环境变量，可以在不同开发环境中灵活调整构建参数。
 
@@ -307,8 +456,8 @@ sudo apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
    ./scripts/build.sh --linux-gui --linux-test
    ```
 
-2. 启动测试进程：`./bin/LinuxControlTest`（本地Linux版本）或 `./bin/ArmControlTest`（ARM版本）
-3. 启动GUI进程：`./bin/LinuxChargerGUI`（本地Linux版本）或 `./bin/ArmChargerGUI`（ARM版本）
+2. 启动测试进程：`./bin/LinuxControlTest`
+3. 启动GUI进程：`./bin/LinuxChargerGUI`
 4. 观察界面是否能正确显示测试进程发送的状态变化
 5. 验证成功后，及时使用git提交保存修改
 
@@ -320,9 +469,7 @@ ls -la bin/
 
 # 验证可执行文件格式
 file bin/LinuxChargerGUI
-file bin/ArmChargerGUI
 file bin/LinuxControlTest
-file bin/ArmControlTest
 ```
 
 ### 8.3 测试进程异常重启验证
@@ -420,14 +567,8 @@ file bin/ArmControlTest
 # 构建Linux GUI版本
 ./scripts/build.sh --linux-gui
 
-# 构建ARM GUI版本
-./scripts/build.sh --arm-gui
-
 # 构建Linux测试版本
 ./scripts/build.sh --linux-test
-
-# 构建ARM测试版本
-./scripts/build.sh --arm-test
 
 # 组合使用多个选项
 ./scripts/build.sh --linux-gui --linux-test

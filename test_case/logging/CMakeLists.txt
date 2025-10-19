@@ -15,7 +15,7 @@ get_filename_component(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 
 # 目标文件名
-set(TARGET_NAME logging_interface_test)
+set(TARGET_NAME logging_test)
 
 # 查找Google Test库
 find_package(GTest REQUIRED)
@@ -36,17 +36,26 @@ set(TEST_SOURCES ${TEST_SOURCES}
 # 添加日志系统的源文件
 file(GLOB LOG_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging/*.cpp")
 
-# 排除示例文件
-list(FILTER LOG_SOURCES EXCLUDE REGEX ".*(logexample|log_demo)\.cpp$")
+# 排除示例文件和测试文件
+list(FILTER LOG_SOURCES EXCLUDE REGEX ".*(logexample|log_demo|logging_test)\.cpp$")
+
+# 添加自定义目标，在构建开始时删除旧的可执行文件
+add_custom_target(
+    clean_old_target
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${TARGET_NAME}"
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/logging_interface_test"
+    COMMENT "Removing old executable files"
+)
 
 # 创建测试可执行文件
-add_executable(logging_interface_test ${TEST_SOURCES} ${LOG_SOURCES})
+add_executable(logging_test ${TEST_SOURCES} ${LOG_SOURCES})
+add_dependencies(logging_test clean_old_target)
 
 # 链接Google Test库
-target_link_libraries(logging_interface_test GTest::GTest GTest::Main pthread)
+target_link_libraries(logging_test GTest::GTest GTest::Main pthread)
 
 # 设置编译选项
-target_compile_options(logging_interface_test PRIVATE
+target_compile_options(logging_test PRIVATE
     -Wall
     -Wextra
     -pedantic
@@ -55,15 +64,15 @@ target_compile_options(logging_interface_test PRIVATE
 )
 
 # 设置C++标准
-set_target_properties(logging_interface_test PROPERTIES
+set_target_properties(logging_test PROPERTIES
     CXX_STANDARD 17
     CXX_STANDARD_REQUIRED ON
     CXX_EXTENSIONS OFF
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/test_bin
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
 )
 
 # 添加测试到CTest
-gtest_discover_tests(logging_interface_test)
+gtest_discover_tests(logging_test)
 
 # 可选的测试运行配置
 # 如需在构建后自动运行测试，请取消下面的注释

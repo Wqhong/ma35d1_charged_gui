@@ -15,13 +15,14 @@ find_package(GTest REQUIRED)
 
 # 包含子目录中的测试
 add_subdirectory(eventbus)
-add_subdirectory(log)
+add_subdirectory(logging)
 add_subdirectory(shm)
 add_subdirectory(integration)
 add_subdirectory(config)
 add_subdirectory(errorhandling)
 add_subdirectory(coverage)
 add_subdirectory(domain)
+add_subdirectory(communication)
 
 # 设置编译选项
 if(CMAKE_COMPILER_IS_GNUCXX)

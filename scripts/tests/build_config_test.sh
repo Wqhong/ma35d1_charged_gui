@@ -29,15 +29,17 @@ echo_error() {
 
 # 清理构建目录
 clean_build() {
-    rm -rf "${LINUX_CONFIG_TEST_BUILD_DIR}"
+    echo_info "清理配置系统单元测试构建目录..."
+    rm -rf "${LINUX_CONFIG_TEST_BUILD_DIR}" "${PROJECT_ROOT}/bin/config_test"
     mkdir -p "${BUILD_DIR}"
+    echo_info "清理完成！"
 }
 
 # 构建Linux版本的配置管理系统测试
 build_linux_config_test() {
     mkdir -p "${LINUX_CONFIG_TEST_BUILD_DIR}"
     cd "${LINUX_CONFIG_TEST_BUILD_DIR}"
-    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/test_case/config"
+    cmake -DCMAKE_BUILD_TYPE=Release "${PROJECT_ROOT}/test_case/config"
     if [ $? -ne 0 ]; then
         echo_error "Linux配置管理系统测试配置失败！"
         return 1
@@ -47,6 +49,11 @@ build_linux_config_test() {
         echo_error "Linux配置管理系统测试构建失败！"
         return 1
     fi
+    
+    # 创建bin目录并复制可执行文件
+    mkdir -p "${PROJECT_ROOT}/bin"
+    cp -f config_test "${PROJECT_ROOT}/bin/"
+    
     return 0
 }
 
@@ -54,7 +61,7 @@ build_linux_config_test() {
 show_help() {
     echo -e "${blue}用法: ./build_config_test.sh [options]${reset}"
     echo -e "${yellow}选项:${reset}"
-    echo -e "  ${green}--linux${reset}      构建Linux版本的配置管理系统测试"
+    echo -e "  ${green}--linux${reset}      构建Linux版本的配置管理系统测试（输出为config_test）"
     echo -e "  ${green}--clean${reset}      清理配置管理系统测试构建目录"
     echo -e "  ${green}--help${reset}       显示帮助信息"
 }

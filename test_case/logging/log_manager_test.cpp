@@ -46,6 +46,37 @@ TEST(LogManagerTest, Initialize) {
     logger->shutdown();
 }
 
+// 测试LogManager基本功能
+TEST(LogManagerTest, BasicFunctionality) {
+    cleanupTestLogFile();
+
+    LogManager* logger = LogManager::getInstance();
+    ASSERT_TRUE(logger != nullptr);
+
+    // 使用文件路径初始化
+    bool result = logger->initialize(LogLevel::DEBUG, TEST_LOG_FILE);
+    ASSERT_TRUE(result);
+
+    // 验证日志级别设置正确
+    ASSERT_TRUE(logger->isLevelEnabled(LogLevel::DEBUG));
+    ASSERT_TRUE(logger->isLevelEnabled(LogLevel::INFO));
+    ASSERT_TRUE(logger->isLevelEnabled(LogLevel::WARNING));
+    ASSERT_TRUE(logger->isLevelEnabled(LogLevel::ERROR));
+    ASSERT_TRUE(logger->isLevelEnabled(LogLevel::FATAL));
+
+    // 记录一条测试日志
+    const std::string testMsg = "Basic functionality test message";
+    logger->info("%s", testMsg.c_str());
+
+    // 关闭日志系统
+    logger->shutdown();
+
+    // 验证日志文件存在且包含测试消息
+    ASSERT_TRUE(std::filesystem::exists(TEST_LOG_FILE));
+    std::string content = readLogFileContent();
+    ASSERT_TRUE(content.find(testMsg) != std::string::npos);
+}
+
 // 测试LogManager日志记录功能
 TEST(LogManagerTest, Logging) {
     cleanupTestLogFile();
@@ -106,8 +137,8 @@ TEST(LogManagerTest, LogLevelControl) {
     ASSERT_TRUE(content.find("after level change") != std::string::npos);
 }
 
-// 测试LogConfig配置管理
-TEST(LogConfigManagerTest, ConfigManagement) {
+// 测试LogConfig配置管理 - 注意：这里使用独立的实现，不依赖其他文件的测试夹具
+TEST(LogConfigStandaloneTest, ConfigManagement) {
     LogConfig* config = LogConfig::getInstance();
     ASSERT_TRUE(config != nullptr);
 
@@ -136,8 +167,8 @@ TEST(LogConfigManagerTest, ConfigManagement) {
     ASSERT_EQ(config->getGlobalLogLevel(), LogLevel::INFO);
 }
 
-// 测试LogConfig文件操作
-TEST(LogConfigManagerTest, FileOperations) {
+// 测试LogConfig文件操作 - 使用独立的测试套件
+TEST(LogConfigStandaloneTest, FileOperations) {
     const std::string testConfigFile = "/tmp/charger_gui_test_config.ini";
 
     // 清理测试文件

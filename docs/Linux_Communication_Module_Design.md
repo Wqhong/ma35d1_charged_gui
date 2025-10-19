@@ -1,8 +1,8 @@
-# MA35D1通信模块设计指导书
+# Linux通信模块设计指导书
 
 ## 1. 概述
 
-本设计指导书针对新唐MA35D1（Cortex-A35双核1GHz，128MB~256MB RAM）的Linux嵌入式平台，提供优化的高可靠业务-UI进程通信方案，重点解决资源受限与实时性平衡问题。
+本设计指导书适用于所有Linux平台（包括x86_64和ARM架构），提供高可靠的业务-UI进程通信方案，重点解决进程间数据传输的实时性和可靠性问题。通信模块功能在不同架构上保持一致，确保跨平台兼容性。
 
 ## 2. 架构设计
 
@@ -24,13 +24,13 @@
 ### 3.1 轻量级协议帧结构 (ma35_frame.h)
 
 ```cpp
-#define MA35_FRAME_H
+#define LINUX_FRAME_H
 
 #include <stdint.h>
 
 // 协议头（精简版）
 #pragma pack(push, 1)
-struct MA35_Frame {
+struct Linux_Frame {
     uint16_t seq;     // 序列号（用于丢包检测）
     uint8_t  type;    // 数据类型
     uint8_t  len;     // 数据长度（最大32字节）
@@ -39,13 +39,13 @@ struct MA35_Frame {
 #pragma pack(pop)
 
 // 数据类型定义
-enum MA35_FrameType {
-    MA35_FRAME_TYPE_TEMPERATURE = 0x01,  // 温度数据
-    MA35_FRAME_TYPE_STATUS = 0x02,       // 充电状态数据
-    MA35_FRAME_TYPE_CONTROL = 0x03,      // 控制命令
-    MA35_FRAME_TYPE_HEARTBEAT = 0x04,    // 心跳包
-    MA35_FRAME_TYPE_ERROR = 0x05,        // 错误信息
-    MA35_FRAME_TYPE_EVENT = 0x06         // 事件通知
+enum Linux_FrameType {
+    LINUX_FRAME_TYPE_TEMPERATURE = 0x01,  // 温度数据
+    LINUX_FRAME_TYPE_STATUS = 0x02,       // 充电状态数据
+    LINUX_FRAME_TYPE_CONTROL = 0x03,      // 控制命令
+    LINUX_FRAME_TYPE_HEARTBEAT = 0x04,    // 心跳包
+    LINUX_FRAME_TYPE_ERROR = 0x05,        // 错误信息
+    LINUX_FRAME_TYPE_EVENT = 0x06         // 事件通知
 };
 
 // 控制命令定义
@@ -58,52 +58,52 @@ enum ControlCommand {
 };
 
 // 默认缓冲区大小
-#define MA35D1_DEFAULT_BUFFER_SIZE 4096
+#define LINUX_DEFAULT_BUFFER_SIZE 4096
 // 最大数据负载大小
-#define MA35_MAX_DATA_SIZE 32
+#define LINUX_MAX_DATA_SIZE 32
 // 共享内存块大小
 #define SHM_BLOCK_SIZE 256
 // 共享内存块数量
 #define SHM_BLOCK_COUNT 32
 // 共享内存名称
-#define SHM_NAME "/ma35d1_charger_shm"
+#define SHM_NAME "/linux_charger_shm"
 // 套接字路径
-#define MA35D1_SOCKET_PATH "/tmp/ma35d1_charger_socket"
+#define LINUX_SOCKET_PATH "/tmp/linux_charger_socket"
 
 // 发送帧的优化函数
-inline bool send_frame(int sockfd, const MA35_Frame* frame) {
+inline bool send_frame(int sockfd, const Linux_Frame* frame) {
     if (!frame) return false;
     
-    struct iovec iov = { (void*)frame, sizeof(MA35_Frame) };
+    struct iovec iov = { (void*)frame, sizeof(Linux_Frame) };
     struct msghdr msg = {0};
     msg.msg_iov = &iov;
     msg.msg_iovlen = 1;
     
     ssize_t sent = sendmsg(sockfd, &msg, MSG_NOSIGNAL);
-    return (sent == sizeof(MA35_Frame));
+    return (sent == sizeof(Linux_Frame));
 }
 
 // 接收帧的优化函数
-inline bool receive_frame(int sockfd, MA35_Frame* frame) {
+inline bool receive_frame(int sockfd, Linux_Frame* frame) {
     if (!frame) return false;
     
-    struct iovec iov = { frame, sizeof(MA35_Frame) };
+    struct iovec iov = { frame, sizeof(Linux_Frame) };
     struct msghdr msg = {0};
     msg.msg_iov = &iov;
     msg.msg_iovlen = 1;
     
     ssize_t received = recvmsg(sockfd, &msg, MSG_WAITALL);
-    return (received == sizeof(MA35_Frame));
+    return (received == sizeof(Linux_Frame));
 }
 
-#endif // MA35_FRAME_H
+#endif // LINUX_FRAME_H
 ```
 
 ### 3.2 共享内存管理器 (ma35_shm.h/cpp)
 
 ```cpp
-#ifndef MA35_SHM_H
-#define MA35_SHM_H
+#ifndef LINUX_SHM_H
+#define LINUX_SHM_H
 
 #include <stdint.h>
 #include <string>
@@ -111,7 +111,7 @@ inline bool receive_frame(int sockfd, MA35_Frame* frame) {
 // 共享内存配置参数
 #define SHM_BLOCK_SIZE  256  // 固定块大小
 #define SHM_BLOCK_COUNT 32   // 最大32块
-#define SHM_NAME        "/ma35d1_charger_shm"  // 共享内存名称
+#define SHM_NAME        "/linux_charger_shm"  // 共享内存名称
 #define SHM_DEFAULT_SIZE (sizeof(shm_pool))
 
 // 共享内存结构
@@ -126,11 +126,11 @@ struct shm_pool {
 #pragma pack(pop)
 
 /**
- * @brief 共享内存管理器类
- * 
- * 负责共享内存的创建、映射、读写和清理，实现轻量级的进程间数据共享
- * 特别优化用于MA35D1平台的资源受限环境
- */
+     * @brief 共享内存管理器类
+     * 
+     * 负责共享内存的创建、映射、读写和清理，实现轻量级的进程间数据共享
+     * 优化用于所有Linux平台（包括x86_64和ARM架构）的进程间通信
+     */
 class SharedMemoryManager {
 public:
     SharedMemoryManager();
@@ -211,7 +211,7 @@ private:
     static uint64_t getSystemTimestamp();
 };
 
-#endif // MA35_SHM_H
+#endif // LINUX_SHM_H
 ```
 
 ### 3.3 硬件监控器 (ma35_hwmonitor.h/cpp)

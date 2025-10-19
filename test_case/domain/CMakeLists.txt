@@ -17,31 +17,28 @@ find_package(GTest REQUIRED)
 # 添加测试用例目录
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging ${CMAKE_CURRENT_BINARY_DIR}/logging)
 
-# 添加充电枪测试
+# 添加自定义目标，在构建开始时删除旧的可执行文件
+add_custom_target(
+    clean_old_target
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/domain_test"
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/charging_gun_test"
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/log_adapter_test"
+    COMMENT "Removing old executable files"
+)
+
+# 充电枪测试
 add_executable(charging_gun_test
     charging_gun_test.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/domain/models/charginggun.cpp
-)
-
-# 添加日志适配器测试
-add_executable(log_adapter_test
-    log_adapter_test.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging/log_adapter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../../test_case/include/test_utils.cpp
 )
+add_dependencies(charging_gun_test clean_old_target)
 
-# 添加充电枪测试的头文件搜索路径
+# 充电枪测试的头文件搜索路径
 target_include_directories(charging_gun_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/domain/models
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/api
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging
-)
-
-# 添加日志适配器测试的头文件搜索路径
-target_include_directories(log_adapter_test PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging
     ${CMAKE_CURRENT_SOURCE_DIR}/../include
 )
 
@@ -54,6 +51,21 @@ target_link_libraries(charging_gun_test
     logging
 )
 
+# 日志适配器测试
+add_executable(log_adapter_test
+    log_adapter_test.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging/log_adapter.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../test_case/include/test_utils.cpp
+)
+add_dependencies(log_adapter_test clean_old_target)
+
+# 日志适配器测试的头文件搜索路径
+target_include_directories(log_adapter_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+
 # 链接日志适配器测试库
 target_link_libraries(log_adapter_test
     Qt5::Core
@@ -64,24 +76,36 @@ target_link_libraries(log_adapter_test
 )
 
 # 设置编译选项
-target_compile_options(charging_gun_test PRIVATE
-    -Wall
-    -Wextra
-    -pedantic
-)
+function(set_test_compile_options TARGET)
+    target_compile_options(${TARGET} PRIVATE
+        -Wall
+        -Wextra
+        -pedantic
+    )
+    set_target_properties(${TARGET} PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../bin
+    )
+endfunction()
 
-target_compile_options(log_adapter_test PRIVATE
-    -Wall
-    -Wextra
-    -pedantic
-)
-
-# 设置测试输出目录
-set_target_properties(charging_gun_test log_adapter_test PROPERTIES
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../bin
-)
+set_test_compile_options(charging_gun_test)
+set_test_compile_options(log_adapter_test)
 
 # 添加测试
 enable_testing()
 add_test(NAME charging_gun_test COMMAND charging_gun_test)
 add_test(NAME log_adapter_test COMMAND log_adapter_test)
+
+# 添加便捷目标
+add_custom_target(run_domain_tests
+    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/../../bin bash -c "./charging_gun_test && ./log_adapter_test"
+    DEPENDS charging_gun_test log_adapter_test
+    COMMENT "Running all domain tests..."
+)
+
+# 添加便捷目标
+add_custom_target(run_domain_test
+    COMMAND domain_test
+    DEPENDS domain_test
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../bin
+    COMMENT "Running domain tests..."
+)

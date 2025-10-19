@@ -76,13 +76,16 @@ echo_info "构建日志系统接口测试项目..."
 cd "${BUILD_DIR}/logging_interface" && make -j$(nproc) 2>&1 | tee -a "${LOG_FILE}"
 
 # 检查构建是否成功
-LOGGING_TEST_EXECUTABLE="${BUILD_DIR}/logging_interface/test_bin/logging_interface_test"
+LOGGING_TEST_EXECUTABLE="${PROJECT_ROOT}/bin/logging_test"
 if [ ! -f "${LOGGING_TEST_EXECUTABLE}" ]; then
     echo_error "日志系统接口测试构建未生成可执行文件!"
     echo_error "尝试查找其他可能的测试可执行文件..."
     find "${BUILD_DIR}/logging_interface" -name "*test*" -type f -executable
     exit 1
 fi
+
+echo_success "Linux版本日志系统测试构建成功！"
+echo_info "可执行文件路径: ${LOGGING_TEST_EXECUTABLE}"
 
 
 # 添加警告函数
@@ -125,9 +128,9 @@ analyze_test_results() {
     # 分析日志系统接口测试结果
     RESULT_SUMMARY+="\n日志系统接口测试结果:\n"
     if [ $LOGGING_TEST_EXIT_CODE -eq 0 ]; then
-        RESULT_SUMMARY+="✅ 日志系统接口测试通过!\n"
+        RESULT_SUMMARY+="✅ 日志系统测试通过!\n"
     else
-        RESULT_SUMMARY+="⚠️ 日志系统接口测试失败\n"
+        RESULT_SUMMARY+="⚠️ 日志系统测试失败\n"
         # 注意: 这是预期的行为，因为有2个兼容性测试目前尚未完全实现
     fi
 

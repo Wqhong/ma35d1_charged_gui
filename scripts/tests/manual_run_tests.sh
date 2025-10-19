@@ -38,7 +38,7 @@ if [ ! -d "${BIN_DIR}" ]; then
 fi
 
 # 测试可执行文件列表
-test_executables=("LinuxInfraTest" "LinuxShmTest" "config_system_tests" "error_handler_test" "event_bus_tests" "infra_coverage_test" "log_system_tests")
+test_executables=("charging_gun_test" "communication_test" "config_test" "errorhandling_test" "infra_coverage_test" "infra_test" "log_adapter_test" "logging_test" "shm_test")
 
 # 进入可执行文件目录
 cd "${BIN_DIR}"

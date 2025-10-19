@@ -20,7 +20,7 @@ PROJECT_ROOT=$(dirname "$PROJECT_ROOT")
 BIN_DIR="${PROJECT_ROOT}/bin"
 
 # 预期的测试数量
-EXPECTED_TEST_COUNT=7
+EXPECTED_TEST_COUNT=9
 
 # 日志函数
 echo_info() {

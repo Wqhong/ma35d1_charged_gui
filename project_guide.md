@@ -6,7 +6,7 @@
 这是一个充电桩图形界面显示项目的Qt应用程序，采用了UI与业务逻辑分离的架构设计。支持充电状态监控、充电参数设置和系统状态显示等功能。
 
 ### 1.2 架构说明
-为简化构建流程，推荐使用 `./build/scripts/build_all.sh` 脚本进行项目构建。该脚本可以一键构建Linux本地版本和ARM版本，自动编译所有测试进程，并将所有可执行文件复制到`bin`目录。详细构建指导请参考后续章节。
+为简化构建流程，推荐使用 `./scripts/build.sh` 脚本进行项目构建。该脚本可以构建Linux本地版本，自动编译所有测试进程，并将所有可执行文件复制到`bin`目录。详细构建指导请参考后续章节。
 
 项目采用经典的MVC架构模式，实现了UI与业务逻辑的分离，并增加了测试与业务逻辑的解耦设计：
 
@@ -382,37 +382,25 @@ void MouseEventFilter::determineClickArea(const QPoint &pos)
 
 ### 4.3 构建脚本说明
 #### 4.3.1 一键构建脚本（推荐）
-- **优先使用** `./build/scripts/build_all.sh` 进行构建，该脚本会：
-  1. 先执行ARM交叉编译构建
-  2. 再执行Linux本地构建
-  3. 构建产物均位于 `./bin/` 目录：
+- **优先使用** `./scripts/build.sh` 进行构建，该脚本会：
+  1. 执行Linux本地构建
+  2. 构建产物位于 `./bin/` 目录：
      - Linux本地版本：`ArmChargerGUI`
-     - ARM版本：`ArmChargerGUI_ARM`
 
 #### 4.3.2 本地构建脚本
-- 仅构建Linux本地版本：`./build/scripts/local.sh build`
-- 检查本地构建工具链：`./build/scripts/local.sh check`
-- 配置本地构建环境：`./build/scripts/local.sh configure`
-- 清理本地构建目录：`./build/scripts/local.sh clean`
-
-#### 4.3.3 ARM交叉编译构建
-##### 4.3.3.1 一键构建
-1. 一键完成检查、配置和ARM构建：`./build/scripts/arm.sh build`
+- 构建Linux本地版本：`./scripts/build.sh --linux`
+- 构建Linux GUI版本（包含测试）：`./scripts/build.sh --linux-gui`
+- 构建所有版本：`./scripts/build.sh --all`
 2. ARM构建产物位于：`./bin/`，文件名为 `ArmChargerGUI_ARM`
 
-##### 4.3.3.2 分步构建
-1. 检查ARM交叉编译工具链：`./build/scripts/arm.sh check`
-2. 配置ARM构建环境：`./build/scripts/arm.sh configure`
-3. 执行ARM构建：`./build/scripts/arm.sh build`
-4. ARM构建产物位于：`./bin/`，文件名为 `ArmChargerGUI_ARM`
+##### 4.3.3.2 测试构建
+1. 构建所有单元测试：`./scripts/tests/build_all_tests.sh --linux`
+2. 单元测试产物位于：`./bin/`目录下
 
 ### 4.4 构建脚本其他功能
-- 清理本地构建目录：`./build/scripts/local.sh clean`
-- 清理ARM构建目录：`./build/scripts/arm.sh clean`
-- 显示本地构建脚本帮助：`./build/scripts/local.sh help`
-- 显示ARM构建脚本帮助：`./build/scripts/arm.sh help`
+- 查看构建脚本帮助：`./scripts/build.sh --help`
 
-详细构建指导请参考 <mcfile name="README.md" path="build/scripts/README.md"></mcfile>
+详细构建指导请参考 <mcfile name="build_guide.md" path="scripts/build_guide.md"></mcfile>
 
 ### 4.3 导入到Qt Creator
 1. 打开Qt Creator
@@ -521,10 +509,10 @@ UI层与业务逻辑层之间通过BusinessInterface进行通信：
 #### 5.2.2 运行测试进程
 ```bash
 # 运行本地测试进程
-cd test && ./LinuxControlTest
+./bin/LinuxControlTest
 
-# 或在ARM设备上运行ARM测试进程
-./ArmControlTest
+# 使用脚本同时运行GUI和测试进程（推荐）
+./scripts/run_gui_with_test.sh
 ```
 
 > **注意**：构建脚本会在`./bin/`目录下生成`ArmChargerGUI`可执行文件，无需进入子目录。
@@ -537,15 +525,14 @@ cd test && ./LinuxControlTest
 
 ```bash
 # 检查编译是否成功
-ls -l test/LinuxControlTest
-ls -l test/ArmControlTest
+ls -l bin/LinuxControlTest
 
 # 查看测试进程运行日志
-cd test && ./LinuxControlTest > test.log 2>&1
+./bin/LinuxControlTest > test.log 2>&1
 cat test.log
 
 # 检查依赖关系
-ldd test/LinuxControlTest
+ldd bin/LinuxControlTest
 ```
 - **Qt库找不到**: 确保Qt库路径已添加到环境变量，或使用以下命令临时设置:
   ```bash
@@ -595,66 +582,38 @@ ldd test/LinuxControlTest
 
 ### 5.4 ARM交叉编译
 
-#### 5.4.1 ARM交叉编译环境准备
-1. 确保已安装ARM交叉编译工具链
-   ```bash
-   sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
-   ```
-2. 安装Nuvoton ARM SDK (如适用)
-   ```bash
-   # 假设SDK已下载到本地
-   sudo tar -xvf aarch64-nuvoton-linux-gnu_sdk-buildroot.tar.gz -C /opt/
-   ```
+### 5.4 测试构建和运行
 
-#### 5.4.2 使用构建脚本进行ARM交叉编译
-重构后的构建脚本简化了ARM交叉编译流程，通过统一的接口实现不同构建类型的切换。
+#### 5.4.1 构建测试
+项目提供了完整的测试构建脚本，位于`scripts/tests`目录：
 
-#### 5.4.1 ARM交叉编译环境准备
-1. 确保已安装ARM交叉编译工具链
-   ```bash
-   sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
-   ```
-2. 安装Nuvoton ARM SDK (如适用)
-   ```bash
-   # 假设SDK已下载到本地
-   sudo tar -xvf aarch64-nuvoton-linux-gnu_sdk-buildroot.tar.gz -C /opt/
-   ```
-
-#### 5.4.2 使用构建脚本进行ARM交叉编译
 ```bash
-# 切换到ARM交叉编译配置
-./build_helper.sh arm
+# 构建所有单元测试（推荐）
+./scripts/tests/build_all_tests.sh --linux
 
-# 检查ARM工具链状态
-./build_helper.sh check
-
-# 执行ARM构建
-./build_helper.sh build
-
-# 清理ARM构建目录
-./build_helper.sh clean
+# 单独构建特定测试
+./scripts/tests/build_eventbus_test.sh
+./scripts/tests/build_shm_test.sh
+./scripts/tests/build_integration_tests.sh
 ```
 
-#### 5.4.3 编译结果
-ARM架构的编译结果位于`bin/arm/`目录下，可将生成的可执行文件传输到目标设备上运行。
+#### 5.4.2 运行测试
+```bash
+# 运行所有单元测试
+./scripts/tests/run_all_tests.sh
 
-#### 5.4.4 常见问题解决
-- **qmake未找到**: 确保ARM SDK路径正确配置在`build_helper.sh`脚本顶部
-- **glibc版本不匹配**: 脚本已添加`--sysroot`参数确保使用交叉编译工具链的库
-- **Qt库找不到**: 脚本已自动设置Qt库路径，确保SDK中包含Qt交叉编译库
+# 单独运行特定测试
+./bin/event_bus_test
+./bin/shm_test
+./bin/infra_test
+```
 
-### 5.5 在编译模式间切换
-重构后的脚本使用统一的命令接口，通过参数指定构建类型：
+#### 5.4.3 测试日志
+测试日志存储在`logs/tests/`目录下，可用于分析测试结果：
 
 ```bash
-# 切换到本地编译
-./build_helper.sh local
-
-# 切换到ARM交叉编译
-./build_helper.sh arm
-
-# 查看当前构建类型
-./build_helper.sh check
+ls -la logs/tests/
+cat logs/tests/event_bus_test.log
 ```
 
 ## 6. 功能验证
@@ -697,21 +656,27 @@ ARM架构的编译结果位于`bin/arm/`目录下，可将生成的可执行文�
 - 各个组件测试脚本：
   - `build_eventbus_test.sh` - EventBus组件测试
   - `build_errorhandling_test.sh` - 错误处理模块测试
-  - `build_log_test.sh` - 日志系统测试
+  - `build_logging_test.sh` - 日志系统测试
   - `build_shm_test.sh` - 共享内存测试
   - `build_config_test.sh` - 配置管理系统测试
   - `build_infra_coverage_test.sh` - 基础设施覆盖率测试
   - `build_integration_tests.sh` - 集成测试
+  - `build_communication_test.sh` - 通信模块测试
+  - `build_domain_test.sh` - 领域模型测试
+  - `build_root_eventbus_test.sh` - 根EventBus测试
 
 #### 6.2.2 单元测试命名规范
 所有单元测试的可执行文件遵循以下命名规范：
-- EventBus测试: `event_bus_tests`
+- EventBus测试: `event_bus_test`
 - 错误处理模块测试: `error_handler_test`
-- 日志系统测试: `log_system_tests`
-- 共享内存测试: `LinuxShmTest`
-- 配置管理测试: `config_system_tests`
+- 日志系统测试: `log_system_test`
+- 共享内存测试: `shm_test`
+- 配置管理测试: `config_system_test`
 - 基础设施覆盖率测试: `infra_coverage_test`
-- 集成测试: `LinuxInfraTest`
+- 集成测试: `infra_test`
+- 通信模块测试: `communication_test`
+- 领域模型测试: `domain_test`
+- 根EventBus测试: `root_eventbus_test`
 
 #### 6.2.3 验证步骤
 1. 构建所有单元测试：
@@ -736,14 +701,14 @@ ARM架构的编译结果位于`bin/arm/`目录下，可将生成的可执行文�
 3. 查看测试日志验证测试结果：
    ```bash
    ls -la logs/tests/
-   cat logs/tests/event_bus_tests.log
-   cat logs/tests/log_system_tests.log
+   cat logs/tests/event_bus_test.log
+   cat logs/tests/log_system_test.log
    cat logs/tests/shm_test.log
    ```
 4. 也可以单独运行特定的测试可执行文件：
    ```bash
-   ./bin/config_system_tests
-   ./bin/LinuxInfraTest
+   ./bin/config_system_test
+   ./bin/infra_test
    ```
 
 #### 6.2.3 测试组件
@@ -753,6 +718,9 @@ ARM架构的编译结果位于`bin/arm/`目录下，可将生成的可执行文�
 - **共享内存测试** - 验证进程间共享内存通信
 - **配置管理测试** - 验证配置系统的功能
 - **集成测试** - 验证不同组件之间的集成功能
+- **通信模块测试** - 验证通信接口和适配器的功能
+- **领域模型测试** - 验证领域模型和服务的功能
+- **根EventBus测试** - 验证根EventBus的功能
 
 ### 6.3 预期结果
 

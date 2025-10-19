@@ -16,20 +16,29 @@ set(ERROR_HANDLING_SOURCES
     ${PROJECT_ROOT_DIR}/src/infrastructure/errorhandling/ErrorHandlerManager.cpp
 )
 
-add_executable(error_handler_test
+# 添加自定义目标，在构建开始时删除旧的可执行文件
+add_custom_target(
+    clean_old_target
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${PROJECT_ROOT_DIR}/bin/errorhandling_test"
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${PROJECT_ROOT_DIR}/bin/error_handler_test"
+    COMMENT "Removing old executable files"
+)
+
+add_executable(errorhandling_test
     error_handler_test.cpp
     error_handler_coverage_test.cpp
     ${ERROR_HANDLING_SOURCES}
 )
+add_dependencies(errorhandling_test clean_old_target)
 
 # 启用覆盖率测试
 if(ENABLE_COVERAGE)
-    target_compile_options(error_handler_test PRIVATE --coverage)
-    target_link_options(error_handler_test PRIVATE --coverage)
+    target_compile_options(errorhandling_test PRIVATE --coverage)
+    target_link_options(errorhandling_test PRIVATE --coverage)
 endif()
 
 # Add include directories
-target_include_directories(error_handler_test
+target_include_directories(errorhandling_test
     PRIVATE
         ${PROJECT_ROOT_DIR}/src/infrastructure/errorhandling
         ${GTEST_INCLUDE_DIRS}
@@ -39,7 +48,7 @@ target_include_directories(error_handler_test
 find_package(GTest REQUIRED)
 
 # Link libraries
-target_link_libraries(error_handler_test
+target_link_libraries(errorhandling_test
     PRIVATE
         GTest::GTest
         GTest::Main
@@ -48,12 +57,12 @@ target_link_libraries(error_handler_test
 
 # Add test
 add_test(
-    NAME error_handler_test
-    COMMAND error_handler_test
+    NAME errorhandling_test
+    COMMAND errorhandling_test
 )
 
 # Set output directory
-set_target_properties(error_handler_test
+set_target_properties(errorhandling_test
     PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY ${PROJECT_ROOT_DIR}/bin
 )

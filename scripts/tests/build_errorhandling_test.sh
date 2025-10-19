@@ -29,15 +29,17 @@ echo_error() {
 
 # 清理构建目录
 clean_build() {
-    rm -rf "${LINUX_ERRORHANDLING_TEST_BUILD_DIR}"
+    echo_info "清理错误处理单元测试构建目录..."
+    rm -rf "${LINUX_ERRORHANDLING_TEST_BUILD_DIR}" "${PROJECT_ROOT}/bin/errorhandling_test"
     mkdir -p "${BUILD_DIR}"
+    echo_info "清理完成！"
 }
 
 # 构建Linux版本的ErrorHandling测试
 build_linux_errorhandling_test() {
     mkdir -p "${LINUX_ERRORHANDLING_TEST_BUILD_DIR}"
     cd "${LINUX_ERRORHANDLING_TEST_BUILD_DIR}"
-    cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_FOR_ARM=OFF "${PROJECT_ROOT}/test_case/errorhandling"
+    cmake -DCMAKE_BUILD_TYPE=Release "${PROJECT_ROOT}/test_case/errorhandling"
     if [ $? -ne 0 ]; then
         echo_error "Linux ErrorHandling测试配置失败！"
         return 1
@@ -47,6 +49,11 @@ build_linux_errorhandling_test() {
         echo_error "Linux ErrorHandling测试构建失败！"
         return 1
     fi
+    
+    # 创建bin目录并复制测试程序
+    mkdir -p "${PROJECT_ROOT}/bin"
+    cp errorhandling_test "${PROJECT_ROOT}/bin/"
+    echo_info "Linux ErrorHandling测试构建完成，可执行文件: ${PROJECT_ROOT}/bin/errorhandling_test"
     return 0
 }
 

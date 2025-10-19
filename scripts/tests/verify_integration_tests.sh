@@ -78,6 +78,6 @@ verify_integration_tests() {
 
 # 执行验证函数
 verify_integration_tests
-local exit_code=$?
+exit_code=$?
 
 exit $exit_code
