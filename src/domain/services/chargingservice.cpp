@@ -2,12 +2,29 @@
 #include "../../infrastructure/logging/logmanager.h"
 #include <stdexcept>
 #include "../interface/businessinterface.h"
+#include "../repositories/memorycharginggunrepository.h"
+#include "../repositories/memorysessionrepository.h"
 
-ChargingService::ChargingService(QObject *parent) 
+ChargingService::ChargingService(std::shared_ptr<ChargingGunRepository> gunRepository,
+                                 std::shared_ptr<SessionRepository> sessionRepository,
+                                 QObject *parent) 
     : QObject(parent),
+      m_gunRepository(gunRepository),
+      m_sessionRepository(sessionRepository),
       m_isRunning(false)
 {
     LOG_INFO("创建充电服务");
+    
+    // 如果没有提供仓储实现，使用默认的内存仓储
+    if (!m_gunRepository) {
+        m_gunRepository = std::make_shared<MemoryChargingGunRepository>();
+        LOG_WARNING("未提供充电枪仓储，使用默认的内存实现");
+    }
+    
+    if (!m_sessionRepository) {
+        m_sessionRepository = std::make_shared<MemorySessionRepository>();
+        LOG_WARNING("未提供会话仓储，使用默认的内存实现");
+    }
 }
 
 ChargingService::~ChargingService()
@@ -18,25 +35,32 @@ ChargingService::~ChargingService()
 
 bool ChargingService::initialize(int gunCount)
 {
+    if (!m_gunRepository || !m_sessionRepository) {
+        LOG_ERROR("仓储未初始化，无法初始化充电服务");
+        return false;
+    }
+    
     if (gunCount <= 0 || gunCount > 10) {
         LOG_ERROR("无效的充电枪数量: %d", gunCount);
         return false;
     }
     
     try {
-        // 清理现有资源
-        m_guns.clear();
+        // 清理活跃会话
         m_activeSessions.clear();
         
-        // 创建充电枪
-        for (int i = 1; i <= gunCount; ++i) {
-            auto gun = std::make_shared<ChargingGun>(i);
-            m_guns[i] = gun;
-            LOG_INFO("初始化充电枪: ID=%d", i);
+        // 初始化充电枪仓储
+        if (auto memRepo = std::dynamic_pointer_cast<MemoryChargingGunRepository>(m_gunRepository)) {
+            memRepo->initialize();
+        }
+        
+        // 初始化会话仓储
+        if (auto memRepo = std::dynamic_pointer_cast<MemorySessionRepository>(m_sessionRepository)) {
+            memRepo->initialize();
         }
         
         m_isRunning = true;
-        LOG_INFO("充电服务初始化成功，共初始化 %d 个充电枪", gunCount);
+        LOG_INFO("充电服务初始化成功");
         return true;
     } catch (const std::exception &e) {
         LOG_ERROR("充电服务初始化失败: %s", e.what());
@@ -52,15 +76,22 @@ void ChargingService::start()
         return;
     }
     
+    if (!m_gunRepository) {
+        LOG_ERROR("充电枪仓储未初始化，无法启动充电服务");
+        return;
+    }
+    
     LOG_INFO("启动充电服务");
     // 在这里可以添加服务启动时需要执行的初始化操作
     
     // 更新所有充电枪为待机状态
-    for (auto &pair : m_guns) {
-        int id = pair.first;
-        ChargingGunPtr &gun = pair.second;
-        gun->setState(ChargerDataTypes::GunState::DISCONNECTED);
-        updateAppState(id, AppState::Standby);
+    auto allGuns = m_gunRepository->getAllGuns();
+    for (auto &gun : allGuns) {
+        if (gun) {
+            int id = gun->getId();
+            gun->setState(ChargerDataTypes::GunState::DISCONNECTED);
+            updateAppState(id, AppState::Standby);
+        }
     }
 }
 
@@ -76,27 +107,47 @@ void ChargingService::stop()
     for (auto &pair : m_activeSessions) {
         int id = pair.first;
         ChargingSessionPtr &session = pair.second;
-        if (session->isActive()) {
-            session->stop();
-            LOG_INFO("停止充电会话: 枪ID=%d", id);
+        if (session) {
+            if (session->isActive()) {
+                session->stop();
+                LOG_INFO("停止充电会话: 枪ID=%d", id);
+            }
         }
     }
     
     // 重置所有充电枪
     resetAll();
     
+    // 关闭仓储
+    if (auto memRepo = std::dynamic_pointer_cast<MemoryChargingGunRepository>(m_gunRepository)) {
+        memRepo->close();
+    }
+    
+    if (auto memRepo = std::dynamic_pointer_cast<MemorySessionRepository>(m_sessionRepository)) {
+        memRepo->close();
+    }
+    
     m_isRunning = false;
 }
 
 ChargingGunPtr ChargingService::getGun(int gunId) const
 {
-    auto it = m_guns.find(gunId);
-    if (it != m_guns.end()) {
-        return it->second;
+    if (!m_gunRepository) {
+        LOG_ERROR("充电枪仓储未初始化");
+        return nullptr;
     }
     
-    LOG_WARNING("找不到充电枪: ID=%d", gunId);
-    return nullptr;
+    return m_gunRepository->getGunById(gunId);
+}
+
+std::vector<ChargingGunPtr> ChargingService::getAllGuns() const
+{
+    if (!m_gunRepository) {
+        LOG_ERROR("充电枪仓储未初始化");
+        return {};
+    }
+    
+    return m_gunRepository->getAllGuns();
 }
 
 ChargingSessionPtr ChargingService::getSession(int gunId) const
@@ -117,8 +168,13 @@ void ChargingService::processStatusUpdate(const StatusMessage &status)
         return;
     }
     
+    if (!m_gunRepository) {
+        LOG_ERROR("充电枪仓储未初始化");
+        return;
+    }
+    
     int gunId = status.gunId;
-    auto gun = getGun(gunId);
+    auto gun = m_gunRepository->getGunById(gunId);
     
     if (!gun) {
         LOG_WARNING("无法处理状态更新: 无效的充电枪ID=%d", gunId);
@@ -128,6 +184,9 @@ void ChargingService::processStatusUpdate(const StatusMessage &status)
     // 更新充电枪状态
     ChargerDataTypes::GunState newState = static_cast<ChargerDataTypes::GunState>(status.gunState);
     gun->setState(newState);
+    
+    // 保存更新后的状态到仓储
+    m_gunRepository->saveGun(gun);
     
     // 发送充电枪状态变化信号
     emit gunStateChanged(gunId, newState);
@@ -195,8 +254,12 @@ bool ChargingService::attemptStartCharging(int gunId)
         return false;
     }
     
-    auto gun = getGun(gunId);
+    if (!m_gunRepository) {
+        LOG_ERROR("充电枪仓储未初始化");
+        return false;
+    }
     
+    auto gun = m_gunRepository->getGunById(gunId);
     if (!gun) {
         LOG_WARNING("无法启动充电: 无效的充电枪ID=%d", gunId);
         return false;
@@ -236,8 +299,12 @@ bool ChargingService::attemptStopCharging(int gunId)
         return false;
     }
     
-    auto gun = getGun(gunId);
+    if (!m_gunRepository) {
+        LOG_ERROR("充电枪仓储未初始化");
+        return false;
+    }
     
+    auto gun = m_gunRepository->getGunById(gunId);
     if (!gun) {
         LOG_WARNING("无法停止充电: 无效的充电枪ID=%d", gunId);
         return false;
@@ -272,19 +339,28 @@ void ChargingService::resetAll()
     for (auto &session_pair : m_activeSessions) {
         int id = session_pair.first;
         ChargingSessionPtr session = session_pair.second;
-        if (session->isActive()) {
-            session->stop();
+        if (session) {
+            if (session->isActive()) {
+                session->stop();
+                LOG_INFO("重置充电会话: 枪ID=%d", id);
+            }
         }
     }
-    
     m_activeSessions.clear();
     
-    // 重置所有充电枪
-    for (auto &gun_pair : m_guns) {
-        int id = gun_pair.first;
-        ChargingGunPtr gun = gun_pair.second;
-        gun->reset();
-        updateAppState(id, AppState::Standby);
+    // 通过Repository重置所有充电枪
+    if (m_gunRepository) {
+        auto allGuns = m_gunRepository->getAllGuns();
+        for (auto &gun : allGuns) {
+            if (gun) {
+                int id = gun->getId();
+                gun->reset();
+                LOG_INFO("重置充电枪: ID=%d", id);
+                // 保存重置后的状态
+                m_gunRepository->saveGun(gun);
+                updateAppState(id, AppState::Standby);
+            }
+        }
     }
 }
 

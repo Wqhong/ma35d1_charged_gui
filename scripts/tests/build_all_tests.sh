@@ -117,6 +117,14 @@ build_all_linux_tests() {
     fi
     echo_info "集成测试构建成功！"
     
+    # 构建充电枪仓储测试 (输出: charging_gun_repository_test)
+    echo_info "\n===== 构建充电枪仓储测试 (输出: charging_gun_repository_test) ====="
+    if ! "${SCRIPT_DIR}/build_charging_gun_repository_test.sh"; then
+        echo_error "充电枪仓储测试构建失败！立即停止脚本执行。"
+        return 1
+    fi
+    echo_info "充电枪仓储测试构建成功！"
+    
     echo_info "\n===== 所有单元测试构建完成 ====="
     
     echo_info "所有测试构建均成功！"
@@ -133,6 +141,7 @@ build_all_linux_tests() {
     echo_info "7. build_communication_test.sh   -> communication_test"
     echo_info "8. build_infra_coverage_test.sh  -> infra_coverage_test"
     echo_info "9. build_integration_tests.sh    -> infra_test"
+    echo_info "10. build_charging_gun_repository_test.sh -> charging_gun_repository_test"
     return 0
 }
 
@@ -151,6 +160,7 @@ clean_all_builds() {
         "build_communication_test.sh"
         "build_infra_coverage_test.sh"
         "build_integration_tests.sh"
+        "build_charging_gun_repository_test.sh"
     )
     
     for script in "${build_scripts[@]}"; do

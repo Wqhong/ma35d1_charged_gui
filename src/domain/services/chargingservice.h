@@ -2,10 +2,11 @@
 #define CHARGINGSERVICE_H
 
 #include <QObject>
-#include <map>
 #include <memory>
 #include "../models/charginggun.h"
 #include "../models/chargingsession.h"
+#include "../repositories/charginggunrepository.h"
+#include "../repositories/sessionrepository.h"
 #include "../../api/appstates.h"
 #include "../../api/interfacedefinitions.h"
 #include "../../communication/ipcclient.h"
@@ -19,7 +20,16 @@
 class ChargingService : public QObject {
     Q_OBJECT
 public:
-    explicit ChargingService(QObject *parent = nullptr);
+    /**
+     * @brief 构造函数
+     * 
+     * @param gunRepository 充电枪仓储接口
+     * @param sessionRepository 会话仓储接口
+     * @param parent 父对象
+     */
+    explicit ChargingService(std::shared_ptr<ChargingGunRepository> gunRepository,
+                           std::shared_ptr<SessionRepository> sessionRepository,
+                           QObject *parent = nullptr);
     ~ChargingService();
     
     /**
@@ -47,6 +57,13 @@ public:
      * @return 充电枪智能指针，如果不存在返回nullptr
      */
     ChargingGunPtr getGun(int gunId) const;
+    
+    /**
+     * @brief 获取所有充电枪
+     * 
+     * @return 所有充电枪的列表
+     */
+    std::vector<ChargingGunPtr> getAllGuns() const;
     
     /**
      * @brief 获取指定ID的充电会话
@@ -127,9 +144,10 @@ private:
     void updateAppState(int gunId, AppState newState);
     
 private:
-    std::map<int, ChargingGunPtr> m_guns;                  // 充电枪映射表
-    std::map<int, ChargingSessionPtr> m_activeSessions;    // 活跃会话映射表
-    bool m_isRunning;                                      // 服务是否运行
+    bool m_isRunning;                      // 服务运行状态
+    std::shared_ptr<ChargingGunRepository> m_gunRepository; // 充电枪仓储
+    std::shared_ptr<SessionRepository> m_sessionRepository; // 会话仓储
+    std::map<int, ChargingSessionPtr> m_activeSessions; // 活跃会话
 };
 
 #endif // CHARGINGSERVICE_H
