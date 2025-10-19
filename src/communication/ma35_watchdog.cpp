@@ -261,7 +261,9 @@ void MA35Watchdog::rebootSystem()
     
     // 这里使用system命令作为示例
     // 注意：此命令在生产环境中需要谨慎使用
-    system("reboot");
+    int result = system("reboot");
+    // 记录重启结果（在实际场景中，system调用之后的代码可能不会执行）
+    (void)result; // 避免未使用变量警告
 }
 
 bool MA35Watchdog::checkAllMonitoredProcesses()

@@ -115,15 +115,7 @@ void UIStateManager::onStateChanged(AppState state, const BusinessData &data)
         return;
     }
 
-    // 通过事件总线发布状态变化事件
-    StateChangedEvent event(state, data);
-    EventBus::instance()->publish(event);
-
-    // 保留原始逻辑以保持向后兼容性
-    // 更新对应充电枪的状态
-    m_gunStates[data.gunId - 1] = state;
-
-    // 切换到对应的UI状态
+    // 直接调用switchToState更新UI
     switchToState(state, data);
 }
 
@@ -136,8 +128,18 @@ void UIStateManager::switchToState(AppState state, const BusinessData &data)
         return;
     }
 
-    // 直接更新UI数据
-    updateUIData(data);
+    // 确保主窗口存在
+    if (!m_mainWindow) {
+        LOG_E("UIStateManager: m_mainWindow is nullptr");
+        return;
+    }
+
+    // 先选中对应的充电枪，确保其界面可见
+    LOG_D("UIStateManager: Setting current gun ID to %d before switching state", data.gunId);
+    m_mainWindow->setCurrentGunId(data.gunId);
+
+    // 先更新充电枪状态 - 关键修复：确保状态更新在UI数据更新之前
+    m_gunStates[data.gunId - 1] = state;
 
     // 将AppState映射到MainWindow::Status枚举
     MainWindow::Status status = MainWindow::Status::Standby;
@@ -151,7 +153,11 @@ void UIStateManager::switchToState(AppState state, const BusinessData &data)
     }
 
     // 调用MainWindow的switchToState方法进行状态切换
+    LOG_D("UIStateManager: Calling MainWindow::switchToState for gun %d, status %d", data.gunId, static_cast<int>(status));
     m_mainWindow->switchToState(data.gunId, status);
+
+    // 现在再更新UI数据，此时m_gunStates已经包含正确的状态
+    updateUIData(data);
 
     LOG_D("UIStateManager: Updated UI data for state %d and gun %d", static_cast<int>(state), data.gunId);
 }
@@ -345,15 +351,11 @@ void UIStateManager::handleStateChangedEvent(const StateChangedEvent& event)
     LOG_D("UIStateManager: Handling state changed event to %d for gun %d",
              static_cast<int>(event.state), event.data.gunId);
 
-    // 更新对应充电枪的状态
+    // 验证充电枪ID
     if (event.data.gunId >= 1 && event.data.gunId <= 2) {
-        m_gunStates[event.data.gunId - 1] = event.state;
-
         // 切换到对应的UI状态
+        // 注意：状态更新和UI数据更新都在switchToState方法中处理，避免重复更新
         switchToState(event.state, event.data);
-
-        // 更新UI数据
-        updateUIData(event.data);
     } else {
         LOG_E("UIStateManager: Invalid gun ID %d in StateChangedEvent - valid range is 1-2", event.data.gunId);
     }

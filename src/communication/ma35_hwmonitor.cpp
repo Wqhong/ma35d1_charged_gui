@@ -1,8 +1,9 @@
 #include "ma35_hwmonitor.h"
 #include <QFile>
 #include <QDateTime>
-#include "log/logmanager.h"
+#include "../infrastructure/logging/logmanager.h"
 #include <cmath>
+#include <unistd.h>  // 用于usleep函数
 
 MA35HwMonitor::MA35HwMonitor(QObject *parent)
     : QObject(parent)
@@ -251,7 +252,7 @@ bool MA35HwMonitor::readCpuTimes(long &user, long &nice, long &system, long &idl
     
     // 解析第一行（CPU总体信息）
     QString cpuLine = line;
-    QStringList parts = cpuLine.split(' ', Qt::SkipEmptyParts);
+    QStringList parts = cpuLine.split(' ', QString::SkipEmptyParts);
     
     if (parts.size() < 5) {
         LOG_WARNING("MA35HwMonitor: Invalid /proc/stat format");

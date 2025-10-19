@@ -1,4 +1,6 @@
 #include "businessinterface.h"
+#include "../infrastructure/eventbus/eventbus.h"
+#include "../infrastructure/eventbus/applicationevents.h"
 
 BusinessInterface::BusinessInterface(QObject *parent) : QObject(parent)
 {
@@ -21,6 +23,10 @@ void BusinessInterface::triggerStateChange(AppState state, const BusinessData &d
 
     // 发出状态变化信号
     emit stateChanged(state, data);
+
+    // 通过EventBus发布状态变化事件，确保UI能够接收到
+    StateChangedEvent event(state, data);
+    EventBus::instance()->publish(event);
 
     // 如果有针对该状态的处理函数，则调用
     auto it = m_stateHandlers.find(state);

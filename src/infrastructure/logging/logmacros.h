@@ -1,17 +1,11 @@
 #ifndef LOGMACROS_H
 #define LOGMACROS_H
 
-// 前向声明，避免包含整个头文件导致的宏冲突
-class LogManager;
-class LogConfig;
-
+// 包含所需的头文件
+#include "logmanager.h"
+#include "logconfig.h"
 #include <string>
 #include <cstring>
-
-// 包含新的日志系统头文件
-#include "ILogger.h"
-#include "LogFactory.h"
-#include "logconfig.h"
 
 /**
  * @brief 日志宏定义 - 基于新的日志系统适配器
@@ -46,147 +40,152 @@ inline LogConfig* getLogConfigInstance() {
 // 调试日志宏，自动包含函数名和行号
 #define LOG_DEBUG(moduleName, format, ...) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled(moduleName, LogLevel::DEBUG)) { \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
             char buffer[4096]; \
-            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
-            logger->debug(moduleName, buffer); \
+            snprintf(buffer, sizeof(buffer), "[%s] [%s:%d] %s: " format, moduleName, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
+            manager->log(LogLevel::DEBUG, buffer); \
         } \
     } while(0)
 
 // 信息日志宏，自动包含函数名和行号
 #define LOG_INFO(moduleName, format, ...) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled(moduleName, LogLevel::INFO)) { \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
             char buffer[4096]; \
-            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
-            logger->info(moduleName, buffer); \
+            snprintf(buffer, sizeof(buffer), "[%s] [%s:%d] %s: " format, moduleName, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
+            manager->log(LogLevel::INFO, buffer); \
         } \
     } while(0)
 
 // 警告日志宏，自动包含函数名和行号
 #define LOG_WARNING(moduleName, format, ...) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled(moduleName, LogLevel::WARNING)) { \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
             char buffer[4096]; \
-            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
-            logger->warning(moduleName, buffer); \
+            snprintf(buffer, sizeof(buffer), "[%s] [%s:%d] %s: " format, moduleName, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
+            manager->log(LogLevel::WARNING, buffer); \
         } \
     } while(0)
 
 // 错误日志宏，自动包含函数名和行号
 #define LOG_ERROR(moduleName, format, ...) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled(moduleName, LogLevel::ERROR)) { \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
             char buffer[4096]; \
-            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
-            logger->error(moduleName, buffer); \
+            snprintf(buffer, sizeof(buffer), "[%s] [%s:%d] %s: " format, moduleName, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
+            manager->log(LogLevel::ERROR, buffer); \
         } \
     } while(0)
 
 // 致命错误日志宏，自动包含函数名和行号
 #define LOG_FATAL(moduleName, format, ...) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled(moduleName, LogLevel::FATAL)) { \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
             char buffer[4096]; \
-            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
-            logger->fatal(moduleName, buffer); \
+            snprintf(buffer, sizeof(buffer), "[%s] [%s:%d] %s: " format, moduleName, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
+            manager->log(LogLevel::FATAL, buffer); \
         } \
     } while(0)
 
 // 简化版日志宏，使用默认模块名 - 恢复原始签名但使用更安全的实现
 #define LOG_D(format, ...) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled("default", LogLevel::DEBUG)) { \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
             char buffer[4096]; \
-            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
-            logger->debug("default", buffer); \
+            snprintf(buffer, sizeof(buffer), "[default] [%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
+            manager->log(LogLevel::DEBUG, buffer); \
         } \
     } while(0)
 
 #define LOG_I(format, ...) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled("default", LogLevel::INFO)) { \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
             char buffer[4096]; \
-            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
-            logger->info("default", buffer); \
+            snprintf(buffer, sizeof(buffer), "[default] [%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
+            manager->log(LogLevel::INFO, buffer); \
         } \
     } while(0)
 
 #define LOG_W(format, ...) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled("default", LogLevel::WARNING)) { \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
             char buffer[4096]; \
-            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
-            logger->warning("default", buffer); \
+            snprintf(buffer, sizeof(buffer), "[default] [%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
+            manager->log(LogLevel::WARNING, buffer); \
         } \
     } while(0)
 
 #define LOG_E(format, ...) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled("default", LogLevel::ERROR)) { \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
             char buffer[4096]; \
-            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
-            logger->error("default", buffer); \
+            snprintf(buffer, sizeof(buffer), "[default] [%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
+            manager->log(LogLevel::ERROR, buffer); \
         } \
     } while(0)
 
 #define LOG_F(format, ...) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled("default", LogLevel::FATAL)) { \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
             char buffer[4096]; \
-            snprintf(buffer, sizeof(buffer), "[%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
-            logger->fatal("default", buffer); \
+            snprintf(buffer, sizeof(buffer), "[default] [%s:%d] %s: " format, __FILE__, __LINE__, getFunctionName(__FUNCTION__).c_str(), ##__VA_ARGS__); \
+            manager->log(LogLevel::FATAL, buffer); \
         } \
     } while(0)
 
 // Qt环境下的日志宏
 #define QT_LOG_DEBUG(moduleName, message) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled(LogLevel::DEBUG)) { \
-            logger->log(LogLevel::DEBUG, moduleName, "%s", __FILE__, __LINE__, message.toStdString().c_str()); \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
+            std::string fullMessage = "[" + std::string(moduleName) + "] " + message.toStdString(); \
+            manager->log(LogLevel::DEBUG, fullMessage.c_str()); \
         } \
     } while(0)
 
 #define QT_LOG_INFO(moduleName, message) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled(LogLevel::INFO)) { \
-            logger->log(LogLevel::INFO, moduleName, "%s", __FILE__, __LINE__, message.toStdString().c_str()); \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
+            std::string fullMessage = "[" + std::string(moduleName) + "] " + message.toStdString(); \
+            manager->log(LogLevel::INFO, fullMessage.c_str()); \
         } \
     } while(0)
 
 #define QT_LOG_WARNING(moduleName, message) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled(LogLevel::WARNING)) { \
-            logger->log(LogLevel::WARNING, moduleName, "%s", __FILE__, __LINE__, message.toStdString().c_str()); \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
+            std::string fullMessage = "[" + std::string(moduleName) + "] " + message.toStdString(); \
+            manager->log(LogLevel::WARNING, fullMessage.c_str()); \
         } \
     } while(0)
 
 #define QT_LOG_ERROR(moduleName, message) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled(LogLevel::ERROR)) { \
-            logger->log(LogLevel::ERROR, moduleName, "%s", __FILE__, __LINE__, message.toStdString().c_str()); \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
+            std::string fullMessage = "[" + std::string(moduleName) + "] " + message.toStdString(); \
+            manager->log(LogLevel::ERROR, fullMessage.c_str()); \
         } \
     } while(0)
 
 #define QT_LOG_FATAL(moduleName, message) \
     do { \
-        auto logger = LogFactory::getInstance().getLogger(); \
-        if (logger && logger->isLevelEnabled(LogLevel::FATAL)) { \
-            logger->log(LogLevel::FATAL, moduleName, "%s", __FILE__, __LINE__, message.toStdString().c_str()); \
+        LogManager* manager = LogManager::getInstance(); \
+        if (manager) { \
+            std::string fullMessage = "[" + std::string(moduleName) + "] " + message.toStdString(); \
+            manager->log(LogLevel::FATAL, fullMessage.c_str()); \
         } \
     } while(0)
 

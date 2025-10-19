@@ -136,6 +136,14 @@ public:
     // 获取当前线程ID的字符串表示
     std::string getThreadIdString() const;
 
+    /**
+     * @brief 记录日志的核心方法
+     * @param level 日志级别
+     * @param format 格式化字符串
+     * @param args 可变参数列表
+     */
+    void log(LogLevel level, const char* format, va_list args);
+
 #ifdef QT_CORE_LIB
     /**
      * @brief Qt环境下的重载方法 - 输出调试日志
@@ -166,6 +174,13 @@ public:
      * @param message 日志消息
      */
     void fatal(const QString& message);
+
+    /**
+     * @brief Qt环境下记录日志的方法
+     * @param level 日志级别
+     * @param message 日志消息
+     */
+    void log(LogLevel level, const QString& message);
 #endif
 
 private:
@@ -178,23 +193,6 @@ private:
      * @brief 私有析构函数
      */
     ~LogManager();
-
-    /**
-     * @brief 记录日志的核心方法
-     * @param level 日志级别
-     * @param format 格式化字符串
-     * @param args 可变参数列表
-     */
-    void log(LogLevel level, const char* format, va_list args);
-
-#ifdef QT_CORE_LIB
-    /**
-     * @brief Qt环境下记录日志的方法
-     * @param level 日志级别
-     * @param message 日志消息
-     */
-    void log(LogLevel level, const QString& message);
-#endif
 
     /**
      * @brief 获取日志级别对应的字符串

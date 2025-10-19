@@ -82,7 +82,7 @@ void ChargerBusiness::onConnected()
         // 无论当前是什么状态，连接成功后都强制切换到待机状态
         LOG_I("连接成功，从当前状态 %d 切换到待机状态", static_cast<int>(m_businessInterface->getCurrentState()));
 
-        // 初始化两个充电枪，都设置为离线状态
+        // 初始化两个充电枪，设置为断开连接状态（而不是离线状态）
         BusinessData standbyData;
         standbyData.message = "待机状态，等待充电请求";
         standbyData.voltage = 0.0;
@@ -90,13 +90,14 @@ void ChargerBusiness::onConnected()
         standbyData.power = 0.0;
         standbyData.soc = 0.0;
 
-        // 设置充电枪1为离线状态
+        // 设置充电枪1为断开连接状态
         standbyData.gunId = 1;
-        standbyData.gunState = ChargerDataTypes::GunState::OFFLINE;
+        standbyData.gunState = ChargerDataTypes::GunState::DISCONNECTED;
         m_businessInterface->triggerStateChange(AppState::Standby, standbyData);
 
-        // 设置充电枪2为离线状态
+        // 设置充电枪2为断开连接状态
         standbyData.gunId = 2;
+        standbyData.gunState = ChargerDataTypes::GunState::DISCONNECTED;
         m_businessInterface->triggerStateChange(AppState::Standby, standbyData);
     }
 }
@@ -215,17 +216,25 @@ BusinessData ChargerBusiness::convertToBusinessData(const StatusMessage &status)
              data.gunId, data.soc, data.current, data.voltage);
               
     // 将接收到的int类型gunState转换回ChargerDataTypes::GunState枚举类型
-    // 添加验证逻辑，确保转换后的值在枚举的有效范围内
+    // 使用switch语句确保所有状态都正确处理
     int gunStateValue = status.gunState;
-    if (gunStateValue >= static_cast<int>(ChargerDataTypes::GunState::OFFLINE) &&
-        gunStateValue <= static_cast<int>(ChargerDataTypes::GunState::UNRETURNED)) {
+    switch(static_cast<ChargerDataTypes::GunState>(gunStateValue)) {
+    case ChargerDataTypes::GunState::OFFLINE:
+    case ChargerDataTypes::GunState::DISCONNECTED:
+    case ChargerDataTypes::GunState::CONNECTED:
+    case ChargerDataTypes::GunState::CHARGING:
+    case ChargerDataTypes::GunState::CHARGED:
+    case ChargerDataTypes::GunState::UNRETURNED:
+        // 有效状态，执行转换
         data.gunState = static_cast<ChargerDataTypes::GunState>(gunStateValue);
         LOG_D("ChargerBusiness: 转换充电枪状态成功 - 原状态值: %d, 转换后状态: %d", 
                  gunStateValue, static_cast<int>(data.gunState));
-    } else {
-        // 如果值不在有效范围内，默认为未连接状态
-        LOG_W("ChargerBusiness: 接收到无效的gunState值: %d，将使用默认值DISCONNECTED", gunStateValue);
-        data.gunState = ChargerDataTypes::GunState::DISCONNECTED;
+        break;
+    default:
+        // 如果值不在有效范围内，默认为离线状态
+        LOG_W("ChargerBusiness: 接收到无效的gunState值: %d，将使用默认值OFFLINE", gunStateValue);
+        data.gunState = ChargerDataTypes::GunState::OFFLINE;
+        break;
     }
 
     // 根据状态设置消息

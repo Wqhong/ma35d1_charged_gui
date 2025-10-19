@@ -10,7 +10,8 @@ struct MA35_Frame {
     uint8_t  type;    // 数据类型 0x01=温度 0x02=状态 0x03=控制命令 0x04=心跳包
     uint8_t  len;     // 数据长度（最大32字节）
     uint8_t  data[32];// 数据负载
-};#pragma pack(pop)
+};
+#pragma pack(pop)
 
 // 数据类型定义
 enum MA35_FrameType {
@@ -36,7 +37,8 @@ inline bool send_frame(int sockfd, const MA35_Frame* frame) {
     if (!frame) return false;
     
     struct iovec iov = { (void*)frame, sizeof(MA35_Frame) };
-    struct msghdr msg = {0};
+    struct msghdr msg;
+    memset(&msg, 0, sizeof(msg));  // 显式初始化所有字段
     msg.msg_iov = &iov;
     msg.msg_iovlen = 1;
     
@@ -49,7 +51,8 @@ inline bool receive_frame(int sockfd, MA35_Frame* frame) {
     if (!frame) return false;
     
     struct iovec iov = { frame, sizeof(MA35_Frame) };
-    struct msghdr msg = {0};
+    struct msghdr msg;
+    memset(&msg, 0, sizeof(msg));  // 显式初始化所有字段
     msg.msg_iov = &iov;
     msg.msg_iovlen = 1;
     

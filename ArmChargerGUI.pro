@@ -55,10 +55,15 @@ contains(BUILD_TYPE, arm) {
     MOC_DIR = $${INTERMEDIATE_DIR}
     RCC_DIR = $${INTERMEDIATE_DIR}
     UI_DIR = $${INTERMEDIATE_DIR}
+    
+    # 设置.qmake.stash文件位置到build目录
+    QMAKE_STASH = $$PWD/build/.qmake.stash.arm
 
     # 确保中间目录存在
     QMAKE_POST_LINK += mkdir -p $${INTERMEDIATE_DIR}/obj
+    QMAKE_PRE_LINK += mkdir -p $$PWD/build
     message("配置为ARM aarch64交叉编译，中间文件统一存放于$${INTERMEDIATE_DIR}")
+    message("QMake stash文件配置为: $$QMAKE_STASH")
 }
 
 # 本地构建配置
@@ -70,11 +75,16 @@ contains(BUILD_TYPE, arm) {
     MOC_DIR = $${INTERMEDIATE_DIR}
     RCC_DIR = $${INTERMEDIATE_DIR}
     UI_DIR = $${INTERMEDIATE_DIR}
+    
+    # 设置.qmake.stash文件位置到build目录
+    QMAKE_STASH = $$PWD/build/.qmake.stash.local
 
     # 确保中间目录存在
     QMAKE_POST_LINK += mkdir -p $${INTERMEDIATE_DIR}/obj
+    QMAKE_PRE_LINK += mkdir -p $$PWD/build
 
     message("配置为本地编译，中间文件统一存放于$${INTERMEDIATE_DIR}")
+    message("QMake stash文件配置为: $$QMAKE_STASH")
 }
 
 # You can make your code fail to compile if it uses deprecated APIs.
@@ -98,7 +108,7 @@ SOURCES += \
     src/infrastructure/logging/logmanager.cpp \
     src/infrastructure/logging/logconfig.cpp \
     src/infrastructure/logging/logutils.cpp \
-    src/common/eventbus.cpp
+    src/infrastructure/eventbus/eventbus.cpp
 
 HEADERS += \
     src/communication/ipcclient.h \
@@ -124,7 +134,7 @@ HEADERS += \
     src/infrastructure/logging/logmanager.h \
     src/infrastructure/logging/logconfig.h \
     src/infrastructure/logging/logmacros.h \
-    src/common/eventbus.h
+    src/infrastructure/eventbus/eventbus.h
 
 FORMS += \
     src/ui/mainwindow/mainwindow.ui \

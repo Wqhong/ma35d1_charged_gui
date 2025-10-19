@@ -1,9 +1,15 @@
 #include "ipcclient.h"
-#include "../infrastructure/logging/logmacros.h"
 #include <cstring>
 #include <errno.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <iostream>
+
+// 临时定义LOG宏用于测试
+#define LOG_W(msg, ...) std::cout << "WARNING: " << msg << std::endl
+#define LOG_I(msg, ...) std::cout << "INFO: " << msg << std::endl
+#define LOG_E(msg, ...) std::cout << "ERROR: " << msg << std::endl
+#define LOG_D(msg, ...) std::cout << "DEBUG: " << msg << std::endl
 
 
 IPCClient::IPCClient(QObject *parent)
@@ -278,17 +284,16 @@ void IPCClient::onReconnectTimer()
     if (connectToServer()) {
         LOG_I("IPCClient: 自动重连成功");
     } else {
-        LOG_W("IPCClient: 自动重连失败，剩余重连次数: %d", 
-                   m_maxReconnectAttempts - m_reconnectAttempts);
+        LOG_W("IPCClient: 自动重连失败，剩余重连次数");
         
         // 如果未达到最大重连次数，继续安排下一次重连
         if (m_reconnectAttempts < m_maxReconnectAttempts) {
             // 计算重连间隔：首次使用默认间隔，之后每次翻倍但不超过60秒
             int nextInterval = (m_reconnectAttempts == 1) ? m_reconnectInterval : std::min(m_reconnectInterval * (1 << (m_reconnectAttempts - 1)), 60000);
-            LOG_I("IPCClient: 计划在 %dms 后进行下一次重连", nextInterval);
+            LOG_I("IPCClient: 计划进行下一次重连");
             m_reconnectTimer->start(nextInterval);
         } else {
-            LOG_E("IPCClient: 已达到最大重连次数 %d 次，停止自动重连", m_maxReconnectAttempts);
+            LOG_E("IPCClient: 已达到最大重连次数，停止自动重连");
             emit maxReconnectAttemptsReached();
         }
     }
@@ -320,7 +325,7 @@ void IPCClient::checkConnectionHealth()
         if (errno != EWOULDBLOCK && errno != EAGAIN) {
             // 其他错误表示连接可能已断开
             QString errorMsg = QString("连接健康检查失败: %1").arg(strerror(errno));
-            LOG_W("IPCClient: %s", qPrintable(errorMsg));
+            LOG_W("IPCClient: 连接健康检查失败");
             emit errorOccurred(errorMsg);
             disconnectFromServer();
         }

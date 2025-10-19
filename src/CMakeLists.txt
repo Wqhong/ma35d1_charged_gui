@@ -44,7 +44,6 @@ set(GUI_SOURCES
     statemanagement/uistatemanager.cpp
     app/applicationcontroller.cpp
     business/chargerbusiness.cpp
-    communication/ipcclient.cpp
     ui/components/basewidget.cpp
     ui/components/standbystatuswidget.cpp
     ui/components/startingstatuswidget.cpp
@@ -62,7 +61,6 @@ set(GUI_SOURCES
 
 # 添加头文件
 set(GUI_HEADERS
-    communication/ipcclient.h
     business/chargerbusiness.h
     ui/mainwindow/mainwindow.h
     ${ROOT_DIR}/api/appstates.h
@@ -139,8 +137,10 @@ set_target_properties(${GUI_TARGET_NAME} PROPERTIES
 
 # 添加基础设施模块目录
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/infrastructure)
+# 添加通信模块目录
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/communication)
 
-# 链接Qt库和基础设施模块
+# 链接Qt库和各模块
 target_link_libraries(${GUI_TARGET_NAME} PRIVATE
     Qt5::Core
     Qt5::Gui
@@ -149,6 +149,7 @@ target_link_libraries(${GUI_TARGET_NAME} PRIVATE
     config
     errorhandling
     logging
+    communication
 )
 
 # 设置定义
@@ -202,7 +203,7 @@ if(BUILD_DEBUG_VERSION)
     )
     target_compile_options(ChargerGUIDebug PRIVATE -g -O0)
     add_dependencies(ChargerGUIDebug clean_old_target)
-   # 链接Qt库和基础设施模块
+   # 链接Qt库和各模块
 target_link_libraries(ChargerGUIDebug PRIVATE
         Qt5::Core
         Qt5::Gui
@@ -211,6 +212,7 @@ target_link_libraries(ChargerGUIDebug PRIVATE
         config
         errorhandling
         logging
+        communication
     )
     set_target_properties(ChargerGUIDebug PROPERTIES
         AUTOMOC ON

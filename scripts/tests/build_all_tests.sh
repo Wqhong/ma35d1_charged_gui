@@ -88,6 +88,14 @@ build_all_linux_tests() {
     fi
     echo_info "配置系统测试构建成功！"
     
+    # 构建通信模块测试
+    echo_info "\n===== 构建通信模块测试 ====="
+    if ! "${SCRIPT_DIR}/build_communication_test.sh" --linux; then
+        echo_error "通信模块测试构建失败！立即停止脚本执行。"
+        return 1
+    fi
+    echo_info "通信模块测试构建成功！"
+    
     # 构建基础设施覆盖率测试
     echo_info "\n===== 构建基础设施覆盖率测试 ====="
     if ! "${SCRIPT_DIR}/build_infra_coverage_test.sh" --linux; then
@@ -133,6 +141,10 @@ clean_all_builds() {
     # 清理配置系统测试构建目录
     echo_info "清理配置系统测试构建目录..."
     "${SCRIPT_DIR}/build_config_test.sh" --clean
+    
+    # 清理通信模块测试构建目录
+    echo_info "清理通信模块测试构建目录..."
+    "${SCRIPT_DIR}/build_communication_test.sh" --clean
     
     # 清理基础设施覆盖率测试构建目录
     echo_info "清理基础设施覆盖率测试构建目录..."

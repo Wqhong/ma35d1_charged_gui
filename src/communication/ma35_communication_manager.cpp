@@ -1,5 +1,5 @@
 #include "ma35_communication_manager.h"
-#include "../log/logmanager.h"
+#include "../infrastructure/logging/logmanager.h"
 #include <QCoreApplication>
 #include <sched.h>
 #include <sys/resource.h>
@@ -10,7 +10,7 @@ MA35CommunicationManager::MA35CommunicationManager(QObject *parent)
     , m_sharedMemoryManager(nullptr)
     , m_hwMonitor(nullptr)
     , m_watchdog(nullptr)
-    , m_serverAddress(MA35_SOCKET_PATH)
+    , m_serverAddress(MA35D1_SOCKET_PATH)
     , m_lowTempThreshold(60)    // 默认低温阈值60°C
     , m_highTempThreshold(70)   // 默认高温阈值70°C
     , m_highLoadThreshold(0.7)  // 默认高负载阈值0.7
@@ -237,7 +237,11 @@ bool MA35CommunicationManager::startWatchdog(int timeout)
         return false;
     }
     
-    return m_watchdog->initialize("/dev/watchdog", timeout) && m_watchdog->start();
+    if (!m_watchdog->initialize("/dev/watchdog", timeout)) {
+        return false;
+    }
+    m_watchdog->start();
+    return true;
 }
 
 void MA35CommunicationManager::stopWatchdog()
@@ -263,7 +267,7 @@ int MA35CommunicationManager::getCurrentTemperature() const
     QMutexLocker locker(&m_mutex);
     
     if (m_hwMonitor) {
-        return m_hwMonitor->getTemperature();
+        return m_hwMonitor->readCpuTemperature();
     }
     
     return -1;
@@ -325,7 +329,7 @@ void MA35CommunicationManager::adjustFrameRate()
     }
     
     // 获取当前温度和CPU负载
-    int temperature = m_hwMonitor->getTemperature();
+    int temperature = m_hwMonitor->readCpuTemperature();
     double cpuLoad = m_hwMonitor->getCpuLoad();
     
     // 根据温度调整基础帧率
@@ -362,7 +366,7 @@ void MA35CommunicationManager::monitorPerformance()
     }
     
     // 获取当前状态
-    int temperature = m_hwMonitor->getTemperature();
+    int temperature = m_hwMonitor->readCpuTemperature();
     double cpuLoad = m_hwMonitor->getCpuLoad();
     
     // 发出硬件状态更新信号
@@ -410,7 +414,7 @@ bool MA35CommunicationManager::initializeIpcClient()
 bool MA35CommunicationManager::initializeSharedMemory()
 {
     // 创建共享内存管理器
-    m_sharedMemoryManager = new SharedMemoryManager(this);
+    m_sharedMemoryManager = new SharedMemoryManager();
     
     // 初始化共享内存
     if (!m_sharedMemoryManager->initialize()) {

@@ -49,7 +49,7 @@ public:
      * @param dataLen 数据长度
      * @return 发送是否成功
      */
-    bool sendCommand(MA35_CommandType command, const uint8_t *data = nullptr, uint8_t dataLen = 0);
+    bool sendCommand(ControlCommand command, const uint8_t *data = nullptr, uint8_t dataLen = 0);
     
     /**
      * @brief 通过共享内存发送状态数据
@@ -194,7 +194,7 @@ private:
     MA35HwMonitor *m_hwMonitor;              // 硬件监控器
     MA35Watchdog *m_watchdog;                // 硬件看门狗
     
-    QMutex m_mutex;                          // 互斥锁
+    mutable QMutex m_mutex;                  // 互斥锁（mutable允许在const方法中使用）
     QString m_serverAddress;                 // 服务器地址
     int m_lowTempThreshold;                  // 低温阈值
     int m_highTempThreshold;                 // 高温阈值
