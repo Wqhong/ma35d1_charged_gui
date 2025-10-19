@@ -9,12 +9,16 @@ set(LIB_NAME config)
 # 收集源文件
 set(SOURCES
     ConfigManager.cpp
+    ConfigSource.cpp
+    ConfigValidator.cpp
 )
 
 # 收集头文件
 set(HEADERS
     IConfigManager.h
     ConfigManager.h
+    ConfigSource.h
+    ConfigValidator.h
 )
 
 # 添加库目标

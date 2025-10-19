@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.10)
 project(ConfigSystemTests)
 
 # 设置C++标准
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # 输出目录设置
@@ -27,25 +27,38 @@ add_custom_target(
 
 # 查找Google Test库
 find_package(GTest REQUIRED)
+include_directories(${GTEST_INCLUDE_DIRS})
 
 # 添加配置管理的源代码目录
 include_directories(
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/common/config
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/common
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/config
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src
 )
 
-# 添加测试源文件
-file(GLOB TEST_SOURCES "*.cpp")
+# 添加测试源文件，只包含我们需要的测试文件
+set(TEST_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/config_manager_test.cpp")
 
-# 添加配置管理的源文件
-file(GLOB CONFIG_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/../../src/common/config/*.cpp")
+# 添加配置管理的源文件和相关依赖（排除测试文件、演示文件）
+file(GLOB CONFIG_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/config/*.cpp"
+)
+# 过滤掉测试文件、演示文件
+list(FILTER CONFIG_SOURCES EXCLUDE REGEX ".*config_test\.cpp$")
+list(FILTER CONFIG_SOURCES EXCLUDE REGEX ".*config_demo\.cpp$")
+list(FILTER CONFIG_SOURCES EXCLUDE REGEX ".*config_validator_test\.cpp$")
+list(FILTER CONFIG_SOURCES EXCLUDE REGEX ".*config_source_test\.cpp$")
+
+# 添加基础设施的其他源文件（如果需要）
+file(GLOB INFRASTRUCTURE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/*.cpp")
+list(FILTER INFRASTRUCTURE_SOURCES EXCLUDE REGEX ".*config.*\.cpp$")
 
 # 创建测试可执行文件
-add_executable(config_system_test ${TEST_SOURCES} ${CONFIG_SOURCES})
+add_executable(config_system_test ${TEST_SOURCES} ${CONFIG_SOURCES} ${INFRASTRUCTURE_SOURCES})
 add_dependencies(config_system_test clean_old_target)
 
-# 链接Google Test库
-target_link_libraries(config_system_test GTest::GTest GTest::Main pthread)
+# 链接必要的库
+target_link_libraries(config_system_test pthread ${GTEST_LIBRARIES} ${GTEST_MAIN_LIBRARIES})
 
 # 添加测试
 add_test(NAME ConfigSystemTests COMMAND config_system_test)

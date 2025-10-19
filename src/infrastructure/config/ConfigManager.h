@@ -2,12 +2,14 @@
 #define CONFIGMANAGER_H
 
 #include "IConfigManager.h"
+#include "ConfigSource.h"
+#include "ConfigValidator.h"
 #include <mutex>
 #include <atomic>
 #include <map>
 #include <vector>
-#include <memory>
 #include <string>
+#include <memory>
 #include <any>
 #include <functional>
 
@@ -231,6 +233,28 @@ public:
      * @return 是否重载成功
      */
     bool reloadConfig() override;
+    
+    /**
+     * @brief 添加配置源
+     * @param source 配置源对象
+     * @return 是否添加成功
+     */
+    bool addConfigSource(std::shared_ptr<ConfigSource> source);
+    
+    /**
+     * @brief 添加配置验证器
+     * @param validator 配置验证器对象
+     * @return 是否添加成功
+     */
+    bool addConfigValidator(std::shared_ptr<ConfigValidator> validator);
+    
+    /**
+     * @brief 验证配置项
+     * @param key 配置项键名
+     * @param value 配置项值
+     * @return 是否验证通过
+     */
+    bool validateConfig(const std::string& key, const std::string& value);
 
 private:
     /**
@@ -240,11 +264,20 @@ private:
      * @param newValue 新值
      */
     void notifyChangeListeners(const std::string& key, const std::any& oldValue, const std::any& newValue);
+    
+    /**
+     * @brief 初始化默认配置
+     */
+    void initializeDefaultConfig();
 
     // 配置文件路径
     std::string m_configFilePath;
     // 配置数据
     std::map<std::string, std::any> m_configData;
+    // 配置源列表
+    std::vector<std::shared_ptr<ConfigSource>> m_configSources;
+    // 配置验证器列表
+    std::vector<std::shared_ptr<ConfigValidator>> m_configValidators;
     // 互斥锁，保证线程安全
     mutable std::mutex m_mutex;
     // 是否初始化

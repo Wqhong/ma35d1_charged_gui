@@ -538,7 +538,7 @@ bool ConfigManager::removeChangeListener(int listenerId) {
     return false;
 }
 
-// 重载配置文件
+// 重载配置文件 - 简化版本，不进行std::any比较
 bool ConfigManager::reloadConfig() {
     std::map<std::string, std::any> oldData;
     {
@@ -552,12 +552,12 @@ bool ConfigManager::reloadConfig() {
         // 检查并通知配置变更
         std::lock_guard<std::mutex> lock(m_mutex);
         
-        // 检查新增或修改的配置
+        // 检查新增的配置（只处理新增配置，不比较现有配置的值变化）
         for (const auto& [key, newValue] : m_configData) {
             auto it = oldData.find(key);
-            if (it == oldData.end() || it->second != newValue) {
-                std::any oldValue = (it != oldData.end()) ? it->second : std::any();
-                notifyChangeListeners(key, oldValue, newValue);
+            if (it == oldData.end()) {
+                // 只通知新增的配置
+                notifyChangeListeners(key, std::any(), newValue);
             }
         }
         

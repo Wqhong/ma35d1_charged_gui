@@ -1,6 +1,11 @@
 #include "ConfigManager.h"
+#include "ConfigSource.h"
+#include "ConfigValidator.h"
 #include <iostream>
 #include <cassert>
+#include <string>
+#include <fstream>
+#include <filesystem>
 
 /**
  * @brief 配置管理器基本功能测试
@@ -109,6 +114,50 @@ void testConfigManagerBasic() {
 int main() {
     try {
         testConfigManagerBasic();
+        
+        // 测试配置源和验证器集成
+        std::cout << "测试配置源和验证器集成..." << std::endl;
+        {
+            // 创建临时测试配置文件
+            const std::string testConfigFile = "/tmp/integration_test_config.ini";
+            std::ofstream testFile(testConfigFile);
+            testFile << "test.int.value=50\n";
+            testFile << "test.invalid.int=150\n";
+            testFile << "test.ip.address=192.168.1.1\n";
+            testFile << "test.invalid.ip=not-an-ip\n";
+            testFile.close();
+            
+            // 重新初始化配置管理器
+            ConfigManager::getInstance().shutdown();
+            ConfigManager::getInstance().initialize(testConfigFile);
+            
+            // 添加范围验证器
+            ConfigManager::getInstance().addConfigValidator(std::make_shared<RangeValidator<int>>(1, 100, "test.int.value"));
+            
+            // 添加正则表达式验证器
+            ConfigManager::getInstance().addConfigValidator(std::make_shared<RegexValidator>(
+                R"(^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$)", "test.ip.address"));
+            
+            // 重载配置并验证
+            ConfigManager::getInstance().reloadConfig();
+            
+            // 验证有效的配置项应该存在
+            assert(ConfigManager::getInstance().hasKey("test.int.value"));
+            assert(ConfigManager::getInstance().hasKey("test.ip.address"));
+            
+            // 验证无效的配置项应该被过滤掉
+            assert(!ConfigManager::getInstance().hasKey("test.invalid.int"));
+            assert(!ConfigManager::getInstance().hasKey("test.invalid.ip"));
+            
+            // 验证值的正确性
+            assert(ConfigManager::getInstance().getInt("test.int.value", 0) == 50);
+            assert(ConfigManager::getInstance().getString("test.ip.address", "") == "192.168.1.1");
+            
+            // 清理临时文件
+            std::filesystem::remove(testConfigFile);
+            std::cout << "配置源和验证器集成测试通过" << std::endl;
+        }
+        
         std::cout << "所有测试通过!" << std::endl;
         return 0;
     } catch (const std::exception& e) {
