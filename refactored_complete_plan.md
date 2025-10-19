@@ -124,6 +124,29 @@
   - 优化了测试用例，确保覆盖所有充电枪状态
 - **验证结果**：所有测试用例通过率100%，项目构建成功无错误，充电枪状态转换逻辑正确，UI显示正常
 
+#### 6.2.4 配置管理模块重构
+- **完成时间**：最近
+- **主要工作**：
+  - 优化了配置管理器的单例模式实现，增强了线程安全性
+  - 分离了功能性代码与测试代码，将测试文件移至test_case目录
+  - 创建了配置管理器使用文档README_config_usage.md
+  - 增加了覆盖率测试文件config_manager_coverage_test.cpp
+  - 调整了CMakeLists.txt配置，优化了头文件包含路径
+  - 实现了配置源和配置验证器的接口抽象和具体实现
+- **验证结果**：所有测试用例通过率100%，配置读写功能正常，配置验证功能有效
+
+#### 6.2.5 错误处理模块重构
+- **完成时间**：最近
+- **主要工作**：
+  - 优化了错误处理器管理器的单例实现，增强了线程安全性
+  - 分离了功能性代码与测试代码，将测试文件移至test_case目录
+  - 创建了错误处理模块使用文档README_errorhandling_usage.md
+  - 增加了覆盖率测试文件error_handler_coverage_test.cpp，覆盖多线程并发、边界条件等场景
+  - 调整了CMakeLists.txt配置，将PRIVATE改为PUBLIC以正确设置头文件包含路径
+  - 删除了src目录下的demo和测试文件，保持源码目录纯净
+  - 修复了测试用例中的异常处理问题，确保所有测试通过
+- **验证结果**：所有测试用例通过率100%，错误处理功能正常，线程安全性得到验证
+
 ## 7. 重构差距分析
 
 ### 7.1 日志系统重构差距
@@ -373,9 +396,87 @@ public:
 - **ConfigSource**：配置源接口，支持不同来源的配置（文件、环境变量、远程等）
 - **ConfigValidator**：配置验证器接口，用于验证配置的有效性
 
+#### 8.1.4 错误处理模块
+
+**架构设计**：
+- **IErrorHandler**：错误处理器接口，定义统一的错误处理方法
+- **ErrorHandlerManager**：错误处理器管理器，负责管理多个错误处理器的注册和调用
+- **StdErrorHandler**：标准错误处理器实现，提供基本的错误处理功能
+- **ErrorLevel**：错误级别枚举，区分不同严重程度的错误
+
 **接口设计**：
 ```cpp
-// ConfigSource接口
+// ErrorLevel枚举
+typedef enum {
+    ERROR_LEVEL_DEBUG,
+    ERROR_LEVEL_INFO,
+    ERROR_LEVEL_WARNING,
+    ERROR_LEVEL_ERROR,
+    ERROR_LEVEL_FATAL
+} ErrorLevel;
+
+// IErrorHandler接口
+class IErrorHandler {
+public:
+    virtual ~IErrorHandler() = default;
+    
+    // 处理错误信息
+    virtual bool handleError(ErrorLevel level, const std::string& module, 
+                            const std::string& errorMessage) = 0;
+    
+    // 处理异常
+    virtual bool handleException(const std::exception& ex, const std::string& module) = 0;
+    
+    // 设置错误处理器的激活状态
+    virtual void setActive(bool active) = 0;
+    virtual bool isActive() const = 0;
+    
+    // 设置错误级别阈值
+    virtual void setErrorLevel(ErrorLevel level) = 0;
+    virtual ErrorLevel getErrorLevel() const = 0;
+};
+
+// ErrorHandlerManager接口
+class ErrorHandlerManager {
+public:
+    static ErrorHandlerManager& instance();
+    
+    // 错误处理器管理
+    bool addHandler(std::shared_ptr<IErrorHandler> handler);
+    bool removeHandler(std::shared_ptr<IErrorHandler> handler);
+    bool removeAllHandlers();
+    size_t getHandlerCount() const;
+    
+    // 错误处理方法
+    bool handleError(ErrorLevel level, const std::string& module, 
+                    const std::string& errorMessage);
+    bool handleException(const std::exception& ex, const std::string& module);
+    
+    // 设置全局错误级别
+    void setGlobalErrorLevel(ErrorLevel level);
+    ErrorLevel getGlobalErrorLevel() const;
+    
+    // 关闭管理器
+    void shutdown();
+};
+```
+
+**实现计划**：
+1. **阶段一**（1天）：
+   - 定义IErrorHandler接口和ErrorLevel枚举
+   - 实现ErrorHandlerManager单例模式
+
+2. **阶段二**（1-2天）：
+   - 实现StdErrorHandler标准错误处理器
+   - 增强ErrorHandlerManager的线程安全性
+
+3. **阶段三**（1天）：
+   - 添加完整的单元测试，包括多线程并发测试
+   - 创建使用文档和示例代码
+
+4. **阶段四**（1天）：
+   - 集成到现有项目中
+   - 优化构建配置，分离测试代码
 class ConfigSource {
 public:
     virtual ~ConfigSource() = default;
