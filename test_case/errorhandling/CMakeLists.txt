@@ -18,8 +18,15 @@ set(ERROR_HANDLING_SOURCES
 
 add_executable(error_handler_test
     error_handler_test.cpp
+    error_handler_coverage_test.cpp
     ${ERROR_HANDLING_SOURCES}
 )
+
+# 启用覆盖率测试
+if(ENABLE_COVERAGE)
+    target_compile_options(error_handler_test PRIVATE --coverage)
+    target_link_options(error_handler_test PRIVATE --coverage)
+endif()
 
 # Add include directories
 target_include_directories(error_handler_test
