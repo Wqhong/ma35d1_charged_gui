@@ -8,7 +8,7 @@ set(LIB_NAME config)
 
 # 收集源文件
 set(SOURCES
-    ConfigManager.cpp
+    configmanager.cpp
     ConfigSource.cpp
     ConfigValidator.cpp
 )
@@ -89,38 +89,5 @@ install(FILES ${HEADERS}
     DESTINATION include/infrastructure/config
 )
 
-# 添加配置管理演示程序（条件编译）
-option(BUILD_CONFIG_DEMO "Build Config demo application" OFF)
-if(BUILD_CONFIG_DEMO)
-    add_executable(config_demo
-        config_demo.cpp
-    )
-    
-    target_link_libraries(config_demo
-        ${LIB_NAME}
-        Qt5::Core
-    )
-    
-    set_target_properties(config_demo PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
-    )
-endif()
-
-# 添加配置管理测试程序
-option(BUILD_CONFIG_TEST "Build Config test application" ON)
-if(BUILD_CONFIG_TEST)
-    add_executable(config_test
-        config_test.cpp
-    )
-    
-    target_link_libraries(config_test
-        ${LIB_NAME}
-        Qt5::Core
-    )
-    
-    set_target_properties(config_test PROPERTIES
-        CXX_STANDARD 17
-        CXX_STANDARD_REQUIRED ON
-        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
-    )
-endif()
+# 注意：配置管理器的使用说明已移至README_config_usage.md文件中
+# 测试代码存放在项目根目录的test_case/config目录下

@@ -37,7 +37,10 @@ include_directories(
 )
 
 # 添加测试源文件，只包含我们需要的测试文件
-set(TEST_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/config_manager_test.cpp")
+set(TEST_SOURCES 
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_manager_test.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/config_manager_coverage_test.cpp"
+)
 
 # 添加配置管理的源文件和相关依赖（排除测试文件、演示文件）
 file(GLOB CONFIG_SOURCES
