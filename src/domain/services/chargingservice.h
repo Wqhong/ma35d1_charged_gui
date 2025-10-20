@@ -5,12 +5,15 @@
 #include <memory>
 #include "../models/charginggun.h"
 #include "../models/chargingsession.h"
+#include "../models/errorcodes.h"
+#include "../common/errorhandler.h"
 #include "../repositories/charginggunrepository.h"
 #include "../repositories/sessionrepository.h"
 #include "../../api/appstates.h"
 #include "../../api/interfacedefinitions.h"
 #include "../../communication/ipcclient.h"
 #include "../interface/businessinterface.h"
+#include "../../infrastructure/errorhandling/IErrorHandler.h"
 
 /**
  * @brief 充电服务类
@@ -84,17 +87,35 @@ public:
      * @brief 尝试启动充电
      * 
      * @param gunId 充电枪ID
-     * @return 是否启动成功
+     * @return 操作结果状态码
      */
-    bool attemptStartCharging(int gunId);
+    int attemptStartCharging(int gunId);
     
     /**
      * @brief 尝试停止充电
      * 
      * @param gunId 充电枪ID
-     * @return 是否停止成功
+     * @return 操作结果状态码
      */
-    bool attemptStopCharging(int gunId);
+    int attemptStopCharging(int gunId);
+    
+    /**
+     * @brief 获取充电枪状态
+     * 
+     * @param gunId 充电枪ID
+     * @param state 输出参数，用于存储充电枪状态
+     * @return 操作结果状态码
+     */
+    int getGunState(int gunId, ChargerDataTypes::GunState& state);
+    
+    /**
+     * @brief 设置充电枪状态
+     * 
+     * @param gunId 充电枪ID
+     * @param newState 新状态
+     * @return 操作结果状态码
+     */
+    int setGunState(int gunId, ChargerDataTypes::GunState newState);
     
     /**
      * @brief 重置所有充电枪和会话

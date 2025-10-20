@@ -57,6 +57,7 @@ set(GUI_SOURCES
     domain/models/chargingsession.cpp
     domain/services/chargingservice.cpp
     domain/repositories/memorysessionrepository.cpp
+    domain/repositories/memorycharginggunrepository.cpp
 )
 
 # 添加头文件
@@ -83,6 +84,8 @@ set(GUI_HEADERS
     domain/services/chargingservice.h
     domain/repositories/sessionrepository.h
     domain/repositories/memorysessionrepository.h
+    domain/repositories/charginggunrepository.h
+    domain/repositories/memorycharginggunrepository.h
 )
 
 # 添加UI文件

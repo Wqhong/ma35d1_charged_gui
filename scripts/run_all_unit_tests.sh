@@ -17,14 +17,14 @@ mkdir -p "${LOG_DIR}"
 # 测试程序列表（排除非测试程序）
 TEST_PROGRAMS=(
     "charging_gun_test"
-    "config_system_test"
-    "error_handler_test"
+    "config_test"
+    "errorhandling_test"
     "event_bus_test"
-    "event_pool_test"
-    "infra_coverage_test"
     "infra_test"
     "log_adapter_test"
+    "logging_test"
     "shm_test"
+    "communication_test"
 )
 
 # 运行单个测试的函数
