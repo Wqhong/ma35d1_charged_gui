@@ -3,6 +3,7 @@
 # 统一构建入口脚本
 # 用法: ./build.sh [options]
 # 选项:
+#   --linux        构建Linux GUI版本和单元测试
 #   --linux-gui    构建Linux GUI版本
 #   --arm-gui      构建ARM GUI版本
 #   --linux-test   构建Linux测试版本
@@ -40,6 +41,7 @@ echo_error() {
 show_help() {
     echo -e "${blue}用法: ./build.sh [options]${reset}"
     echo -e "${yellow}选项:${reset}"
+    echo -e "  ${green}--linux${reset}        构建Linux GUI版本和单元测试"
     echo -e "  ${green}--linux-gui${reset}    构建Linux GUI版本"
     echo -e "  ${green}--arm-gui${reset}      构建ARM GUI版本"
     echo -e "  ${green}--linux-test${reset}   构建Linux测试版本"
@@ -101,15 +103,32 @@ main() {
     # 处理命令行参数
     while [ $# -gt 0 ]; do
         case "$1" in
-            --linux-gui)
-                # 构建Linux GUI版本时，同时构建Linux测试版本
-                echo_info "构建Linux GUI版本的同时构建Linux测试版本..."
+            --linux)
+                # 构建Linux GUI版本和单元测试
+                echo_info "构建Linux GUI版本和单元测试..."
                 if ! bash "${SCRIPT_DIR}/tests/build_all_tests.sh" --linux; then
-                    echo_error "Linux测试版本构建失败！"
+                    echo_error "单元测试构建失败！"
                     exit 1
                 fi
                 build_target "--linux-gui"
                 exit $?
+                ;;
+            --linux-gui)
+                # 仅构建Linux GUI可执行文件（必须构建）
+                echo_info "仅构建Linux GUI可执行文件..."
+                # 无论GUI是否存在，都要构建GUI进程
+                echo_info "开始构建Linux GUI..."
+                build_target "--linux-gui"
+                build_result=$?
+                
+                # 检查测试进程是否存在，不存在时才构建测试进程
+                if [ ! -f "${PROJECT_ROOT}/bin/LinuxControlTest" ]; then
+                    echo_info "Linux测试进程不存在，开始构建测试进程..."
+                    build_target "--linux-test"
+                else
+                    echo_info "Linux测试进程已存在，跳过构建测试进程..."
+                fi
+                exit $build_result
                 ;;
             --arm-gui)
                 build_target "--arm-gui"

@@ -38,12 +38,14 @@ sudo apt-get install build-essential cmake
 
 # 一键编译所有版本
 ./scripts/build.sh --all
-# 或者单独编译Linux GUI版本
+# 构建Linux GUI版本和单元测试
+./scripts/build.sh --linux
+# 构建Linux GUI版本（GUI必须构建，测试进程仅在不存在时构建）
 ./scripts/build.sh --linux-gui
-# 或者单独编译Linux测试进程
+# 单独编译Linux测试进程
 ./scripts/build.sh --linux-test
-# 或者单独编译ARM版本
-./scripts/build.sh --arm
+# 单独编译ARM GUI版本
+./scripts/build.sh --arm-gui
 ```
 
 编译完成后：
