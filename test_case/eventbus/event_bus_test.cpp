@@ -6,9 +6,9 @@
 #include <vector>
 #include <thread>
 #include <atomic>
-#include "../../src/infrastructure/eventbus/EventBus.h"
+#include "../../src/infrastructure/eventbus/eventbus.h"
 
-// 定义一个测试事件类型
+// 定义一个测试事件类型，继承自Event基类
 class TestEvent : public Event {
 public:
     TestEvent(int id = 0, const QString& data = "")
@@ -18,7 +18,8 @@ public:
     QString data;
 };
 
-declare_meta_type(TestEvent);
+// 为TestEvent注册元类型
+Q_DECLARE_METATYPE(TestEvent);
 
 // 定义一个测试类用于对象级别订阅
 class TestObject : public QObject {
@@ -42,23 +43,32 @@ TEST(EventBusTest, BasicSubscriptionAndPublish) {
     // 重置全局变量
     g_receivedValue = 0;
     g_receivedData = "";
+    std::cout << "[DEBUG] Starting BasicSubscriptionAndPublish test" << std::endl;
 
     // 直接使用lambda表达式创建监听器
+    std::cout << "[DEBUG] Creating subscription" << std::endl;
     uint64_t subscriptionId = EventBus::instance()->subscribe<TestEvent>([](const TestEvent& event) {
+        std::cout << "[DEBUG] Listener called with id=" << event.id << std::endl;
         g_receivedValue = event.id;
         g_receivedData = event.data;
     });
+    std::cout << "[DEBUG] Subscription created with id=" << subscriptionId << std::endl;
 
     // 发布事件
+    std::cout << "[DEBUG] Publishing event with id=42" << std::endl;
     TestEvent event(42, "test data");
     EventBus::instance()->publish(event);
+    std::cout << "[DEBUG] Event published" << std::endl;
 
     // 验证事件是否被正确接收
+    std::cout << "[DEBUG] Verifying event reception" << std::endl;
     EXPECT_EQ(g_receivedValue, 42);
     EXPECT_EQ(g_receivedData, "test data");
 
     // 取消订阅
+    std::cout << "[DEBUG] Unsubscribing with id=" << subscriptionId << std::endl;
     EventBus::instance()->unsubscribe(subscriptionId);
+    std::cout << "[DEBUG] Unsubscribe completed" << std::endl;
 
     // 再次发布事件（不应被接收）
     TestEvent event2(100, "after unsubscribe");
@@ -73,8 +83,15 @@ TEST(EventBusTest, ObjectLevelSubscription) {
     // 使用动态分配确保对象在测试期间保持有效
     QScopedPointer<TestObject> testObj(new TestObject());
 
-    // 订阅事件
-    uint64_t subscriptionId = EventBus::instance()->subscribe<TestEvent>(testObj.data(), &TestObject::onTestEvent);
+    // 订阅事件，使用指针引用方式捕获
+    TestObject* testObjPtr = testObj.data();
+    uint64_t subscriptionId = EventBus::instance()->subscribe<TestEvent>(
+        [testObjPtr](const TestEvent& event) {
+            if (testObjPtr) {
+                testObjPtr->onTestEvent(event);
+            }
+        }
+    );
 
     // 发布事件
     TestEvent event(24, "object test");
@@ -225,15 +242,15 @@ TEST(EventBusTest, ResourceCleanup) {
         }
     };
     
-    // 订阅事件并关联资源
+    // 订阅事件并传递资源和清理函数
     uint64_t subscriptionId = EventBus::instance()->subscribe<TestEvent>(
         [](const TestEvent&) { /* 空实现 */ },
-        nullptr,  // 无接收对象
-        resource, // 关联资源
-        cleanupFunc // 资源清理函数
+        nullptr,  // receiver参数
+        resource, // 资源指针
+        cleanupFunc // 清理函数
     );
     
-    // 验证初始状态
+    // 验证初始状态（资源尚未被清理）
     EXPECT_FALSE(resourceCleaned);
     
     // 取消订阅，这应该触发资源清理

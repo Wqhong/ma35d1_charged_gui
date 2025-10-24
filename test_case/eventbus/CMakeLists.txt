@@ -43,25 +43,16 @@ include_directories(
 
 # 添加重构后的事件总线源文件
 set(EVENT_BUS_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus/EventBus.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus/eventbus.cpp
 )
 
 # === EventBus测试 ===
-# 添加测试源文件
-set(TEST_SOURCES
-    event_bus_test.cpp
-    event_pool_test.cpp
-)# 合并event_bus_test和event_pool_test到同一个可执行文件
+# 单独构建每个测试文件，避免多个main函数冲突
 
-# 创建测试可执行文件
-add_executable(eventbus_test
-    ${TEST_SOURCES}
-    ${EVENT_BUS_SOURCES}
-)
-add_dependencies(eventbus_test clean_old_target)
-
-# 包含目录
-target_include_directories(eventbus_test PRIVATE
+# 测试文件1
+add_executable(event_bus_test event_bus_test.cpp ${EVENT_BUS_SOURCES})
+add_dependencies(event_bus_test clean_old_target)
+target_include_directories(event_bus_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/common
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/interface
     ${CMAKE_CURRENT_SOURCE_DIR}/../../api
@@ -69,39 +60,164 @@ target_include_directories(eventbus_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus
     ${CMAKE_SOURCE_DIR}/src
 )
-
-# 链接GTest库、Qt库和线程库
-target_link_libraries(eventbus_test PRIVATE
+target_link_libraries(event_bus_test PRIVATE
     ${GTEST_BOTH_LIBRARIES}
     GTest::GTest
     GTest::Main
     Qt5::Core
     ${CMAKE_THREAD_LIBS_INIT}
 )
-
-# 设置AUTOMOC属性
-set_target_properties(eventbus_test PROPERTIES
+set_target_properties(event_bus_test PROPERTIES
     AUTOMOC ON
     AUTOUIC ON
     AUTORCC ON
 )
-
-# 添加编译选项以处理线程安全
-target_compile_options(eventbus_test PRIVATE -pthread)
-
-# 添加测试目标
-gtest_discover_tests(eventbus_test
+target_compile_options(event_bus_test PRIVATE -pthread)
+gtest_discover_tests(event_bus_test
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     PROPERTIES
         LABELS "EventBus"
         TIMEOUT 10
 )
 
+# 测试文件2
+add_executable(new_event_bus_test new_event_bus_test.cpp ${EVENT_BUS_SOURCES})
+add_dependencies(new_event_bus_test clean_old_target)
+target_include_directories(new_event_bus_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/common
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/interface
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../api
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus
+    ${CMAKE_SOURCE_DIR}/src
+)
+target_link_libraries(new_event_bus_test PRIVATE
+    ${GTEST_BOTH_LIBRARIES}
+    GTest::GTest
+    GTest::Main
+    Qt5::Core
+    ${CMAKE_THREAD_LIBS_INIT}
+)
+set_target_properties(new_event_bus_test PROPERTIES
+    AUTOMOC ON
+    AUTOUIC ON
+    AUTORCC ON
+)
+target_compile_options(new_event_bus_test PRIVATE -pthread)
+gtest_discover_tests(new_event_bus_test
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    PROPERTIES
+        LABELS "EventBus"
+        TIMEOUT 10
+)
+
+# 测试文件3
+add_executable(event_pool_test event_pool_test.cpp ${EVENT_BUS_SOURCES})
+add_dependencies(event_pool_test clean_old_target)
+target_include_directories(event_pool_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/common
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/interface
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../api
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus
+    ${CMAKE_SOURCE_DIR}/src
+)
+target_link_libraries(event_pool_test PRIVATE
+    ${GTEST_BOTH_LIBRARIES}
+    GTest::GTest
+    GTest::Main
+    Qt5::Core
+    ${CMAKE_THREAD_LIBS_INIT}
+)
+set_target_properties(event_pool_test PROPERTIES
+    AUTOMOC ON
+    AUTOUIC ON
+    AUTORCC ON
+)
+target_compile_options(event_pool_test PRIVATE -pthread)
+gtest_discover_tests(event_pool_test
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    PROPERTIES
+        LABELS "EventBus"
+        TIMEOUT 10
+)
+
+# 测试文件4
+add_executable(event_bus_enhanced_test event_bus_enhanced_test.cpp ${EVENT_BUS_SOURCES})
+add_dependencies(event_bus_enhanced_test clean_old_target)
+target_include_directories(event_bus_enhanced_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/common
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/interface
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../api
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus
+    ${CMAKE_SOURCE_DIR}/src
+)
+target_link_libraries(event_bus_enhanced_test PRIVATE
+    ${GTEST_BOTH_LIBRARIES}
+    GTest::GTest
+    GTest::Main
+    Qt5::Core
+    ${CMAKE_THREAD_LIBS_INIT}
+)
+set_target_properties(event_bus_enhanced_test PROPERTIES
+    AUTOMOC ON
+    AUTOUIC ON
+    AUTORCC ON
+)
+target_compile_options(event_bus_enhanced_test PRIVATE -pthread)
+gtest_discover_tests(event_bus_enhanced_test
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    PROPERTIES
+        LABELS "EventBus"
+        TIMEOUT 10
+)
+
+# 允许测试在没有GUI的环境中运行
+if(DEFINED ENV{DISPLAY})
+    message(STATUS "DISPLAY environment variable is set, GUI tests may run")
+else()
+    message(STATUS "DISPLAY environment variable is not set, running without GUI")
+    add_definitions(-DQT_QPA_PLATFORM=offscreen)
+endif()
+
 # === 便捷目标 ===
 # 为EventBus测试创建一个方便的目标
-add_custom_target(run_eventbus_test
-    COMMAND ${CMAKE_CURRENT_BINARY_DIR}/eventbus_test
-    DEPENDS eventbus_test
+add_custom_target(run_all_eventbus_tests
+    COMMAND ${CMAKE_CURRENT_BINARY_DIR}/event_bus_test
+    COMMAND ${CMAKE_CURRENT_BINARY_DIR}/new_event_bus_test
+    COMMAND ${CMAKE_CURRENT_BINARY_DIR}/event_pool_test
+    COMMAND ${CMAKE_CURRENT_BINARY_DIR}/event_bus_enhanced_test
+    DEPENDS event_bus_test new_event_bus_test event_pool_test event_bus_enhanced_test
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    COMMENT "Running EventBus tests..."
+    COMMENT "Running all EventBus tests..."
+)
+
+# 为单个测试创建便捷目标
+add_custom_target(run_event_bus_test
+    COMMAND ${CMAKE_CURRENT_BINARY_DIR}/event_bus_test
+    DEPENDS event_bus_test
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "Running event_bus_test..."
+)
+
+add_custom_target(run_new_event_bus_test
+    COMMAND ${CMAKE_CURRENT_BINARY_DIR}/new_event_bus_test
+    DEPENDS new_event_bus_test
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "Running new_event_bus_test..."
+)
+
+add_custom_target(run_event_pool_test
+    COMMAND ${CMAKE_CURRENT_BINARY_DIR}/event_pool_test
+    DEPENDS event_pool_test
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "Running event_pool_test..."
+)
+
+add_custom_target(run_event_bus_enhanced_test
+    COMMAND ${CMAKE_CURRENT_BINARY_DIR}/event_bus_enhanced_test
+    DEPENDS event_bus_enhanced_test
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "Running event_bus_enhanced_test..."
 )

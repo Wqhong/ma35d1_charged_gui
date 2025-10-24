@@ -1,20 +1,18 @@
 #ifndef EVENTBUS_H
 #define EVENTBUS_H
 
-#include <QtCore/QObject>
-#include <QtCore/QMap>
-#include <QtCore/QList>
-#include <QtCore/QMutex>
-#include <QtCore/QMetaType>
-#include <QtCore/QVariant>
-#include <QtCore/QDebug>
-#include <QtCore/QString>
+#include <QObject>
+#include <QMap>
+#include <QList>
+#include <QMutex>
+#include <QMetaType>
+#include <QVariant>
+#include <QDebug>
 #include <functional>
 #include <typeindex>
 #include <chrono>
 #include <memory>
 #include <atomic>
-#include <string>
 
 // 事件基类
 class Event {
@@ -37,61 +35,8 @@ private:
     std::chrono::system_clock::time_point m_timestamp = std::chrono::system_clock::now();
 };
 
-// 确保Event类正确生成元对象数据
-Q_DECLARE_METATYPE(Event)
-
-// 为Event类注册元类型（shared_ptr版本）
+// 为Event类注册元类型
 Q_DECLARE_METATYPE(std::shared_ptr<Event>)
-
-// 事件池模板类 - 用于优化频繁创建/销毁的事件对象
-// 支持对象回收和重用，减少内存碎片
-// T必须是Event的派生类且具有默认构造函数
-template<typename T>
-class EventPool {
-public:
-    explicit EventPool(size_t maxPoolSize = 100) : m_maxPoolSize(maxPoolSize) {}
-    ~EventPool() { clear(); }
-    
-    // 获取对象
-    T* acquire() {
-        QMutexLocker locker(&m_mutex);
-        if (!m_pool.isEmpty()) {
-            return m_pool.takeFirst();
-        }
-        return new T();
-    }
-    
-    // 释放对象
-    void release(T* obj) {
-        if (!obj) return;
-        
-        QMutexLocker locker(&m_mutex);
-        if (m_pool.size() < m_maxPoolSize) {
-            m_pool.append(obj);
-        } else {
-            delete obj;
-        }
-    }
-    
-    // 获取池大小
-    size_t size() const {
-        QMutexLocker locker(&m_mutex);
-        return m_pool.size();
-    }
-    
-    // 清空池
-    void clear() {
-        QMutexLocker locker(&m_mutex);
-        while (!m_pool.isEmpty()) {
-            delete m_pool.takeFirst();
-        }
-    }
-
-private:
-    QList<T*> m_pool;
-    size_t m_maxPoolSize;
-    mutable QMutex m_mutex;
-};
 
 // 事件总线类 - 实现组件间低耦合通信
 class EventBus : public QObject {
@@ -100,9 +45,6 @@ class EventBus : public QObject {
 public:
     // 获取单例实例 - 线程安全实现
     static EventBus* instance();
-    
-    // 推荐的单例获取接口（与instance()功能相同）
-    static EventBus* getInstance();
     
     // 销毁单例实例
     static void destroyInstance();
@@ -158,14 +100,6 @@ public:
     
     // 获取当前总订阅数
     size_t getTotalSubscriptionCount() const;
-    
-    // 注册事件池 - 用于优化频繁创建/销毁的事件对象
-    template<typename EventType>
-    void registerEventPool(size_t maxPoolSize = 100);
-    
-    // 获取事件池
-    template<typename EventType>
-    EventPool<EventType>* getEventPool();
 
 private slots:
     // 内部槽函数，用于在主线程中处理事件
@@ -186,7 +120,10 @@ private:
         std::function<void(void*)> cleanupFunc; // 清理函数，用于释放listenerData
         QObject* receiver; // 可选，用于对象级别订阅管理
         
-        // 构造函数
+        // 默认构造函数，供QVector使用
+        Subscription() : id(0), listenerData(nullptr), listenerFunc(nullptr), receiver(nullptr) {}
+        
+        // 参数化构造函数
         Subscription(uint64_t id, void* data, void (*func)(void*, const QVariant&), 
                     std::function<void(void*)> cleanup = nullptr, QObject* receiver = nullptr)
             : id(id), listenerData(data), listenerFunc(func), cleanupFunc(cleanup), receiver(receiver) {}
@@ -212,12 +149,6 @@ private:
     // 订阅ID计数器 - 使用原子操作确保线程安全
     std::atomic<uint64_t> m_nextSubscriptionId;
     
-    // 事件池映射
-    QMap<std::type_index, void*> m_eventPools;
-    
-    // 事件池互斥锁
-    mutable QMutex m_eventPoolMutex;
-    
     // 辅助方法：添加监听器到特定事件类型
     template<typename EventType>
     uint64_t addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver = nullptr);
@@ -237,46 +168,6 @@ private:
 
 
 // 辅助方法实现
-
-template<typename EventType>
-void EventBus::registerEventPool(size_t maxPoolSize) {
-    try {
-        QMutexLocker locker(&m_eventPoolMutex);
-        std::type_index eventTypeIndex = typeid(EventType);
-        
-        // 安全地查找并删除现有池
-        if (m_eventPools.contains(eventTypeIndex)) {
-            void* existingPool = m_eventPools[eventTypeIndex];
-            if (existingPool) {
-                delete static_cast<EventPool<EventType>*>(existingPool);
-                m_eventPools.remove(eventTypeIndex);
-            }
-        }
-        
-        // 安全地创建新池
-        EventPool<EventType>* newPool = nullptr;
-        try {
-            newPool = new EventPool<EventType>(maxPoolSize);
-            m_eventPools[eventTypeIndex] = newPool;
-        } catch (const std::bad_alloc&) {
-            // 处理内存分配失败
-            qFatal("Failed to allocate memory for event pool");
-        }
-    } catch (...) {
-        // 捕获所有异常，防止测试崩溃
-        qFatal("Unexpected exception in registerEventPool");
-    }
-}
-
-template<typename EventType>
-EventPool<EventType>* EventBus::getEventPool() {
-    QMutexLocker locker(&m_eventPoolMutex);
-    auto it = m_eventPools.find(typeid(EventType));
-    if (it != m_eventPools.end()) {
-        return static_cast<EventPool<EventType>*>(it.value());
-    }
-    return nullptr;
-}
 
 template<typename EventType>
 uint64_t EventBus::addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver, std::function<void(void*)> cleanupFunc) {
@@ -480,62 +371,11 @@ int EventBus::getSubscriptionCount() {
     return it.value().size();
 }
 
-// 使用事件池发布事件
-template<typename EventType, typename Func>
-bool publishWithPool(const Func& processor, std::function<void(const std::exception&)> errorHandler = nullptr) {
-    try {
-        // 获取事件总线实例并检查是否有效
-        EventBus* eventBus = EventBus::instance();
-        if (!eventBus) {
-            throw std::runtime_error("EventBus instance is nullptr");
-        }
-        
-        // 获取或创建事件池
-        auto pool = eventBus->getEventPool<EventType>();
-        if (!pool) {
-            eventBus->registerEventPool<EventType>();
-            pool = eventBus->getEventPool<EventType>();
-            if (!pool) {
-                throw std::runtime_error("Failed to create event pool");
-            }
-        }
-        
-        // 获取事件对象
-        EventType* event = pool->acquire();
-        if (!event) {
-            throw std::runtime_error("Failed to acquire event");
-        }
-        
-        try {
-            // 处理事件
-            processor(event);
-            // 发布事件
-            eventBus->publish(*event);
-        } catch (...) {
-            // 异常时释放对象
-            pool->release(event);
-            throw;
-        }
-        
-        // 归还对象
-        pool->release(event);
-        return true;
-    } catch (const std::exception& e) {
-        if (errorHandler) {
-            errorHandler(e);
-        }
-        return false;
-    }
-}
-
 // 宏定义，简化事件发布和订阅
 #define EVENT_BUS EventBus::instance()
-#define SUBSCRIBE_LAMBDA(EventType, listener) EVENT_BUS->subscribe<EventType>(listener)
-#define SUBSCRIBE_METHOD(EventType, receiver, method) EVENT_BUS->subscribe<EventType>(receiver, &method)
-#define SUBSCRIBE(EventType, method) EVENT_BUS->subscribe<EventType>(this, &method) // 兼容旧版本
+#define SUBSCRIBE(EventType, listener) EVENT_BUS->subscribe<EventType>(listener)
 #define PUBLISH(EventType, event) EVENT_BUS->publish<EventType>(event)
 #define PUBLISH_ON_MAIN_THREAD(EventType, event) EVENT_BUS->publishOnMainThread<EventType>(event)
-#define PUBLISH_WITH_POOL(EventType, factory, onFailure) publishWithPool<EventType>(factory, onFailure)
 
 // 注册自定义类型到Qt元类型系统
 #define declare_meta_type(T) Q_DECLARE_METATYPE(T)
