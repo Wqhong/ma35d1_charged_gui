@@ -1,6 +1,6 @@
 #include "uistatemanager.h"
 #include <QObject>
-#include "../infrastructure/logging/logmacros.h"
+#include "../infrastructure/logging/logmanager.h"
 #include "../../api/interfacedefinitions.h"
 #include <QTimer>
 #include <QStackedLayout>
@@ -44,6 +44,10 @@ UIStateManager::UIStateManager(MainWindow *mainWindow, BusinessInterface *busine
     });
 }
 
+// 注意：MainWindow指针在构造函数中已设置
+
+// 初始化方法已在下面实现
+
 UIStateManager::~UIStateManager()
 {
     // 取消订阅所有事件
@@ -62,11 +66,11 @@ void UIStateManager::initialize()
     int refreshInterval = 33; // 约33毫秒 = 30次/秒 (30Hz)，提高界面刷新率
     m_autoSwitchTimer->start(refreshInterval);
 
-    LOG_D("UIStateManager: UI refresh timer started, interval: %d ms (30 times per second)", refreshInterval);
+    LOG_DEBUG("UIStateManager: UI refresh timer started, interval: %d ms (30 times per second)", refreshInterval);
 
     // 如果有businessInterface，保持向后兼容
     if (m_businessInterface) {
-        LOG_D("UIStateManager: Initializing with BusinessInterface for backward compatibility");
+        LOG_DEBUG("UIStateManager: Initializing with BusinessInterface for backward compatibility");
 
         // 连接状态变化信号
         connect(m_businessInterface, &BusinessInterface::stateChanged, this, &UIStateManager::onStateChanged);
@@ -92,7 +96,7 @@ void UIStateManager::initialize()
             this->switchToState(state, data);
         });
     } else {
-        LOG_D("UIStateManager: Initializing with EventBus only");
+        LOG_DEBUG("UIStateManager: Initializing with EventBus only");
         // 发布初始状态事件
         for (int i = 1; i <= 2; i++) {
             BusinessData data;
@@ -108,10 +112,10 @@ void UIStateManager::initialize()
 
 void UIStateManager::onStateChanged(AppState state, const BusinessData &data)
 {
-    LOG_D("UIStateManager: State changed to %d for gun %d", static_cast<int>(state), data.gunId);
+    LOG_DEBUG("UIStateManager: State changed to %d for gun %d", static_cast<int>(state), data.gunId);
 
     if (data.gunId < 1 || data.gunId > 2) {
-        LOG_E("UIStateManager: Invalid gun ID %d", data.gunId);
+        LOG_ERROR("UIStateManager: Invalid gun ID %d", data.gunId);
         return;
     }
 
@@ -121,45 +125,52 @@ void UIStateManager::onStateChanged(AppState state, const BusinessData &data)
 
 void UIStateManager::switchToState(AppState state, const BusinessData &data)
 {
-    LOG_D("UIStateManager: Switching to state %d for gun %d", static_cast<int>(state), data.gunId);
+    LOG_DEBUG("UIStateManager: Switching to state %d for gun %d", static_cast<int>(state), data.gunId);
 
     if (data.gunId < 1 || data.gunId > 2) {
-        LOG_E("UIStateManager: Invalid gun ID %d", data.gunId);
+        LOG_ERROR("UIStateManager: Invalid gun ID %d", data.gunId);
         return;
     }
 
     // 确保主窗口存在
     if (!m_mainWindow) {
-        LOG_E("UIStateManager: m_mainWindow is nullptr");
+        LOG_ERROR("UIStateManager: m_mainWindow is nullptr");
         return;
     }
 
-    // 先选中对应的充电枪，确保其界面可见
-    LOG_D("UIStateManager: Setting current gun ID to %d before switching state", data.gunId);
-    m_mainWindow->setCurrentGunId(data.gunId);
+    // 检查当前用户选择的充电枪
+    int currentSelectedGun = m_mainWindow->getCurrentGunId();
+    
+    // 只在当前充电枪状态变化时才更新UI
+    if (data.gunId == currentSelectedGun) {
+        // 先更新充电枪状态
+        m_gunStates[data.gunId - 1] = state;
 
-    // 先更新充电枪状态 - 关键修复：确保状态更新在UI数据更新之前
-    m_gunStates[data.gunId - 1] = state;
+        // 将AppState映射到MainWindow::Status枚举
+        MainWindow::Status status = MainWindow::Status::Standby;
+        switch (state) {
+        case AppState::Maintenance: status = MainWindow::Status::Maintenance; break;
+        case AppState::Standby: status = MainWindow::Status::Standby; break;
+        case AppState::Starting: status = MainWindow::Status::Starting; break;
+        case AppState::Charging: status = MainWindow::Status::Charging; break;
+        case AppState::Charged: status = MainWindow::Status::Charged; break;
+        default: status = MainWindow::Status::Standby; break;
+        }
 
-    // 将AppState映射到MainWindow::Status枚举
-    MainWindow::Status status = MainWindow::Status::Standby;
-    switch (state) {
-    case AppState::Maintenance: status = MainWindow::Status::Maintenance; break;
-    case AppState::Standby: status = MainWindow::Status::Standby; break;
-    case AppState::Starting: status = MainWindow::Status::Starting; break;
-    case AppState::Charging: status = MainWindow::Status::Charging; break;
-    case AppState::Charged: status = MainWindow::Status::Charged; break;
-    default: status = MainWindow::Status::Standby; break;
+        // 调用MainWindow的switchToState方法进行状态切换
+        LOG_DEBUG("UIStateManager: Calling MainWindow::switchToState for gun %d, status %d", data.gunId, static_cast<int>(status));
+        m_mainWindow->switchToState(data.gunId, status);
+
+        // 更新UI数据
+        updateUIData(data);
+    } else {
+        // 对于非当前选择的充电枪，只更新状态数据
+        m_gunStates[data.gunId - 1] = state;
+        // 更新充电枪状态显示
+        m_mainWindow->updateGunStatus(data.gunId, data.gunState);
     }
 
-    // 调用MainWindow的switchToState方法进行状态切换
-    LOG_D("UIStateManager: Calling MainWindow::switchToState for gun %d, status %d", data.gunId, static_cast<int>(status));
-    m_mainWindow->switchToState(data.gunId, status);
-
-    // 现在再更新UI数据，此时m_gunStates已经包含正确的状态
-    updateUIData(data);
-
-    LOG_D("UIStateManager: Updated UI data for state %d and gun %d", static_cast<int>(state), data.gunId);
+    LOG_DEBUG("UIStateManager: Switching to state %d for gun %d", static_cast<int>(state), data.gunId);
 }
 
 // 定期刷新UI数据的函数
@@ -206,21 +217,37 @@ void UIStateManager::refreshUI()
 
 void UIStateManager::updateUIData(const BusinessData &data)
 {
-    if (data.gunId < 1 || data.gunId > 2) {
-        LOG_E("UIStateManager: Invalid gun ID %d", data.gunId);
-        return;
-    }
+    LOG_DEBUG("UIStateManager: Updating UI data for gun %d", data.gunId);
 
-    LOG_D("UIStateManager: Updating UI data for gun %d, state: %d", data.gunId, static_cast<int>(m_gunStates[data.gunId - 1]));
-
-    // 确保m_mainWindow不为空
     if (!m_mainWindow) {
-        LOG_W("UIStateManager: m_mainWindow is nullptr, cannot update UI");
+        LOG_ERROR("UIStateManager: m_mainWindow is nullptr");
         return;
     }
 
+    if (data.gunId < 1 || data.gunId > 2) {
+        LOG_ERROR("UIStateManager: Invalid gun ID %d in updateUIData", data.gunId);
+        return;
+    }
+
+    // 获取当前用户选择的充电枪
+    int currentSelectedGun = m_mainWindow->getCurrentGunId();
+    
+    // 记录更新的充电数据
+    LOG_DEBUG("UIStateManager: Updating UI data for gun %d with voltage: %f, current: %f, soc: %d",
+           data.gunId, data.voltage, data.current, static_cast<int>(data.soc));
+    
     // 更新充电枪状态
     m_mainWindow->updateGunStatus(data.gunId, data.gunState);
+    
+    // 只有当数据属于当前选择的充电枪时才继续更新UI组件
+    if (data.gunId != currentSelectedGun) {
+        LOG_DEBUG("UIStateManager: Data belongs to non-selected gun %d (current selection: %d), skipping UI component update", 
+              data.gunId, currentSelectedGun);
+        return;
+    }
+    
+    LOG_DEBUG("UIStateManager: Updating UI components for current gun %d, state: %d", 
+          data.gunId, static_cast<int>(m_gunStates[data.gunId - 1]));
 
     // 根据充电枪的状态更新对应的UI组件
     AppState currentState = m_gunStates[data.gunId - 1];
@@ -228,22 +255,22 @@ void UIStateManager::updateUIData(const BusinessData &data)
     case AppState::Standby:
         // 更新待机界面数据
         {
-            LOG_D("UIStateManager: Updating Standby UI for gun %d", data.gunId);
+            LOG_DEBUG("UIStateManager: Updating Standby UI for gun %d", data.gunId);
             StandbyStatusWidget* standbyWidget = m_mainWindow->getStandbyWidget(data.gunId);
             if (standbyWidget) {
                 // 使用传入的BusinessData中的gunState来更新充电枪状态
                 standbyWidget->updateGunStatus(data.gunState);
-                LOG_D("UIStateManager: Standby UI updated successfully for gun %d - Gun state: %d",
+                LOG_DEBUG("UIStateManager: Standby UI updated successfully for gun %d - Gun state: %d",
                          data.gunId, static_cast<int>(data.gunState));
             } else {
-                LOG_W("UIStateManager: standbyWidget is nullptr for gun %d", data.gunId);
+                LOG_WARNING("UIStateManager: standbyWidget is nullptr for gun %d", data.gunId);
             }
         }
         break;
     case AppState::Starting:
         // 更新启动界面数据
         {
-            LOG_D("UIStateManager: Updating Starting UI for gun %d", data.gunId);
+            LOG_DEBUG("UIStateManager: Updating Starting UI for gun %d", data.gunId);
             StartingStatusWidget* startingWidget = m_mainWindow->getStartingWidget(data.gunId);
             if (startingWidget) {
                 // 使用数据更新启动进度和二维码
@@ -258,32 +285,32 @@ void UIStateManager::updateUIData(const BusinessData &data)
                                     .arg(static_cast<int>(data.soc));
                 startingWidget->updateQrCode(qrCodeData);
 
-                LOG_D("UIStateManager: Starting UI updated successfully for gun %d - Progress: %d",
+                LOG_DEBUG("UIStateManager: Starting UI updated successfully for gun %d - Progress: %d",
                          data.gunId, progress);
             } else {
-                LOG_W("UIStateManager: startingWidget is nullptr for gun %d", data.gunId);
+                LOG_WARNING("UIStateManager: startingWidget is nullptr for gun %d", data.gunId);
             }
         }
         break;
     case AppState::Charging:
         // 更新充电界面数据
         {
-            LOG_D("UIStateManager: Updating Charging UI for gun %d", data.gunId);
+            LOG_DEBUG("UIStateManager: Updating Charging UI for gun %d", data.gunId);
             ChargingStatusWidget* chargingWidget = m_mainWindow->getChargingWidget(data.gunId);
             if (chargingWidget) {
                 // 调用setChargingParams方法更新充电数据
                 chargingWidget->setChargingParams(static_cast<int>(data.soc), data.current, data.voltage, data.chargingTime);
-                LOG_D("UIStateManager: Charging UI updated successfully for gun %d with SOC: %d, Current: %.2f, Voltage: %.2f",
+                LOG_DEBUG("UIStateManager: Charging UI updated successfully for gun %d with SOC: %d, Current: %.2f, Voltage: %.2f",
                          data.gunId, static_cast<int>(data.soc), data.current, data.voltage);
             } else {
-                LOG_W("UIStateManager: chargingWidget is nullptr for gun %d", data.gunId);
+                LOG_WARNING("UIStateManager: chargingWidget is nullptr for gun %d", data.gunId);
             }
         }
         break;
     case AppState::Charged:
         // 更新充电完成界面数据
         {
-            LOG_D("UIStateManager: Updating Charged UI for gun %d", data.gunId);
+            LOG_DEBUG("UIStateManager: Updating Charged UI for gun %d", data.gunId);
             ChargedStatusWidget* chargedWidget = m_mainWindow->getChargedWidget(data.gunId);
             if (chargedWidget) {
                 // 模拟计算充电量和金额
@@ -304,16 +331,16 @@ void UIStateManager::updateUIData(const BusinessData &data)
                 // 更新充电枪状态
                 chargedWidget->updateGunStatus(tr("%1 充电完成").arg(QString::number(data.gunId)));
 
-                LOG_D("UIStateManager: Charged UI updated successfully for gun %d", data.gunId);
+                LOG_DEBUG("UIStateManager: Charged UI updated successfully for gun %d", data.gunId);
             } else {
-                LOG_W("UIStateManager: chargedWidget is nullptr for gun %d", data.gunId);
+                LOG_WARNING("UIStateManager: chargedWidget is nullptr for gun %d", data.gunId);
             }
         }
         break;
     case AppState::Maintenance:
         // 更新维护界面数据
         {
-            LOG_D("UIStateManager: Updating Maintenance UI for gun %d", data.gunId);
+            LOG_DEBUG("UIStateManager: Updating Maintenance UI for gun %d", data.gunId);
             MaintenanceWidget* maintenanceWidget = m_mainWindow->getMaintenanceWidget(data.gunId);
             if (maintenanceWidget) {
                 // 更新维护进度
@@ -332,49 +359,82 @@ void UIStateManager::updateUIData(const BusinessData &data)
                 }
                 maintenanceWidget->updateMaintenanceInfo(maintenanceInfo);
 
-                LOG_D("UIStateManager: Maintenance UI updated successfully for gun %d", data.gunId);
+                LOG_DEBUG("UIStateManager: Maintenance UI updated successfully for gun %d", data.gunId);
             } else {
-                LOG_W("UIStateManager: maintenanceWidget is nullptr for gun %d", data.gunId);
+                LOG_WARNING("UIStateManager: maintenanceWidget is nullptr for gun %d", data.gunId);
             }
         }
         break;
     default:
-        LOG_W("UIStateManager: Unknown state: %d for gun %d", static_cast<int>(currentState), data.gunId);
+        LOG_WARNING("UIStateManager: Unknown state: %d for gun %d", static_cast<int>(currentState), data.gunId);
         break;
     }
 
-    LOG_D("UIStateManager: UI data update completed for gun %d", data.gunId);
+    LOG_DEBUG("UIStateManager: UI data update completed for gun %d", data.gunId);
 }
 
 void UIStateManager::handleStateChangedEvent(const StateChangedEvent& event)
 {
-    LOG_D("UIStateManager: Handling state changed event to %d for gun %d",
+    LOG_DEBUG("UIStateManager: Handling state changed event to %d for gun %d",
              static_cast<int>(event.state), event.data.gunId);
 
     // 验证充电枪ID
     if (event.data.gunId >= 1 && event.data.gunId <= 2) {
-        // 切换到对应的UI状态
-        // 注意：状态更新和UI数据更新都在switchToState方法中处理，避免重复更新
-        switchToState(event.state, event.data);
+        // 始终更新充电枪的状态数据
+        m_gunStates[event.data.gunId - 1] = event.state;
+        
+        // 检查当前用户选择的充电枪
+        int currentSelectedGun = m_mainWindow ? m_mainWindow->getCurrentGunId() : 1;
+        
+        if (event.data.gunId == currentSelectedGun) {
+            // 只有当状态变化的充电枪是用户当前选择的充电枪时，才切换UI状态
+            LOG_DEBUG("UIStateManager: Updating UI state for currently selected gun %d", currentSelectedGun);
+            
+            // 将AppState映射到MainWindow::Status枚举
+            MainWindow::Status status = MainWindow::Status::Standby;
+            switch (event.state) {
+            case AppState::Maintenance: status = MainWindow::Status::Maintenance; break;
+            case AppState::Standby: status = MainWindow::Status::Standby; break;
+            case AppState::Starting: status = MainWindow::Status::Starting; break;
+            case AppState::Charging: status = MainWindow::Status::Charging; break;
+            case AppState::Charged: status = MainWindow::Status::Charged; break;
+            default: status = MainWindow::Status::Standby; break;
+            }
+            
+            // 调用MainWindow的switchToState方法进行状态切换
+            if (m_mainWindow) {
+                m_mainWindow->switchToState(event.data.gunId, status);
+                // 更新UI数据
+                updateUIData(event.data);
+            }
+        } else {
+            // 对于非当前选择的充电枪，只更新数据但不切换UI显示
+            LOG_DEBUG("UIStateManager: Updating data only for non-selected gun %d (current selection: %d)", 
+                  event.data.gunId, currentSelectedGun);
+            // 只更新充电枪状态
+            if (m_mainWindow) {
+                m_mainWindow->updateGunStatus(event.data.gunId, event.data.gunState);
+            }
+        }
     } else {
-        LOG_E("UIStateManager: Invalid gun ID %d in StateChangedEvent - valid range is 1-2", event.data.gunId);
+        LOG_ERROR("UIStateManager: Invalid gun ID %d in StateChangedEvent - valid range is 1-2", event.data.gunId);
     }
 }
 
 void UIStateManager::handleUserActionEvent(const UserActionEvent& event)
 {
-    LOG_D("UIStateManager: Handling user action event: %d, gunId: %d",
+    LOG_DEBUG("UIStateManager: Handling user action event: %d, gunId: %d",
              static_cast<int>(event.action), event.gunId);
 
     if (!m_mainWindow) {
-        LOG_W("UIStateManager: m_mainWindow is nullptr, cannot handle user action");
+        LOG_WARNING("UIStateManager: m_mainWindow is nullptr, cannot handle user action");
         return;
     }
 
     // 验证充电枪ID的有效性
     if (event.action != UserActionEvent::ResetIPCConnection && event.action != UserActionEvent::ToggleFullScreen &&
         (event.gunId < 1 || event.gunId > 2)) {
-        LOG_E("UIStateManager: Invalid gun ID %d for user action %d",
+        LOG_ERROR("UIStateManager: Invalid gun ID %d for user action %d",
                  event.gunId, static_cast<int>(event.action));
         return;
     }
@@ -382,30 +442,30 @@ void UIStateManager::handleUserActionEvent(const UserActionEvent& event)
     // 根据用户操作执行相应的UI操作
     switch (event.action) {
     case UserActionEvent::ScanCodeCharging:
-        LOG_I("UIStateManager: User requested scan code charging for gun %d", event.gunId);
+        LOG_INFO("UIStateManager: User requested scan code charging for gun %d", event.gunId);
         m_mainWindow->setCurrentGunId(event.gunId);
         m_mainWindow->switchToScanCodeInterface();
         break;
     case UserActionEvent::ContinueCharging:
-        LOG_I("UIStateManager: User requested continue charging for gun %d", event.gunId);
+        LOG_INFO("UIStateManager: User requested continue charging for gun %d", event.gunId);
         m_mainWindow->setCurrentGunId(event.gunId);
         m_mainWindow->switchToState(event.gunId, MainWindow::Status::Starting);
         break;
     case UserActionEvent::ReturnToStandby:
-        LOG_I("UIStateManager: User requested return to standby for gun %d", event.gunId);
+        LOG_INFO("UIStateManager: User requested return to standby for gun %d", event.gunId);
         m_mainWindow->setCurrentGunId(event.gunId);
         m_mainWindow->switchToStandbyInterface();
         break;
     case UserActionEvent::ResetIPCConnection:
-        LOG_I("UIStateManager: User requested reset IPC connection");
+        LOG_INFO("UIStateManager: User requested reset IPC connection");
         m_mainWindow->resetIPCConnection();
         break;
     case UserActionEvent::ToggleFullScreen:
-        LOG_I("UIStateManager: User requested toggle full screen");
+        LOG_INFO("UIStateManager: User requested toggle full screen");
         m_mainWindow->toggleFullScreen();
         break;
     default:
-        LOG_W("UIStateManager: Unknown user action: %d with gunId: %d",
+        LOG_WARNING("UIStateManager: Unknown user action: %d with gunId: %d",
                    static_cast<int>(event.action), event.gunId);
         break;
     }
@@ -416,7 +476,7 @@ void UIStateManager::handleIPCConnectionChangedEvent(const IPCConnectionChangedE
     // 处理IPC连接状态变化
     switch (event.state) {
     case IPCConnectionChangedEvent::Connected: {
-        LOG_D("IPC连接已建立: %s", qPrintable(event.message));
+        LOG_DEBUG("IPC连接已建立: %s", qPrintable(event.message));
         // 发布系统消息事件
         SystemMessageEvent systemEvent(SystemMessageEvent::Success,
                                       "连接成功",
@@ -425,7 +485,7 @@ void UIStateManager::handleIPCConnectionChangedEvent(const IPCConnectionChangedE
         break;
     }
     case IPCConnectionChangedEvent::Disconnected: {
-        LOG_D("IPC连接已断开: %s", qPrintable(event.message));
+        LOG_DEBUG("IPC连接已断开: %s", qPrintable(event.message));
         // 发布系统消息事件
         SystemMessageEvent disconnectEvent(SystemMessageEvent::Warning,
                                          "连接断开",
@@ -434,10 +494,10 @@ void UIStateManager::handleIPCConnectionChangedEvent(const IPCConnectionChangedE
         break;
     }
     case IPCConnectionChangedEvent::Connecting:
-        LOG_D("正在建立IPC连接...: %s", qPrintable(event.message));
+        LOG_DEBUG("正在建立IPC连接...: %s", qPrintable(event.message));
         break;
     case IPCConnectionChangedEvent::Error: {
-        LOG_E("IPC连接错误: %s", qPrintable(event.message));
+        LOG_ERROR("IPC连接错误: %s", qPrintable(event.message));
         // 发布系统消息事件
         SystemMessageEvent errorEvent(SystemMessageEvent::Error,
                                     "连接错误",
@@ -446,7 +506,7 @@ void UIStateManager::handleIPCConnectionChangedEvent(const IPCConnectionChangedE
         break;
     }
     default:
-        LOG_W("Unknown IPC connection state: %d", static_cast<int>(event.state));
+        LOG_WARNING("Unknown IPC connection state: %d", static_cast<int>(event.state));
         break;
     }
 }
@@ -454,7 +514,7 @@ void UIStateManager::handleIPCConnectionChangedEvent(const IPCConnectionChangedE
 void UIStateManager::handleSystemMessageEvent(const SystemMessageEvent& event)
 {
     // 处理系统消息
-    LOG_D("System message event handled");
+    LOG_DEBUG("System message event handled");
 
     // 这里可以添加消息弹窗或状态栏消息等UI反馈
     // 由于我们在UI层，可能需要在MainWindow中添加显示消息的方法

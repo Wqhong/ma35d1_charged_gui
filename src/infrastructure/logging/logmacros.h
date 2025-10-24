@@ -38,7 +38,7 @@ inline LogConfig* getLogConfigInstance() {
 }
 
 // 调试日志宏，自动包含函数名和行号
-#define LOG_DEBUG(moduleName, format, ...) \
+#define LOG_MODULE_DEBUG(moduleName, format, ...) \
     do { \
         LogManager* manager = LogManager::getInstance(); \
         if (manager) { \
@@ -49,7 +49,7 @@ inline LogConfig* getLogConfigInstance() {
     } while(0)
 
 // 信息日志宏，自动包含函数名和行号
-#define LOG_INFO(moduleName, format, ...) \
+#define LOG_MODULE_INFO(moduleName, format, ...) \
     do { \
         LogManager* manager = LogManager::getInstance(); \
         if (manager) { \
@@ -60,7 +60,7 @@ inline LogConfig* getLogConfigInstance() {
     } while(0)
 
 // 警告日志宏，自动包含函数名和行号
-#define LOG_WARNING(moduleName, format, ...) \
+#define LOG_MODULE_WARNING(moduleName, format, ...) \
     do { \
         LogManager* manager = LogManager::getInstance(); \
         if (manager) { \
@@ -71,7 +71,7 @@ inline LogConfig* getLogConfigInstance() {
     } while(0)
 
 // 错误日志宏，自动包含函数名和行号
-#define LOG_ERROR(moduleName, format, ...) \
+#define LOG_MODULE_ERROR(moduleName, format, ...) \
     do { \
         LogManager* manager = LogManager::getInstance(); \
         if (manager) { \
@@ -82,7 +82,7 @@ inline LogConfig* getLogConfigInstance() {
     } while(0)
 
 // 致命错误日志宏，自动包含函数名和行号
-#define LOG_FATAL(moduleName, format, ...) \
+#define LOG_MODULE_FATAL(moduleName, format, ...) \
     do { \
         LogManager* manager = LogManager::getInstance(); \
         if (manager) { \

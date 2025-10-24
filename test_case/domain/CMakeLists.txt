@@ -23,6 +23,7 @@ add_custom_target(
     COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/domain_test"
     COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/charging_gun_test"
     COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/log_adapter_test"
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/charging_gun_selection_test"
     COMMENT "Removing old executable files"
 )
 
@@ -87,18 +88,46 @@ function(set_test_compile_options TARGET)
     )
 endfunction()
 
+# 充电枪选择测试
+add_executable(charging_gun_selection_test
+    charging_gun_selection_test.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../test_case/include/test_utils.cpp
+)
+add_dependencies(charging_gun_selection_test clean_old_target)
+
+# 充电枪选择测试的头文件搜索路径
+target_include_directories(charging_gun_selection_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/statemanagement
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/ui/mainwindow
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/business
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/api
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+
+# 链接充电枪选择测试库
+target_link_libraries(charging_gun_selection_test
+    Qt5::Core
+    Qt5::Test
+    GTest::GTest
+    GTest::Main
+    logging
+)
+
 set_test_compile_options(charging_gun_test)
 set_test_compile_options(log_adapter_test)
+set_test_compile_options(charging_gun_selection_test)
 
 # 添加测试
 enable_testing()
 add_test(NAME charging_gun_test COMMAND charging_gun_test)
 add_test(NAME log_adapter_test COMMAND log_adapter_test)
+add_test(NAME charging_gun_selection_test COMMAND charging_gun_selection_test)
 
 # 添加便捷目标
 add_custom_target(run_domain_tests
-    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/../../bin bash -c "./charging_gun_test && ./log_adapter_test"
-    DEPENDS charging_gun_test log_adapter_test
+    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/../../bin bash -c "./charging_gun_test && ./log_adapter_test && ./charging_gun_selection_test"
+    DEPENDS charging_gun_test log_adapter_test charging_gun_selection_test
     COMMENT "Running all domain tests..."
 )
 
