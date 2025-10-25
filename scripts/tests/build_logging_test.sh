@@ -1,4 +1,7 @@
 #!/bin/bash
+
+# 启用错误时立即退出
+set -e
 # 日志系统综合测试构建脚本
 # 此脚本整合了原有的日志系统接口测试和LogManager测试功能
 
@@ -105,10 +108,13 @@ echo_info "开始执行日志系统接口测试..."
 "${LOGGING_TEST_EXECUTABLE}" 2>&1 | tee -a "${LOG_FILE}"
 
 # 检查测试结果
-if [ $? -eq 0 ]; then
+# 使用PIPESTATUS[0]获取管道中第一个命令的退出码
+if [ ${PIPESTATUS[0]} -eq 0 ]; then
     echo_success "日志系统单元测试全部通过!"
+    LOGGING_TEST_EXIT_CODE=0
 else
     echo_error "日志系统单元测试失败!"
+    LOGGING_TEST_EXIT_CODE=1
     exit 1
 fi
 

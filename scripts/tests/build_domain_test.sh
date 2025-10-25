@@ -1,5 +1,8 @@
 #!/bin/bash
 
+# 启用错误时立即退出
+set -e
+
 # 领域层单元测试构建脚本
 # 用法: ./build_domain_test.sh [options]
 # 选项:

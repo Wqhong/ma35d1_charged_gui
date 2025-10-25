@@ -1,4 +1,6 @@
 #!/bin/bash
+# 启用错误时立即退出
+set -e
 
 # 所有单元测试总执行脚本
 # 用法: ./run_all_tests.sh

@@ -1,5 +1,8 @@
 #!/bin/bash
 
+# 启用错误时立即退出
+set -e
+
 # EventBus单元测试构建脚本（重构版）
 
 # 设置颜色变量
@@ -121,8 +124,11 @@ echo "\n========= 测试结果 =========" >> "${LOG_FILE}"
 
 # 运行eventbus_test
 echo "\n----- EventBus测试结果 -----" >> "${LOG_FILE}"
-${PROJECT_ROOT}/bin/eventbus_test 2>&1 | tee -a "${LOG_FILE}"
-EVENT_BUS_RESULT=$?
+if ! ${PROJECT_ROOT}/bin/eventbus_test 2>&1 | tee -a "${LOG_FILE}"; then
+    echo_error "EventBus测试执行失败！"
+    return 1
+fi
+EVENT_BUS_RESULT=0
 
 # 综合测试结果
 if [ ${EVENT_BUS_RESULT} -eq 0 ]; then

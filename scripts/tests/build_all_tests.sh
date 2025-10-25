@@ -1,5 +1,8 @@
 #!/bin/bash
 
+# 启用错误时立即退出
+set -e
+
 # 所有单元测试总构建脚本
 # 用法: ./build_all_tests.sh [options]
 # 选项:
@@ -190,13 +193,20 @@ main() {
     # 处理命令行参数
     case "$1" in
         --linux)
-            build_all_linux_tests
+            if ! build_all_linux_tests; then
+                echo_error "构建所有Linux版本单元测试失败！"
+                exit 1
+            fi
             ;;
         --clean)
-            clean_all_builds
+            if ! clean_all_builds; then
+                echo_error "清理所有单元测试构建目录失败！"
+                exit 1
+            fi
             ;;
         --help)
             show_help
+            exit 0
             ;;
         *)
             echo_error "无效的参数: $1"
