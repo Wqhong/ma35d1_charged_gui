@@ -38,18 +38,17 @@ find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets)
 
 # 添加源文件
 set(GUI_SOURCES
-    app/main.cpp
-    ui/mainwindow/mainwindow.cpp
-    interface/businessinterface.cpp
-    statemanagement/uistatemanager.cpp
-    app/applicationcontroller.cpp
-    business/chargerbusiness.cpp
-    ui/components/basewidget.cpp
-    ui/components/standbystatuswidget.cpp
-    ui/components/startingstatuswidget.cpp
-    ui/components/chargingstatuswidget.cpp
-    ui/components/chargedstatuswidget.cpp
-    ui/components/maintenancewidget.cpp
+    presentation/ui/mainwindow/mainwindow.cpp
+    api/businessinterface.cpp
+    presentation/statemanagement/uistatemanager.cpp
+    application/services/applicationcontroller.cpp
+    application/usecases/chargerbusiness.cpp
+    presentation/ui/components/basewidget.cpp
+    presentation/ui/components/standbystatuswidget.cpp
+    presentation/ui/components/startingstatuswidget.cpp
+    presentation/ui/components/chargingstatuswidget.cpp
+    presentation/ui/components/chargedstatuswidget.cpp
+    presentation/ui/components/maintenancewidget.cpp
     infrastructure/eventbus/eventbus.cpp
     infrastructure/eventbus/eventbus.h
     infrastructure/eventbus/applicationevents.h
@@ -62,23 +61,23 @@ set(GUI_SOURCES
 
 # 添加头文件
 set(GUI_HEADERS
-    business/chargerbusiness.h
-    ui/mainwindow/mainwindow.h
-    ${ROOT_DIR}/api/appstates.h
-    interface/businessinterface.h
-    statemanagement/uistatemanager.h
-    app/applicationcontroller.h
-    ui/components/basewidget.h
-    ui/components/standbystatuswidget.h
-    ui/components/startingstatuswidget.h
-    ui/components/chargingstatuswidget.h
-    ui/components/chargedstatuswidget.h
-    ui/components/maintenancewidget.h
-    data/standbyinterface.h
-    data/startinginterface.h
-    data/charginginterface.h
-    data/chargedinterface.h
-    data/maintenanceinterface.h
+    application/usecases/chargerbusiness.h
+    presentation/ui/mainwindow/mainwindow.h
+    api/appstates.h
+    api/businessinterface.h
+    presentation/statemanagement/uistatemanager.h
+    application/services/applicationcontroller.h
+    presentation/ui/components/basewidget.h
+    presentation/ui/components/standbystatuswidget.h
+    presentation/ui/components/startingstatuswidget.h
+    presentation/ui/components/chargingstatuswidget.h
+    presentation/ui/components/chargedstatuswidget.h
+    presentation/ui/components/maintenancewidget.h
+    domain/repositories/standbyinterface.h
+    domain/repositories/startinginterface.h
+    domain/repositories/charginginterface.h
+    domain/repositories/chargedinterface.h
+    domain/repositories/maintenanceinterface.h
     domain/models/charginggun.h
     domain/models/chargingsession.h
     domain/services/chargingservice.h
@@ -90,13 +89,13 @@ set(GUI_HEADERS
 
 # 添加UI文件
 set(GUI_FORMS
-    ui/mainwindow/mainwindow.ui
-    ui/components/basewidget.ui
-    ui/components/standbystatuswidget.ui
-    ui/components/startingstatuswidget.ui
-    ui/components/chargingstatuswidget.ui
-    ui/components/chargedstatuswidget.ui
-    ui/components/maintenancewidget.ui
+    presentation/ui/mainwindow/mainwindow.ui
+    presentation/ui/components/basewidget.ui
+    presentation/ui/components/standbystatuswidget.ui
+    presentation/ui/components/startingstatuswidget.ui
+    presentation/ui/components/chargingstatuswidget.ui
+    presentation/ui/components/chargedstatuswidget.ui
+    presentation/ui/components/maintenancewidget.ui
 )
 
 # 添加资源文件
@@ -107,28 +106,33 @@ set(GUI_RESOURCES
 # 设置包含目录
 include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/app
-    ${CMAKE_CURRENT_SOURCE_DIR}/business
+    ${CMAKE_CURRENT_SOURCE_DIR}/api
+    ${CMAKE_CURRENT_SOURCE_DIR}/application/services
+    ${CMAKE_CURRENT_SOURCE_DIR}/application/usecases
     ${CMAKE_CURRENT_SOURCE_DIR}/common
-    ${CMAKE_CURRENT_SOURCE_DIR}/communication
-    ${CMAKE_CURRENT_SOURCE_DIR}/data
     ${CMAKE_CURRENT_SOURCE_DIR}/domain
     ${CMAKE_CURRENT_SOURCE_DIR}/domain/models
     ${CMAKE_CURRENT_SOURCE_DIR}/domain/repositories
     ${CMAKE_CURRENT_SOURCE_DIR}/domain/services
-    ${CMAKE_CURRENT_SOURCE_DIR}/interface
-    ${CMAKE_CURRENT_SOURCE_DIR}/statemanagement
-    ${CMAKE_CURRENT_SOURCE_DIR}/ui
-    ${CMAKE_CURRENT_SOURCE_DIR}/ui/components
-    ${CMAKE_CURRENT_SOURCE_DIR}/ui/mainwindow
-    ${CMAKE_CURRENT_SOURCE_DIR}/resources
-    ${CMAKE_CURRENT_SOURCE_DIR}/infrastructure/logging
+    ${CMAKE_CURRENT_SOURCE_DIR}/infrastructure/communication
+    ${CMAKE_CURRENT_SOURCE_DIR}/infrastructure/config
+    ${CMAKE_CURRENT_SOURCE_DIR}/infrastructure/errorhandling
     ${CMAKE_CURRENT_SOURCE_DIR}/infrastructure/eventbus
-    ${ROOT_DIR}/api
+    ${CMAKE_CURRENT_SOURCE_DIR}/infrastructure/logging
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/statemanagement
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/ui
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/ui/components
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/ui/mainwindow
+    ${CMAKE_CURRENT_SOURCE_DIR}/resources
+)
+
+# 创建主函数文件
+set(MAIN_SOURCE
+    application/services/main.cpp
 )
 
 # 创建GUI可执行文件
-add_executable(${GUI_TARGET_NAME} ${GUI_SOURCES} ${GUI_HEADERS} ${GUI_FORMS} ${GUI_RESOURCES})
+add_executable(${GUI_TARGET_NAME} ${MAIN_SOURCE} ${GUI_SOURCES} ${GUI_HEADERS} ${GUI_FORMS} ${GUI_RESOURCES})
 add_dependencies(${GUI_TARGET_NAME} clean_old_target)
 
 # 使用Qt的自动MOC、UIC、RCC
@@ -140,19 +144,14 @@ set_target_properties(${GUI_TARGET_NAME} PROPERTIES
 
 # 添加基础设施模块目录
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/infrastructure)
-# 添加通信模块目录
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/communication)
 
 # 链接Qt库和各模块
 target_link_libraries(${GUI_TARGET_NAME} PRIVATE
     Qt5::Core
     Qt5::Gui
     Qt5::Widgets
-    eventbus
-    config
-    errorhandling
-    logging
-    communication
+    infrastructure
+    ${CMAKE_DL_LIBS}
 )
 
 # 设置定义

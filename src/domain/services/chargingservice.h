@@ -11,8 +11,8 @@
 #include "../repositories/sessionrepository.h"
 #include "../../api/appstates.h"
 #include "../../api/interfacedefinitions.h"
-#include "../../communication/ipcclient.h"
-#include "../interface/businessinterface.h"
+#include "../../infrastructure/communication/ipcclient.h"
+#include "../../api/businessinterface.h"
 #include "../../infrastructure/errorhandling/IErrorHandler.h"
 
 /**

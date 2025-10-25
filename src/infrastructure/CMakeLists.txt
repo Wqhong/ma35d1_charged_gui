@@ -16,6 +16,7 @@ subdirs(
     eventbus
     config
     errorhandling
+    communication
 )
 
 # 创建一个接口库，用于整合所有基础设施模块
@@ -32,6 +33,7 @@ target_link_libraries(infrastructure INTERFACE
     eventbus
     config
     errorhandling
+    communication
 )
 
 # 安装头文件

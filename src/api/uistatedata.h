@@ -42,6 +42,6 @@ struct UIStateData {
 };
 
 // 声明为Qt元类型，使其可以在信号槽中使用
-Q_DECLARE_METATYPE(UIStateData);
+Q_DECLARE_METATYPE(UIStateData)
 
 #endif // UISTATEDATA_H
