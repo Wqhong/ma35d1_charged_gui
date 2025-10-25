@@ -17,6 +17,7 @@ mkdir -p "${LOG_DIR}"
 # 测试程序列表（排除非测试程序）
 TEST_PROGRAMS=(
     "charging_gun_test"
+    "charging_gun_selection_test"
     "config_test"
     "errorhandling_test"
     "event_bus_test"
