@@ -19,6 +19,9 @@ build/
 # tmp test
 test/
 
+# Log files
+logs/
+
 # Build output directories
 bin/
 
