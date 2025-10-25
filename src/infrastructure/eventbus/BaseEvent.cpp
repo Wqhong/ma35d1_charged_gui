@@ -4,11 +4,13 @@
 /**
  * @brief 构造函数
  * @param eventName 事件名称
+ * @param priority 事件优先级
  */
-BaseEvent::BaseEvent(const std::string& eventName) 
+BaseEvent::BaseEvent(const std::string& eventName, EventPriority priority) 
     : m_eventName(eventName),
       m_source(nullptr),
-      m_isCanceled(false) {
+      m_isCanceled(false),
+      m_priority(priority) {
     // 获取当前时间戳（毫秒）
     auto now = std::chrono::system_clock::now();
     auto duration = now.time_since_epoch();
@@ -60,6 +62,22 @@ void BaseEvent::setSource(const void* source) {
  */
 const void* BaseEvent::getSource() const {
     return m_source;
+}
+
+/**
+ * @brief 获取事件优先级
+ * @return 事件优先级
+ */
+EventPriority BaseEvent::getPriority() const {
+    return m_priority;
+}
+
+/**
+ * @brief 设置事件优先级
+ * @param priority 事件优先级
+ */
+void BaseEvent::setPriority(EventPriority priority) {
+    m_priority = priority;
 }
 
 /**

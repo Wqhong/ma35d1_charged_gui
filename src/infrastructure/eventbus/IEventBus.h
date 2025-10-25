@@ -7,6 +7,7 @@
 #include <vector>
 #include <typeindex>
 #include "IEvent.h"
+#include "EventFilter.h"
 
 // 订阅ID类型定义
 typedef size_t SubscriptionId;
@@ -35,6 +36,19 @@ public:
      */
     template<typename EventType>
     SubscriptionId subscribe(EventHandler<EventType> handler, const void* source = nullptr) {
+        return subscribe(handler, source, nullptr);
+    }
+
+    /**
+     * @brief 订阅特定类型的事件（带过滤器）
+     * @tparam EventType 事件类型
+     * @param handler 事件处理函数
+     * @param source 源对象指针
+     * @param filter 事件过滤器，可为nullptr
+     * @return 订阅ID，用于取消订阅
+     */
+    template<typename EventType>
+    SubscriptionId subscribe(EventHandler<EventType> handler, const void* source, std::shared_ptr<EventFilter> filter) {
         // 包装特定类型的处理函数为通用处理函数
         auto genericHandler = [handler](const IEvent& event) {
             try {
@@ -46,7 +60,7 @@ public:
         };
         
         // 调用通用订阅方法
-        return subscribeImpl(typeid(EventType), genericHandler, source);
+        return subscribeImpl(typeid(EventType), genericHandler, source, filter);
     }
 
     /**
@@ -65,7 +79,27 @@ public:
         };
         
         // 调用通用订阅方法，并传递对象指针作为source
-        return subscribe(handler, object);
+        return subscribe(handler, object, nullptr);
+    }
+
+    /**
+     * @brief 订阅特定类型的事件，与特定对象关联并使用过滤器
+     * @tparam EventType 事件类型
+     * @tparam ClassType 对象类型
+     * @param object 对象指针
+     * @param memberFunction 成员函数指针
+     * @param filter 事件过滤器
+     * @return 订阅ID，用于取消订阅
+     */
+    template<typename EventType, typename ClassType>
+    SubscriptionId subscribe(ClassType* object, void (ClassType::*memberFunction)(const EventType&), std::shared_ptr<EventFilter> filter) {
+        // 创建一个绑定到对象的处理函数
+        auto handler = [object, memberFunction](const EventType& event) {
+            (object->*memberFunction)(event);
+        };
+        
+        // 调用通用订阅方法，并传递对象指针作为source和过滤器
+        return subscribe(handler, object, filter);
     }
 
     /**
@@ -148,7 +182,7 @@ public:
 
 protected:
     // 实现订阅的纯虚函数
-    virtual SubscriptionId subscribeImpl(const std::type_index& eventType, GenericEventHandler handler, const void* source = nullptr) = 0;
+    virtual SubscriptionId subscribeImpl(const std::type_index& eventType, GenericEventHandler handler, const void* source = nullptr, std::shared_ptr<EventFilter> filter = nullptr) = 0;
     // 实现取消特定类型所有订阅的纯虚函数
     virtual size_t unsubscribeAllImpl(const std::type_index& eventType) = 0;
     // 实现发布事件的纯虚函数

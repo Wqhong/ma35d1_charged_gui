@@ -7,6 +7,16 @@
 #include <QVariant>
 
 /**
+ * @brief 事件优先级枚举
+ */
+enum class EventPriority {
+    LOW = 0,      // 低优先级事件
+    NORMAL = 1,   // 普通优先级事件
+    HIGH = 2,     // 高优先级事件
+    CRITICAL = 3  // 关键优先级事件
+};
+
+/**
  * @brief 事件基类
  * 
  * 定义事件系统的基础接口，所有具体事件类型都应该继承自这个类
@@ -44,6 +54,18 @@ public:
      * @return 事件源对象
      */
     virtual const void* getSource() const = 0;
+
+    /**
+     * @brief 获取事件优先级
+     * @return 事件优先级
+     */
+    virtual EventPriority getPriority() const = 0;
+
+    /**
+     * @brief 设置事件优先级
+     * @param priority 事件优先级
+     */
+    virtual void setPriority(EventPriority priority) = 0;
 
     /**
      * @brief 检查事件是否已被取消

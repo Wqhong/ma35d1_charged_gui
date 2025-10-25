@@ -16,8 +16,10 @@ public:
     /**
      * @brief 构造函数
      * @param eventName 事件名称
+     * @param priority 事件优先级，默认为NORMAL
      */
-    explicit BaseEvent(const std::string& eventName = "BaseEvent");
+    explicit BaseEvent(const std::string& eventName = "BaseEvent", 
+                      EventPriority priority = EventPriority::NORMAL);
     
     /**
      * @brief 析构函数
@@ -53,6 +55,18 @@ public:
      * @return 事件源对象
      */
     const void* getSource() const override;
+
+    /**
+     * @brief 获取事件优先级
+     * @return 事件优先级
+     */
+    EventPriority getPriority() const override;
+
+    /**
+     * @brief 设置事件优先级
+     * @param priority 事件优先级
+     */
+    void setPriority(EventPriority priority) override;
 
     /**
      * @brief 检查事件是否已被取消
@@ -119,6 +133,8 @@ protected:
     const void* m_source;
     // 是否取消事件
     bool m_isCanceled;
+    // 事件优先级
+    EventPriority m_priority;
     // 事件数据（使用QVariant存储不同类型的数据）
     std::unordered_map<std::string, QVariant> m_data;
 };

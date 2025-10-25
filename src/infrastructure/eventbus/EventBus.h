@@ -13,16 +13,61 @@
 #include <chrono>
 #include <memory>
 #include <atomic>
+#include "EventFilter.h"
 
 // 事件基类
-class Event {
+class Event : public IEvent {
     Q_GADGET
 public:
     virtual ~Event() = default;
     
-    // 获取事件时间戳
-    std::chrono::system_clock::time_point getTimestamp() const {
-        return m_timestamp;
+    // 构造函数
+    Event(EventPriority priority = EventPriority::NORMAL) : m_priority(priority) {}
+    
+    // 获取事件类型ID
+    std::type_index getEventType() const override {
+        return typeid(*this);
+    }
+    
+    // 获取事件名称
+    std::string getEventName() const override {
+        return getTypeName();
+    }
+    
+    // 获取事件时间戳（毫秒）
+    uint64_t getTimestamp() const override {
+        auto duration = m_timestamp.time_since_epoch();
+        return std::chrono::duration_cast<std::chrono::milliseconds>(duration).count();
+    }
+    
+    // 设置事件源
+    void setSource(const void* source) override {
+        m_source = source;
+    }
+    
+    // 获取事件源
+    const void* getSource() const override {
+        return m_source;
+    }
+    
+    // 获取事件优先级
+    EventPriority getPriority() const override {
+        return m_priority;
+    }
+    
+    // 设置事件优先级
+    void setPriority(EventPriority priority) override {
+        m_priority = priority;
+    }
+    
+    // 检查事件是否已被取消
+    bool isCanceled() const override {
+        return m_isCanceled;
+    }
+    
+    // 取消事件
+    void cancel() override {
+        m_isCanceled = true;
     }
     
     // 获取事件类型名称
@@ -33,6 +78,12 @@ public:
 private:
     // 事件创建时的时间戳
     std::chrono::system_clock::time_point m_timestamp = std::chrono::system_clock::now();
+    // 事件源
+    const void* m_source = nullptr;
+    // 事件优先级
+    EventPriority m_priority = EventPriority::NORMAL;
+    // 事件取消状态
+    bool m_isCanceled = false;
 };
 
 // 为Event类注册元类型
@@ -53,13 +104,26 @@ public:
     template<typename EventType>
     uint64_t subscribe(std::function<void(const EventType&)> listener);
     
+    // 带过滤器的订阅方法
+    template<typename EventType>
+    uint64_t subscribe(std::function<void(const EventType&)> listener, std::shared_ptr<EventFilter> filter);
+    
     // 带资源管理的subscribe重载版本
     template<typename EventType>
     uint64_t subscribe(std::function<void(const EventType&)> listener, QObject* receiver, void* resourceData, std::function<void(void*)> cleanupFunc);
     
+    // 带资源管理和过滤器的subscribe重载版本
+    template<typename EventType>
+    uint64_t subscribe(std::function<void(const EventType&)> listener, QObject* receiver, void* resourceData, 
+                       std::function<void(void*)> cleanupFunc, std::shared_ptr<EventFilter> filter);
+    
     // 对象级别注册（支持自动取消订阅）
     template<typename EventType, typename ReceiverType>
     uint64_t subscribe(ReceiverType* receiver, void (ReceiverType::*method)(const EventType&));
+    
+    // 对象级别注册（带过滤器）
+    template<typename EventType, typename ReceiverType>
+    uint64_t subscribe(ReceiverType* receiver, void (ReceiverType::*method)(const EventType&), std::shared_ptr<EventFilter> filter);
     
     // 发布事件
     template<typename EventType>
@@ -119,14 +183,16 @@ private:
         void (*listenerFunc)(void*, const QVariant&); // 函数指针用于调用监听器
         std::function<void(void*)> cleanupFunc; // 清理函数，用于释放listenerData
         QObject* receiver; // 可选，用于对象级别订阅管理
+        std::shared_ptr<EventFilter> filter; // 事件过滤器，可为nullptr
         
         // 默认构造函数，供QVector使用
         Subscription() : id(0), listenerData(nullptr), listenerFunc(nullptr), receiver(nullptr) {}
         
         // 参数化构造函数
         Subscription(uint64_t id, void* data, void (*func)(void*, const QVariant&), 
-                    std::function<void(void*)> cleanup = nullptr, QObject* receiver = nullptr)
-            : id(id), listenerData(data), listenerFunc(func), cleanupFunc(cleanup), receiver(receiver) {}
+                    std::function<void(void*)> cleanup = nullptr, QObject* receiver = nullptr, 
+                    std::shared_ptr<EventFilter> filter = nullptr)
+            : id(id), listenerData(data), listenerFunc(func), cleanupFunc(cleanup), receiver(receiver), filter(filter) {}
         
         // 检查订阅是否过期
         bool isExpired() const {
@@ -151,12 +217,14 @@ private:
     
     // 辅助方法：添加监听器到特定事件类型
     template<typename EventType>
-    uint64_t addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver = nullptr);
+    uint64_t addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver = nullptr, 
+                         std::shared_ptr<EventFilter> filter = nullptr);
     
     // 辅助方法：带清理函数的监听器添加
     template<typename EventType>
     uint64_t addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), 
-                         QObject* receiver, std::function<void(void*)> cleanupFunc);
+                         QObject* receiver, std::function<void(void*)> cleanupFunc, 
+                         std::shared_ptr<EventFilter> filter = nullptr);
 
     // 辅助方法：分发事件到所有监听器
     template<typename EventType>
@@ -170,22 +238,24 @@ private:
 // 辅助方法实现
 
 template<typename EventType>
-uint64_t EventBus::addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver, std::function<void(void*)> cleanupFunc) {
+uint64_t EventBus::addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver, 
+                             std::function<void(void*)> cleanupFunc, std::shared_ptr<EventFilter> filter) {
     QMutexLocker locker(&m_mutex);
     
     // 生成唯一的订阅ID
     uint64_t subscriptionId = m_nextSubscriptionId++;
     
     // 添加订阅
-    m_listeners[typeid(EventType)].append(Subscription(subscriptionId, listenerData, listenerFunc, cleanupFunc, receiver));
+    m_listeners[typeid(EventType)].append(Subscription(subscriptionId, listenerData, listenerFunc, cleanupFunc, receiver, filter));
     
     return subscriptionId;
 }
 
 // 不带清理函数的重载版本（向后兼容）
 template<typename EventType>
-uint64_t EventBus::addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver) {
-    return addListener<EventType>(listenerData, listenerFunc, receiver, std::function<void(void*)>());
+uint64_t EventBus::addListener(void* listenerData, void (*listenerFunc)(void*, const QVariant&), QObject* receiver, 
+                             std::shared_ptr<EventFilter> filter) {
+    return addListener<EventType>(listenerData, listenerFunc, receiver, std::function<void(void*)>(), filter);
 }
 
 template<typename EventType>
@@ -208,6 +278,11 @@ void EventBus::dispatchEvent(const EventType& event) {
     
     // 分发事件到所有监听器
     for (const auto& subscription : listenersCopy) {
+        // 如果有过滤器，检查事件是否应该被处理
+        if (subscription.filter && !subscription.filter->shouldProcess(event)) {
+            continue; // 跳过不符合过滤条件的事件
+        }
+        
         subscription.listenerFunc(subscription.listenerData, eventVariant);
     }
 }
@@ -217,12 +292,25 @@ void EventBus::dispatchEvent(const EventType& event) {
 // 注册事件监听器（返回订阅ID）
 template<typename EventType>
 uint64_t EventBus::subscribe(std::function<void(const EventType&)> listener) {
-    return subscribe<EventType>(listener, nullptr, nullptr, nullptr);
+    return subscribe<EventType>(listener, nullptr, nullptr, nullptr, nullptr);
+}
+
+// 带过滤器的订阅方法
+template<typename EventType>
+uint64_t EventBus::subscribe(std::function<void(const EventType&)> listener, std::shared_ptr<EventFilter> filter) {
+    return subscribe<EventType>(listener, nullptr, nullptr, nullptr, filter);
 }
 
 // 带资源管理的subscribe重载版本
 template<typename EventType>
 uint64_t EventBus::subscribe(std::function<void(const EventType&)> listener, QObject* receiver, void* resourceData, std::function<void(void*)> cleanupFunc) {
+    return subscribe<EventType>(listener, receiver, resourceData, cleanupFunc, nullptr);
+}
+
+// 带过滤器的subscribe重载版本
+template<typename EventType>
+uint64_t EventBus::subscribe(std::function<void(const EventType&)> listener, QObject* receiver, void* resourceData, 
+                            std::function<void(void*)> cleanupFunc, std::shared_ptr<EventFilter> filter) {
     static_assert(std::is_base_of<Event, EventType>::value, "EventType must inherit from Event");
     
     if (!listener) {
@@ -272,12 +360,18 @@ uint64_t EventBus::subscribe(std::function<void(const EventType&)> listener, QOb
         }
     };
     
-    return addListener<EventType>(subscriptionData, listenerFunc, receiver, combinedCleanup);
+    return addListener<EventType>(subscriptionData, listenerFunc, receiver, combinedCleanup, filter);
 }
 
 // 对象级别注册（支持自动取消订阅）
 template<typename EventType, typename ReceiverType>
 uint64_t EventBus::subscribe(ReceiverType* receiver, void (ReceiverType::*method)(const EventType&)) {
+    return subscribe<EventType, ReceiverType>(receiver, method, nullptr);
+}
+
+// 带过滤器的对象级别注册
+template<typename EventType, typename ReceiverType>
+uint64_t EventBus::subscribe(ReceiverType* receiver, void (ReceiverType::*method)(const EventType&), std::shared_ptr<EventFilter> filter) {
     static_assert(std::is_base_of<Event, EventType>::value, "EventType must inherit from Event");
     static_assert(std::is_base_of<QObject, ReceiverType>::value, "ReceiverType must inherit from QObject");
     
@@ -319,7 +413,7 @@ uint64_t EventBus::subscribe(ReceiverType* receiver, void (ReceiverType::*method
         }
     };
     
-    return addListener<EventType>(pair, listenerFunc, receiver, cleanupFunc);
+    return addListener<EventType>(pair, listenerFunc, receiver, cleanupFunc, filter);
 }
 
 // 发布事件
