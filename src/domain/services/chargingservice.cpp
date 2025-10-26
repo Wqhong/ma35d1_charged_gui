@@ -1,8 +1,10 @@
 #include "chargingservice.h"
 #include "../../infrastructure/logging/logmanager.h"
 #include "../../infrastructure/errorhandling/IErrorHandler.h"
-#include "../../common/utils/errorhandler.h"
+// 移除对已删除文件的引用
 #include "../models/errorcodes.h"
+
+using namespace Domain::Models;
 #include <stdexcept>
 #include <string>
 #include "../../api/businessinterface.h"
@@ -11,10 +13,13 @@
 
 ChargingService::ChargingService(std::shared_ptr<ChargingGunRepository> gunRepository,
                                  std::shared_ptr<SessionRepository> sessionRepository,
+                                 IErrorHandlerPtr errorHandler,
                                  QObject *parent) 
     : QObject(parent),
       m_gunRepository(gunRepository),
       m_sessionRepository(sessionRepository),
+      m_activeSessions(),
+      m_errorHandler(errorHandler),
       m_isRunning(false)
 {
     LOG_INFO("创建充电服务");
@@ -44,12 +49,14 @@ bool ChargingService::initialize(int gunCount)
         LOG_ERROR("仓储未初始化，无法初始化充电服务");
         
         // 报告错误
-        Domain::Common::ErrorHandler::reportError(
-            Domain::Models::ErrorCodes::SYSTEM_INIT_FAILED,
-            "仓储未初始化",
-            Infrastructure::ErrorHandling::ErrorLevel::CRITICAL,
-            "ChargingService"
-        );
+        if (m_errorHandler) {
+            m_errorHandler->handleError(
+                ErrorCodes::SYSTEM_INIT_FAILED,
+                "仓储未初始化",
+                ErrorLevel::CRITICAL,
+                "ChargingService"
+            );
+        }
         return false;
     }
     
@@ -57,12 +64,14 @@ bool ChargingService::initialize(int gunCount)
         LOG_ERROR("无效的充电枪数量: %d", gunCount);
         
         // 报告错误
-        Domain::Common::ErrorHandler::reportError(
-            Domain::Models::ErrorCodes::CONFIG_INVALID,
-            "充电枪数量无效: " + std::to_string(gunCount),
-            Infrastructure::ErrorHandling::ErrorLevel::ERROR,
-            "ChargingService"
-        );
+        if (m_errorHandler) {
+            m_errorHandler->handleError(
+                ErrorCodes::CONFIG_INVALID,
+                "充电枪数量无效: " + std::to_string(gunCount),
+                ErrorLevel::ERROR,
+                "ChargingService"
+            );
+        }
         return false;
     }
     
@@ -88,11 +97,13 @@ bool ChargingService::initialize(int gunCount)
         m_isRunning = false;
         
         // 报告异常
-        Domain::Common::ErrorHandler::reportException(
-            e,
-            Infrastructure::ErrorHandling::ErrorLevel::CRITICAL,
-            "ChargingService"
-        );
+        if (m_errorHandler) {
+            m_errorHandler->handleException(
+                e,
+                ErrorLevel::CRITICAL,
+                "ChargingService"
+            );
+        }
         return false;
     }
 }
@@ -283,25 +294,24 @@ int ChargingService::attemptStartCharging(int gunId)
             LOG_WARNING("充电服务未运行，无法启动充电");
             
             // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::SYSTEM_BUSY,
-                "充电服务未运行",
-                Infrastructure::ErrorHandling::ErrorLevel::WARNING,
-                "ChargingService"
-            );
+            if (m_errorHandler) {
+                m_errorHandler->handleError(
+                    ErrorCodes::SYSTEM_BUSY,
+                    "充电服务未运行",
+                    ErrorLevel::WARNING,
+                    "ChargingService"
+                );
+            }
             return Domain::Models::ErrorCodes::SYSTEM_BUSY;
         }
         
         if (!m_gunRepository) {
             LOG_ERROR("充电枪仓储未初始化");
             
-            // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::SYSTEM_INTERNAL_ERROR,
-                "充电枪仓储未初始化",
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
-                "ChargingService"
-            );
+            // 使用IErrorHandler接口报告错误
+            if (m_errorHandler) {
+                m_errorHandler->handleError(ErrorCodes::SYSTEM_INTERNAL_ERROR, "充电枪仓储未初始化", ErrorLevel::ERROR, "ChargingService");
+            }
             return Domain::Models::ErrorCodes::SYSTEM_INTERNAL_ERROR;
         }
         
@@ -309,13 +319,10 @@ int ChargingService::attemptStartCharging(int gunId)
         if (!gun) {
             LOG_WARNING("无法启动充电: 无效的充电枪ID=%d", gunId);
             
-            // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::GUN_NOT_FOUND,
-                "充电枪ID: " + std::to_string(gunId),
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
-                "ChargingService"
-            );
+            // 使用IErrorHandler接口报告错误
+            if (m_errorHandler) {
+                m_errorHandler->handleError(ErrorCodes::GUN_NOT_FOUND, "充电枪ID: " + std::to_string(gunId), ErrorLevel::ERROR, "ChargingService");
+            }
             return Domain::Models::ErrorCodes::GUN_NOT_FOUND;
         }
         
@@ -324,12 +331,14 @@ int ChargingService::attemptStartCharging(int gunId)
             LOG_ERROR("充电枪 %d 不可用，无法启动充电", gunId);
             
             // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::GUN_STATE_INVALID,
-                "充电枪不可用，当前状态: " + std::to_string(static_cast<int>(gun->getState())),
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
-                "ChargingService"
-            );
+            if (m_errorHandler) {
+                m_errorHandler->handleError(
+                    ErrorCodes::GUN_STATE_INVALID,
+                    "充电枪不可用，当前状态: " + std::to_string(static_cast<int>(gun->getState())),
+                    ErrorLevel::ERROR,
+                    "ChargingService"
+                );
+            }
             return Domain::Models::ErrorCodes::GUN_STATE_INVALID;
         }
         
@@ -346,12 +355,14 @@ int ChargingService::attemptStartCharging(int gunId)
             LOG_ERROR("充电枪 %d 无法创建充电会话", gunId);
             
             // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::SESSION_CREATE_FAILED,
-                "创建充电会话失败",
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
-                "ChargingService"
-            );
+            if (m_errorHandler) {
+                m_errorHandler->handleError(
+                    ErrorCodes::SESSION_CREATE_FAILED,
+                    "创建充电会话失败",
+                    ErrorLevel::ERROR,
+                    "ChargingService"
+                );
+            }
             return Domain::Models::ErrorCodes::SESSION_CREATE_FAILED;
         }
         
@@ -359,12 +370,14 @@ int ChargingService::attemptStartCharging(int gunId)
             LOG_ERROR("充电枪 %d 无法启动充电会话", gunId);
             
             // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::CHARGING_ALREADY_STARTED,
-                "启动充电会话失败",
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
-                "ChargingService"
-            );
+            if (m_errorHandler) {
+                m_errorHandler->handleError(
+                    ErrorCodes::CHARGING_ALREADY_STARTED,
+                    "启动充电会话失败",
+                    ErrorLevel::ERROR,
+                    "ChargingService"
+                );
+            }
             return Domain::Models::ErrorCodes::CHARGING_ALREADY_STARTED;
         }
         
@@ -377,12 +390,10 @@ int ChargingService::attemptStartCharging(int gunId)
     catch (const std::exception& e) {
         LOG_ERROR("启动充电失败: %s", e.what());
         
-        // 报告异常
-            Domain::Common::ErrorHandler::reportException(
-                e,
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
-                "ChargingService"
-            );
+        // 使用IErrorHandler接口报告异常
+        if (m_errorHandler) {
+            m_errorHandler->handleException(e, ErrorLevel::ERROR, "ChargingService");
+        }
             return Domain::Models::ErrorCodes::SYSTEM_INTERNAL_ERROR;
     }
 }
@@ -395,12 +406,14 @@ int ChargingService::attemptStopCharging(int gunId)
             LOG_WARNING("充电服务未运行，无法停止充电");
             
             // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::SYSTEM_BUSY,
-                "充电服务未运行",
-                Infrastructure::ErrorHandling::ErrorLevel::WARNING,
-                "ChargingService"
-            );
+            if (m_errorHandler) {
+                m_errorHandler->handleError(
+                    ErrorCodes::SYSTEM_BUSY,
+                    "充电服务未运行",
+                    ErrorLevel::WARNING,
+                    "ChargingService"
+                );
+            }
             return Domain::Models::ErrorCodes::SYSTEM_BUSY;
         }
     
@@ -408,12 +421,14 @@ int ChargingService::attemptStopCharging(int gunId)
             LOG_ERROR("充电枪仓储未初始化");
             
             // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::SYSTEM_INTERNAL_ERROR,
-                "充电枪仓储未初始化",
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
-                "ChargingService"
-            );
+            if (m_errorHandler) {
+                m_errorHandler->handleError(
+                    ErrorCodes::SYSTEM_INTERNAL_ERROR,
+                    "充电枪仓储未初始化",
+                    ErrorLevel::ERROR,
+                    "ChargingService"
+                );
+            }
             return Domain::Models::ErrorCodes::SYSTEM_INTERNAL_ERROR;
         }
     
@@ -422,12 +437,14 @@ int ChargingService::attemptStopCharging(int gunId)
             LOG_WARNING("无法停止充电: 无效的充电枪ID=%d", gunId);
             
             // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::GUN_NOT_FOUND,
-                "充电枪ID: " + std::to_string(gunId),
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
-                "ChargingService"
-            );
+            if (m_errorHandler) {
+                m_errorHandler->handleError(
+                    ErrorCodes::GUN_NOT_FOUND,
+                    "充电枪ID: " + std::to_string(gunId),
+                    ErrorLevel::ERROR,
+                    "ChargingService"
+                );
+            }
             return Domain::Models::ErrorCodes::GUN_NOT_FOUND;
         }
     
@@ -443,12 +460,14 @@ int ChargingService::attemptStopCharging(int gunId)
             LOG_ERROR("充电枪 %d 无法停止充电会话", gunId);
             
             // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::CHARGING_STOP_FAILED,
-                "停止充电会话失败",
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
-                "ChargingService"
-            );
+            if (m_errorHandler) {
+                m_errorHandler->handleError(
+                    ErrorCodes::CHARGING_STOP_FAILED,
+                    "停止充电会话失败",
+                    ErrorLevel::ERROR,
+                    "ChargingService"
+                );
+            }
             return Domain::Models::ErrorCodes::CHARGING_STOP_FAILED;
         }
     
@@ -462,13 +481,11 @@ int ChargingService::attemptStopCharging(int gunId)
     catch (const std::exception& e) {
         LOG_ERROR("停止充电失败: %s", e.what());
         
-        // 报告异常
-            Domain::Common::ErrorHandler::reportException(
-                e,
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
-                "ChargingService"
-            );
-            return Domain::Models::ErrorCodes::SYSTEM_INTERNAL_ERROR;
+        // 使用IErrorHandler接口报告异常
+        if (m_errorHandler) {
+            m_errorHandler->handleException(e, ErrorLevel::ERROR, "ChargingService");
+        }
+        return Domain::Models::ErrorCodes::SYSTEM_INTERNAL_ERROR;
     }
 }
 
@@ -480,12 +497,14 @@ int ChargingService::getGunState(int gunId, ChargerDataTypes::GunState& state)
             LOG_ERROR("充电枪仓储未初始化");
             
             // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::SYSTEM_INTERNAL_ERROR,
+        if (m_errorHandler) {
+            m_errorHandler->handleError(
+                ErrorCodes::SYSTEM_INTERNAL_ERROR,
                 "充电枪仓储未初始化",
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
+                ErrorLevel::ERROR,
                 "ChargingService"
             );
+        }
             return Domain::Models::ErrorCodes::SYSTEM_INTERNAL_ERROR;
         }
         
@@ -494,12 +513,14 @@ int ChargingService::getGunState(int gunId, ChargerDataTypes::GunState& state)
             LOG_WARNING("无法获取充电枪状态: 无效的充电枪ID=%d", gunId);
             
             // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::GUN_NOT_FOUND,
+        if (m_errorHandler) {
+            m_errorHandler->handleError(
+                ErrorCodes::GUN_NOT_FOUND,
                 "充电枪ID: " + std::to_string(gunId),
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
+                ErrorLevel::ERROR,
                 "ChargingService"
             );
+        }
             return Domain::Models::ErrorCodes::GUN_NOT_FOUND;
         }
         
@@ -510,11 +531,13 @@ int ChargingService::getGunState(int gunId, ChargerDataTypes::GunState& state)
         LOG_ERROR("获取充电枪状态失败: %s", e.what());
         
         // 报告异常
-            Domain::Common::ErrorHandler::reportException(
+        if (m_errorHandler) {
+            m_errorHandler->handleException(
                 e,
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
+                ErrorLevel::ERROR,
                 "ChargingService"
             );
+        }
             return Domain::Models::ErrorCodes::SYSTEM_INTERNAL_ERROR;
     }
 }
@@ -527,12 +550,14 @@ int ChargingService::setGunState(int gunId, ChargerDataTypes::GunState newState)
             LOG_ERROR("充电枪仓储未初始化");
             
             // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::SYSTEM_INTERNAL_ERROR,
+        if (m_errorHandler) {
+            m_errorHandler->handleError(
+                ErrorCodes::SYSTEM_INTERNAL_ERROR,
                 "充电枪仓储未初始化",
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
+                ErrorLevel::ERROR,
                 "ChargingService"
             );
+        }
             return Domain::Models::ErrorCodes::SYSTEM_INTERNAL_ERROR;
         }
         
@@ -541,12 +566,14 @@ int ChargingService::setGunState(int gunId, ChargerDataTypes::GunState newState)
             LOG_WARNING("无法设置充电枪状态: 无效的充电枪ID=%d", gunId);
             
             // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::GUN_NOT_FOUND,
+        if (m_errorHandler) {
+            m_errorHandler->handleError(
+                ErrorCodes::GUN_NOT_FOUND,
                 "充电枪ID: " + std::to_string(gunId),
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
+                ErrorLevel::ERROR,
                 "ChargingService"
             );
+        }
             return Domain::Models::ErrorCodes::GUN_NOT_FOUND;
         }
         
@@ -557,13 +584,10 @@ int ChargingService::setGunState(int gunId, ChargerDataTypes::GunState newState)
         if (!m_gunRepository->saveGun(gun)) {
             LOG_ERROR("保存充电枪状态失败: ID=%d", gunId);
             
-            // 报告错误
-            Domain::Common::ErrorHandler::reportError(
-                Domain::Models::ErrorCodes::GUN_OPERATION_FAILED,
-                "保存充电枪状态失败",
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
-                "ChargingService"
-            );
+            // 使用IErrorHandler接口报告错误
+            if (m_errorHandler) {
+                m_errorHandler->handleError(ErrorCodes::GUN_OPERATION_FAILED, "保存充电枪状态失败", ErrorLevel::ERROR, "ChargingService");
+            }
             return Domain::Models::ErrorCodes::GUN_OPERATION_FAILED;
         }
         
@@ -576,11 +600,13 @@ int ChargingService::setGunState(int gunId, ChargerDataTypes::GunState newState)
         LOG_ERROR("设置充电枪状态失败: %s", e.what());
         
         // 报告异常
-            Domain::Common::ErrorHandler::reportException(
+        if (m_errorHandler) {
+            m_errorHandler->handleException(
                 e,
-                Infrastructure::ErrorHandling::ErrorLevel::ERROR,
+                ErrorLevel::ERROR,
                 "ChargingService"
             );
+        }
             return Domain::Models::ErrorCodes::SYSTEM_INTERNAL_ERROR;
     }
 }
@@ -650,6 +676,11 @@ BusinessData ChargingService::convertToBusinessData(const ChargingSessionPtr &se
     data.chargedAmount = session->getChargedAmount();
     
     return data;
+}
+
+void ChargingService::setErrorHandler(IErrorHandlerPtr errorHandler)
+{
+    m_errorHandler = errorHandler;
 }
 
 void ChargingService::updateAppState(int gunId, AppState newState)

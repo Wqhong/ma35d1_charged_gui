@@ -8,7 +8,6 @@ set(LIB_NAME config)
 
 # 收集源文件
 set(SOURCES
-    configmanager.cpp
     ConfigSource.cpp
     ConfigValidator.cpp
 )
@@ -16,7 +15,6 @@ set(SOURCES
 # 收集头文件
 set(HEADERS
     IConfigManager.h
-    ConfigManager.h
     ConfigSource.h
     ConfigValidator.h
 )

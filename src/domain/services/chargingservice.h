@@ -6,7 +6,7 @@
 #include "../models/charginggun.h"
 #include "../models/chargingsession.h"
 #include "../models/errorcodes.h"
-#include "../../common/utils/errorhandler.h"
+// 移除对已删除文件的引用
 #include "../repositories/charginggunrepository.h"
 #include "../repositories/sessionrepository.h"
 #include "../../api/appstates.h"
@@ -14,6 +14,8 @@
 #include "../../infrastructure/communication/ipcclient.h"
 #include "../../api/businessinterface.h"
 #include "../../infrastructure/errorhandling/IErrorHandler.h"
+
+using namespace Infrastructure::ErrorHandling;
 
 /**
  * @brief 充电服务类
@@ -32,6 +34,7 @@ public:
      */
     explicit ChargingService(std::shared_ptr<ChargingGunRepository> gunRepository,
                            std::shared_ptr<SessionRepository> sessionRepository,
+                           IErrorHandlerPtr errorHandler = nullptr,
                            QObject *parent = nullptr);
     ~ChargingService();
     
@@ -122,6 +125,13 @@ public:
      */
     void resetAll();
     
+    /**
+     * @brief 设置错误处理器
+     * 
+     * @param errorHandler 错误处理器指针
+     */
+    void setErrorHandler(IErrorHandlerPtr errorHandler);
+    
 signals:
     /**
      * @brief 状态变化信号
@@ -169,6 +179,7 @@ private:
     std::shared_ptr<ChargingGunRepository> m_gunRepository; // 充电枪仓储
     std::shared_ptr<SessionRepository> m_sessionRepository; // 会话仓储
     std::map<int, ChargingSessionPtr> m_activeSessions; // 活跃会话
+    IErrorHandlerPtr m_errorHandler; // 错误处理器
 };
 
 #endif // CHARGINGSERVICE_H
