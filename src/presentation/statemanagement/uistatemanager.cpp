@@ -1,7 +1,8 @@
 #include "uistatemanager.h"
 #include <QObject>
 #include "../infrastructure/logging/logmanager.h"
-#include "../../api/interfacedefinitions.h"
+#include "../../../api/interfacedefinitions.h"
+#include "../../../api/appstates.h"
 #include <QTimer>
 #include <QStackedLayout>
 #include <QWidget>
@@ -11,7 +12,7 @@
 #include "../ui/components/chargingstatuswidget.h"
 #include "../ui/components/chargedstatuswidget.h"
 #include "../ui/components/maintenancewidget.h"
-#include "../../api/uistatedata.h" // 包含界面状态数据定义
+#include "../../../api/uistatedata.h" // 包含界面状态数据定义
 #include "../infrastructure/eventbus/eventbus.h"     // 包含事件总线
 #include "../infrastructure/eventbus/applicationevents.h" // 包含应用事件类型
 

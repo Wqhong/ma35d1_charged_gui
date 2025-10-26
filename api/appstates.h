@@ -17,4 +17,13 @@ enum class AppState {
     Charged       // 充电完成状态
 };
 
+/**
+ * @brief 内部应用状态扩展枚举
+ * 
+ * 提供额外的内部使用状态，包括错误状态
+ */
+enum class InternalAppState {
+    Error = 5  // 错误状态 - 内部使用的扩展状态
+};
+
 #endif // APPSTATES_H

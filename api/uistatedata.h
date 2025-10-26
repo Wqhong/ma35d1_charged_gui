@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "interfacedefinitions.h"
+#include "appstates.h"
 
 /**
  * @brief 界面状态数据定义
@@ -13,6 +14,26 @@
  *
  * 此头文件是业务进程和测试进程使用的公共接口
  */
+
+/**
+ * @brief 状态消息结构体
+ * 
+ * 定义UI进程和测试进程之间通信的消息格式
+ * 注意：此结构体是系统级共享的通信数据格式，用于模拟测试与GUI进程间的IPC通信
+ * 所有相关组件应统一使用此定义，避免重复定义导致的兼容性问题
+ */
+typedef struct {
+    int gunId;              // 充电枪ID (1或2)
+    AppState state;         // 充电状态 (使用AppState枚举，来自对外API)
+    int gunState;           // 充电枪连接状态（使用int类型避免二进制传输问题，对应ChargerDataTypes::GunState枚举）
+    float batteryLevel;     // 电池电量百分比 (0.0-100.0)
+    float current;          // 充电电流(A)
+    float voltage;          // 充电电压(V)
+    int chargingTime;       // 充电时间(分钟)
+} StatusMessage;
+
+// 定义该结构体的大小，用于二进制传输验证
+static constexpr size_t STATUS_MESSAGE_SIZE = sizeof(StatusMessage);
 
 /**
  * @brief 充电枪信息
@@ -97,6 +118,42 @@ struct UIStateData {
     MaintenanceData maintenanceData; // 维护界面数据
     StandbyData standbyData;      // 待机界面数据
     std::string commonMessage;    // 通用消息
+};
+
+/**
+ * @brief UI状态数据结构体
+ *
+ * 包含UI层需要显示的状态数据，供内部使用
+ */
+struct InternalUIStateData {
+    AppState currentState;                        // 当前应用状态
+    ChargerDataTypes::GunState gunState;          // 充电枪连接状态
+    int gunId;                                    // 充电枪ID
+    float batteryLevel;                           // 电池电量百分比
+    float current;                                // 充电电流(A)
+    float voltage;                                // 充电电压(V)
+    float power;                                  // 充电功率(kW)
+    float energy;                                 // 充电能量(kWh)
+    int chargingTime;                             // 充电时间(分钟)
+    std::string message;                          // 状态消息
+    std::string errorMessage;                     // 错误消息(如有)
+    bool isConnected;                             // 是否连接到服务器
+
+    // 构造函数，初始化默认值
+    InternalUIStateData() :
+        currentState(AppState::Maintenance),
+        gunState(ChargerDataTypes::GunState::OFFLINE),
+        gunId(1),
+        batteryLevel(0.0f),
+        current(0.0f),
+        voltage(0.0f),
+        power(0.0f),
+        energy(0.0f),
+        chargingTime(0),
+        message(""),
+        errorMessage(""),
+        isConnected(false)
+    {}
 };
 
 #endif // UISTATEDATA_H

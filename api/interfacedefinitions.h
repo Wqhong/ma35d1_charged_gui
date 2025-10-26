@@ -21,6 +21,34 @@ namespace ChargerDataTypes {
         UNRETURNED      // 未归位
     };
     
+    /**
+     * @brief 转换GunState枚举值到字符串表示
+     */
+    inline std::string gunStateToString(GunState state) {
+        switch (state) {
+            case GunState::OFFLINE: return "OFFLINE";
+            case GunState::DISCONNECTED: return "DISCONNECTED";
+            case GunState::CONNECTED: return "CONNECTED";
+            case GunState::CHARGING: return "CHARGING";
+            case GunState::CHARGED: return "CHARGED";
+            case GunState::UNRETURNED: return "UNRETURNED";
+            default: return "UNKNOWN";
+        }
+    }
+    
+    /**
+     * @brief 将字符串转换为GunState枚举值
+     */
+    inline GunState stringToGunState(const std::string &stateStr) {
+        if (stateStr == "OFFLINE") return GunState::OFFLINE;
+        if (stateStr == "DISCONNECTED") return GunState::DISCONNECTED;
+        if (stateStr == "CONNECTED") return GunState::CONNECTED;
+        if (stateStr == "CHARGING") return GunState::CHARGING;
+        if (stateStr == "CHARGED") return GunState::CHARGED;
+        if (stateStr == "UNRETURNED") return GunState::UNRETURNED;
+        return GunState::OFFLINE;
+    }
+    
     // 充电模式
     enum class ChargingMode {
         CONSTANT_CURRENT,  // 恒流充电

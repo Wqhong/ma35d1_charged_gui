@@ -1,6 +1,7 @@
 #include "applicationcontroller.h"
 #include "../ui/mainwindow/mainwindow.h"
-#include "../../api/businessinterface.h"
+#include "../../../api/appstates.h"
+#include "../../../api/interfacedefinitions.h"
 #include "../impl/businessinterfaceimpl.h"
 #include "../statemanagement/uistatemanager.h"
 #include "../usecases/chargerbusiness.h"
@@ -255,21 +256,21 @@ void ApplicationController::handleUserActionEvent(const UserActionEvent& event)
         // 扫码充电操作
         LOG_I("扫码充电操作，充电枪ID: %d", event.gunId);
         if (m_businessInterface) {
-            m_businessInterface->executeBusinessOperation("startCharging", event.gunId);
+            m_businessInterface->executeBusinessOperation("startCharging", event.gunId, "");
         }
         break;
     case UserActionEvent::ContinueCharging:
         // 继续充电操作
         LOG_I("继续充电操作，充电枪ID: %d", event.gunId);
         if (m_businessInterface) {
-            m_businessInterface->executeBusinessOperation("continueCharging", event.gunId);
+            m_businessInterface->executeBusinessOperation("continueCharging", event.gunId, "");
         }
         break;
     case UserActionEvent::ReturnToStandby:
         // 返回待机操作
         LOG_I("返回待机操作");
         if (m_businessInterface) {
-            m_businessInterface->executeBusinessOperation("returnToStandby");
+            m_businessInterface->executeBusinessOperation("returnToStandby", 0, "");
         }
         break;
     case UserActionEvent::ResetIPCConnection:

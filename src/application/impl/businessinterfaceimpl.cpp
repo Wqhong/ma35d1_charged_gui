@@ -68,10 +68,10 @@ BusinessData BusinessInterfaceImpl::getCurrentData(int gunId) const
     return m_currentData;
 }
 
-void BusinessInterfaceImpl::handleError(int errorCode, const QString &errorMessage)
+void BusinessInterfaceImpl::handleError(int errorCode, const std::string &errorMessage)
 {
-    qDebug() << "Error occurred:" << errorCode << errorMessage;
-    emit errorOccurred(errorCode, errorMessage);
+    qDebug() << "Error occurred:" << errorCode << QString::fromStdString(errorMessage);
+    emit errorOccurred(errorCode, QString::fromStdString(errorMessage));
 }
 
 void BusinessInterfaceImpl::registerStateChangeHandler(AppState state, const StateChangeHandler &handler)
@@ -96,22 +96,22 @@ void BusinessInterfaceImpl::triggerStateChange(AppState state, const BusinessDat
     qDebug() << "State changed to" << static_cast<int>(state);
 }
 
-void BusinessInterfaceImpl::registerBusinessOperation(const QString &operation, const BusinessOperationHandler &handler)
+void BusinessInterfaceImpl::registerBusinessOperation(const std::string &operation, const BusinessOperationHandler &handler)
 {
     m_operationHandlers[operation] = handler;
-    qDebug() << "Business operation handler registered for" << operation;
+    qDebug() << "Business operation handler registered for" << QString::fromStdString(operation);
 }
 
-bool BusinessInterfaceImpl::executeBusinessOperation(const QString &operation, int gunId, const QString &param)
+bool BusinessInterfaceImpl::executeBusinessOperation(const std::string &operation, int gunId, const std::string &param)
 {
     auto it = m_operationHandlers.find(operation);
     if (it != m_operationHandlers.end()) {
-        it->second(gunId, param);
-        emit operationRequested(operation, gunId, param);
+        it->second(gunId, QString::fromStdString(param));
+        emit operationRequested(QString::fromStdString(operation), gunId, QString::fromStdString(param));
         return true;
     }
     
-    qWarning() << "Operation not found:" << operation;
+    qWarning() << "Operation not found:" << QString::fromStdString(operation);
     return false;
 }
 

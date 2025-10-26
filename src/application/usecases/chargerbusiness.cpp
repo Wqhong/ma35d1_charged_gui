@@ -24,7 +24,7 @@ ChargerBusiness::ChargerBusiness(BusinessInterface *businessInterface, QObject *
     connect(m_ipcClient, &IPCClient::statusReceived, this, &ChargerBusiness::onStatusReceived);
     connect(m_ipcClient, &IPCClient::errorOccurred, this, &ChargerBusiness::onErrorOccurred);
 
-    // 连接业务操作请求信号
+    // 连接业务操作请求信号，添加类型转换
     connect(m_businessInterface, &BusinessInterface::operationRequested, this, &ChargerBusiness::onOperationRequested);
 
     // 不再需要ChargerBusiness自己的重连定时器，统一使用IPCClient的重连机制
@@ -54,6 +54,7 @@ void ChargerBusiness::start()
 
         // 初始状态为维护状态
         BusinessData maintenanceData;
+        maintenanceData.message = QStringLiteral("系统维护中...");
         m_businessInterface->triggerStateChange(AppState::Maintenance, maintenanceData);
 
         // 尝试连接到测试进程
@@ -84,7 +85,7 @@ void ChargerBusiness::onConnected()
 
         // 初始化两个充电枪，设置为断开连接状态（而不是离线状态）
         BusinessData standbyData;
-        standbyData.message = "待机状态，等待充电请求";
+        standbyData.message = QStringLiteral("待机状态，等待充电请求");
         standbyData.voltage = 0.0;
         standbyData.current = 0.0;
         standbyData.power = 0.0;
@@ -111,7 +112,7 @@ void ChargerBusiness::onDisconnected()
     // 连接断开时，切换到维护状态
     LOG_I("切换到维护状态");
     BusinessData maintenanceData;
-    maintenanceData.message = "连接已断开，系统进入维护状态";
+    maintenanceData.message = QStringLiteral("连接已断开，系统进入维护状态");
 
     // 确保触发状态变化信号时UI组件有效
     if (m_businessInterface) {
@@ -124,11 +125,14 @@ void ChargerBusiness::onDisconnected()
 
 void ChargerBusiness::onStatusReceived(const StatusMessage &status)
 {
-    // 现在status.state已经是AppState类型，不需要转换
-    AppState appState = status.state;
+    LOG_D("ChargerBusiness: 接收到状态消息 - 充电枪ID: %d, 状态: %d, 电池电量: %.2f%%, 电流: %.2fA, 电压: %.2fV, 充电时间: %d分钟",
+         status.gunId, status.state, status.batteryLevel, status.current, status.voltage, status.chargingTime);
+
+    // 转换状态消息为业务数据
     BusinessData businessData = convertToBusinessData(status);
 
     // 触发状态变化
+    AppState appState = static_cast<AppState>(status.state);
     m_businessInterface->triggerStateChange(appState, businessData);
 }
 
@@ -170,7 +174,7 @@ void ChargerBusiness::resetIPCConnection()
     if (m_businessInterface->getCurrentState() != AppState::Maintenance) {
         LOG_I("切换到维护状态以进行连接重置");
         BusinessData maintenanceData;
-        maintenanceData.message = "系统正在重置连接，请稍候...";
+        maintenanceData.message = QStringLiteral("系统正在重置连接，请稍候...");
         m_businessInterface->triggerStateChange(AppState::Maintenance, maintenanceData);
     }
 
@@ -238,8 +242,9 @@ BusinessData ChargerBusiness::convertToBusinessData(const StatusMessage &status)
     }
 
     // 根据状态设置消息
-    LOG_D("ChargerBusiness: 应用状态: %d", static_cast<int>(status.state));
-    switch (status.state) {
+    LOG_D("ChargerBusiness: 应用状态: %d", status.state);
+    AppState appState = static_cast<AppState>(status.state);
+    switch (appState) {
     case AppState::Standby:
         data.message = "待机状态，等待充电请求";
         break;

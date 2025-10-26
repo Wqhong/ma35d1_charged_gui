@@ -3,11 +3,21 @@
 
 #include <QtCore/QObject>
 #include <QtCore/QTimer>
-#include "../../api/businessinterface.h"
-#include "../../api/appstates.h"
+#include <QString>
+#include "../../../api/appstates.h"
+#include "../../../api/interfacedefinitions.h"
 #include "../ui/mainwindow/mainwindow.h" // 包含Status枚举定义
 #include "../infrastructure/eventbus/eventbus.h"        // 包含事件总线
 #include "../infrastructure/eventbus/applicationevents.h" // 包含应用事件类型
+
+// 业务接口类前向声明
+class BusinessInterface;
+
+// 确保BusinessData结构体在头文件中可见
+struct BusinessData;
+
+// 为Qt元对象系统提供必要的声明
+Q_DECLARE_METATYPE(AppState);
 
 // 前向声明MainWindow类
 class MainWindow;

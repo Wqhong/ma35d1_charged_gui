@@ -2,20 +2,12 @@
 #define CHARGER_CONTROL_BASE_H
 
 #include <string>
+// 直接引用根目录api中的定义，确保与GUI进程使用相同的通信数据结构
 #include "../api/appstates.h"
 #include "../api/interfacedefinitions.h"
-#include "../api/uistatedata.h"
+#include "../api/uistatedata.h" // 包含StatusMessage定义
 
-// 定义状态消息结构体 - 与GUI端进行通信的消息格式
-typedef struct {
-    int gunId;              // 充电枪ID
-    AppState state;         // 充电状态（使用api中定义的AppState枚举）
-    int gunState;           // 充电枪连接状态（使用int类型避免二进制传输问题）
-    float batteryLevel;     // 电池电量百分比
-    float current;          // 充电电流(A)
-    float voltage;          // 充电电压(V)
-    int chargingTime;       // 充电时间(分钟)
-} StatusMessage;
+// 确保与API定义保持同步，避免依赖Qt框架
 
 // 充电控制基类
 class ChargerControlBase {

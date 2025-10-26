@@ -3,8 +3,9 @@
 
 #include <string>
 #include <memory>
-#include "api/interfacedefinitions.h"
-#include "api/appstates.h"
+// 使用相对路径引用根目录对外API
+#include "../../../api/interfacedefinitions.h"
+#include "../../../api/appstates.h"
 
 /**
  * @brief 充电枪实体类

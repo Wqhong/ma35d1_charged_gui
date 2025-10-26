@@ -4,21 +4,9 @@
 #include <string>
 #include <memory>
 
-// 模拟数据类型
-namespace ChargerDataTypes {
-    enum class GunState {
-        IDLE,
-        CONNECTED,
-        CHARGING,
-        ERROR
-    };
-    
-    enum class AppState {
-        IDLE,
-        ACTIVE,
-        ERROR
-    };
-}
+// 引用根目录api中的定义，避免重复定义
+#include "../../api/interfacedefinitions.h"
+#include "../../api/appstates.h"
 
 /**
  * @brief 模拟充电枪类
@@ -28,9 +16,9 @@ public:
     using ChargingGunPtr = std::shared_ptr<ChargingGun>;
     
     explicit ChargingGun(int id) : m_id(id), 
-                                  m_state(ChargerDataTypes::GunState::IDLE),
-                                  m_appState(ChargerDataTypes::AppState::IDLE),
-                                  m_isCharging(false) {}
+                                  m_state(ChargerDataTypes::GunState::OFFLINE),
+                                  m_appState(AppState::Maintenance),
+                                   m_isCharging(false) {}
     
     virtual ~ChargingGun() = default;
     
@@ -42,8 +30,8 @@ public:
     ChargerDataTypes::GunState getState() const { return m_state; }
     
     // 设置/获取应用状态
-    void setAppState(ChargerDataTypes::AppState state) { m_appState = state; }
-    ChargerDataTypes::AppState getAppState() const { return m_appState; }
+    void setAppState(AppState state) { m_appState = state; }
+    AppState getAppState() const { return m_appState; }
     
     // 开始充电
     bool startCharging() {
@@ -73,7 +61,7 @@ public:
 private:
     int m_id;
     ChargerDataTypes::GunState m_state;
-    ChargerDataTypes::AppState m_appState;
+    AppState m_appState;
     bool m_isCharging;
 };
 

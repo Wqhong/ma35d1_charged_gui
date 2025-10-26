@@ -36,6 +36,12 @@ add_custom_target(
 # 查找Qt包
 find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets)
 
+# 添加头文件搜索路径
+include_directories(
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${ROOT_DIR}/api
+)
+
 # 添加源文件
 set(GUI_SOURCES
     presentation/ui/mainwindow/mainwindow.cpp
@@ -63,8 +69,8 @@ set(GUI_SOURCES
 set(GUI_HEADERS
     application/usecases/chargerbusiness.h
     presentation/ui/mainwindow/mainwindow.h
-    api/appstates.h
     api/businessinterface.h
+    # 删除对qt_ui_types.h的引用，该文件已被清理
     presentation/statemanagement/uistatemanager.h
     application/services/applicationcontroller.h
     presentation/ui/components/basewidget.h

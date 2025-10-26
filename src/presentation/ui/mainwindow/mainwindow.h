@@ -21,7 +21,8 @@
 #include "../components/chargedstatuswidget.h"
 #include "../components/maintenancewidget.h"
 #include "../../../application/usecases/chargerbusiness.h"
-#include "../../api/interfacedefinitions.h"
+#include "../../../api/interfacedefinitions.h"
+#include "../../../api/appstates.h"
 
 class MainWindow : public QMainWindow
 {

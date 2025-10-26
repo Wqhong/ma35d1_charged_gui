@@ -11,23 +11,13 @@
 #include <sys/un.h>
 #include <unistd.h>
 #include <QString>
-#include "../../api/appstates.h"
-#include "../../api/uistatedata.h"
-#include "../../api/interfacedefinitions.h"
+// 引用API定义
+#include "appstates.h"
+#include "interfacedefinitions.h"
+#include "uistatedata.h"
 
 // 定义UNIX域套接字路径
 #define SOCKET_PATH "/tmp/charger_status_socket"
-
-// 定义状态消息结构体
-typedef struct {
-    int gunId;              // 充电枪ID
-    AppState state;         // 充电状态（使用公共的AppState枚举）
-    int gunState;           // 充电枪连接状态（使用int类型避免二进制传输问题）
-    float batteryLevel;     // 电池电量百分比
-    float current;          // 充电电流(A)
-    float voltage;          // 充电电压(V)
-    int chargingTime;       // 充电时间(分钟)
-} StatusMessage;
 
 /**
  * @brief IPC客户端类

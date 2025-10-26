@@ -4,8 +4,9 @@
 #include <QtCore/QMetaType>
 #include <QtCore/QString>
 #include "eventbus.h"
-#include "../../api/appstates.h" // 包含AppState类型定义
-#include "../../api/businessinterface.h" // 包含BusinessData类型定义
+#include "../../../api/appstates.h" // 包含AppState类型定义
+#include "../../../api/interfacedefinitions.h" // 包含ChargerDataTypes命名空间定义
+#include "../../../api/businessinterface.h" // 包含BusinessData类型定义
 
 // 定义向Qt元对象系统注册类型的宏
 #define declare_meta_type_and_ptr(type) \
