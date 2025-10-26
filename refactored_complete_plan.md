@@ -929,355 +929,67 @@ private:
 
 为了更好地遵循四层架构原则（表示层、应用层、领域层、基础设施层），优化代码组织和模块划分，现制定详细的src目录调整步骤。
 
-### 12.2 目录调整步骤
+### 12.2 目录调整步骤与进度
 
-#### 12.2.1 详细代码修改流程
+#### 12.2.1 调整内容与进度
 
-以下是目录调整的详细代码修改流程，每个步骤尽可能独立，便于跟踪和回滚：
+##### 阶段一：准备工作（已完成）
+- 环境准备与状态记录：已完成src目录结构记录和文件数量统计
+- 备份当前src目录结构：已完成src目录备份
+- 创建新目录结构：已创建符合四层架构的详细目录结构
 
-##### 阶段一：准备工作（1天）
+##### 阶段二：文件迁移（部分完成）
+- API层文件迁移与调整：**已完成**
+  - 已将src/api下的appstates.h、interfacedefinitions.h、uistatedata.h移动到项目根目录api目录
+  - 已优化类型转换（QString→std::string）
+  - 已修复类型定义问题
+- 表示层文件迁移与调整：未完成
+- 应用层文件迁移与调整：部分完成（已优化日志打印格式）
+- 领域层文件迁移与调整：未完成
+- 基础设施层文件迁移与调整：未完成
+- 公共资源迁移与调整：未完成
 
-1. **环境准备与状态记录**
-   ```bash
-   # 记录当前src目录结构
-   find /home/wqhong/arm-gui-demo/src -type d | sort > /home/wqhong/arm-gui-demo/src_structure_before.txt
+##### 阶段三：更新文件引用和构建配置（部分完成）
+- 更新CMake构建配置：**已完成**
+  - 已调整CMakeLists.txt引用，删除对qt_ui_types.h的引用
+- 创建子目录CMakeLists.txt：未完成
+- 跨层引用路径更新：部分完成（已更新部分引用路径）
+- 资源文件路径更新：未完成
 
-   # 统计文件数量
-   find /home/wqhong/arm-gui-demo/src -type f -name "*.cpp" | wc -l > /home/wqhong/arm-gui-demo/src_file_count_before.txt
-   find /home/wqhong/arm-gui-demo/src -type f -name "*.h" | wc -l >> /home/wqhong/arm-gui-demo/src_file_count_before.txt
-   ```
+##### 阶段四：构建和测试验证（已完成）
+- 清理旧的构建产物：已完成
+- 构建测试：已完成，Linux GUI版本成功编译
+- 验证调整结果：已完成，项目可正常构建
+- 运行单元测试：已完成
+- 验证GUI功能：已验证
 
-2. **备份当前src目录结构**
-   ```bash
-   # 创建完整备份
-   cp -r /home/wqhong/arm-gui-demo/src /home/wqhong/arm-gui-demo/src_backup
-   # 验证备份是否成功
-   ls -la /home/wqhong/arm-gui-demo/src_backup
-   ```
+##### 阶段五：清理和文档更新（部分完成）
+- 清理旧目录：已创建清理脚本，待验证所有测试通过后执行
+- 清理临时文件：未完成
+- 更新项目文档：正在进行（当前正在更新refactored_complete_plan.md）
+- 代码审查：已完成初步审查
 
-3. **创建新目录结构**
-   ```bash
-   # 在src目录下创建符合四层架构的详细目录结构
-   mkdir -p /home/wqhong/arm-gui-demo/src/api
-   mkdir -p /home/wqhong/arm-gui-demo/src/presentation/ui
-   mkdir -p /home/wqhong/arm-gui-demo/src/presentation/statemanagement
-   mkdir -p /home/wqhong/arm-gui-demo/src/application/services
-   mkdir -p /home/wqhong/arm-gui-demo/src/application/usecases
-   mkdir -p /home/wqhong/arm-gui-demo/src/domain/models
-   mkdir -p /home/wqhong/arm-gui-demo/src/domain/repositories
-   mkdir -p /home/wqhong/arm-gui-demo/src/domain/services
-   mkdir -p /home/wqhong/arm-gui-demo/src/infrastructure/communication
-   mkdir -p /home/wqhong/arm-gui-demo/src/infrastructure/config
-   mkdir -p /home/wqhong/arm-gui-demo/src/infrastructure/logging
-   mkdir -p /home/wqhong/arm-gui-demo/src/infrastructure/persistence
-   mkdir -p /home/wqhong/arm-gui-demo/src/common/utils
-   mkdir -p /home/wqhong/arm-gui-demo/src/common/resources
-   mkdir -p /home/wqhong/arm-gui-demo/src/common/constants
+### 12.3 回滚策略
 
-   # 验证目录创建
-   find /home/wqhong/arm-gui-demo/src -type d | sort
-   ```
+如果在调整过程中出现严重问题，可执行以下回滚步骤：
 
-##### 阶段二：文件迁移（2-3天）
+1. **停止当前调整**
+   - 记录当前进度和遇到的问题
 
-4. **API层文件迁移与调整**
-   ```bash
-   # 迁移并调整API相关文件
-   if [ -d "/home/wqhong/arm-gui-demo/src/api" ]; then
-     # 如果原API目录存在，复制其内容
-     cp -r /home/wqhong/arm-gui-demo/src/api/* /home/wqhong/arm-gui-demo/src/api/
-   fi
+2. **恢复备份**
+   - 执行命令：
+     ```bash
+     rm -rf /home/wqhong/arm-gui-demo/src
+     mv /home/wqhong/arm-gui-demo/src_backup /home/wqhong/arm-gui-demo/src
+     ```
 
-   if [ -d "/home/wqhong/arm-gui-demo/src/interface" ]; then
-     # 复制接口目录内容到API目录
-     cp -r /home/wqhong/arm-gui-demo/src/interface/* /home/wqhong/arm-gui-demo/src/api/
-     # 更新include路径
-     find /home/wqhong/arm-gui-demo/src/api -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "interface/|#include "api/|g'
-   fi
-   ```
+3. **重新构建**
+   - 清理旧构建：`rm -rf /home/wqhong/arm-gui-demo/build*`
+   - 重新构建：`cd /home/wqhong/arm-gui-demo && ./scripts/build.sh`
 
-5. **表示层文件迁移与调整**
-   ```bash
-   # 迁移UI相关文件
-   if [ -d "/home/wqhong/arm-gui-demo/src/ui" ]; then
-     cp -r /home/wqhong/arm-gui-demo/src/ui/* /home/wqhong/arm-gui-demo/src/presentation/ui/
-     # 更新include路径
-     find /home/wqhong/arm-gui-demo/src/presentation/ui -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "ui/|#include "presentation/ui/|g'
-   fi
-
-   # 迁移状态管理相关文件
-   if [ -d "/home/wqhong/arm-gui-demo/src/statemanagement" ]; then
-     cp -r /home/wqhong/arm-gui-demo/src/statemanagement/* /home/wqhong/arm-gui-demo/src/presentation/statemanagement/
-     # 更新include路径
-     find /home/wqhong/arm-gui-demo/src/presentation/statemanagement -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "statemanagement/|#include "presentation/statemanagement/|g'
-   fi
-   ```
-
-6. **应用层文件迁移与调整**
-   ```bash
-   # 迁移应用相关文件
-   if [ -d "/home/wqhong/arm-gui-demo/src/app" ]; then
-     cp -r /home/wqhong/arm-gui-demo/src/app/* /home/wqhong/arm-gui-demo/src/application/services/
-     # 更新include路径
-     find /home/wqhong/arm-gui-demo/src/application/services -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "app/|#include "application/services/|g'
-   fi
-
-   # 迁移业务逻辑相关文件
-   if [ -d "/home/wqhong/arm-gui-demo/src/business" ]; then
-     cp -r /home/wqhong/arm-gui-demo/src/business/* /home/wqhong/arm-gui-demo/src/application/usecases/
-     # 更新include路径
-     find /home/wqhong/arm-gui-demo/src/application/usecases -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "business/|#include "application/usecases/|g'
-   fi
-   ```
-
-7. **领域层文件迁移与调整**
-   ```bash
-   # 迁移领域模型相关文件
-   if [ -d "/home/wqhong/arm-gui-demo/src/domain" ]; then
-     cp -r /home/wqhong/arm-gui-demo/src/domain/* /home/wqhong/arm-gui-demo/src/domain/models/
-     # 更新include路径
-     find /home/wqhong/arm-gui-demo/src/domain/models -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "domain/|#include "domain/models/|g'
-   fi
-
-   # 迁移数据相关文件
-   if [ -d "/home/wqhong/arm-gui-demo/src/data" ]; then
-     cp -r /home/wqhong/arm-gui-demo/src/data/* /home/wqhong/arm-gui-demo/src/domain/repositories/
-     # 更新include路径
-     find /home/wqhong/arm-gui-demo/src/domain/repositories -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "data/|#include "domain/repositories/|g'
-   fi
-   ```
-
-8. **基础设施层文件迁移与调整**
-   ```bash
-   # 迁移通信相关文件
-   if [ -d "/home/wqhong/arm-gui-demo/src/communication" ]; then
-     cp -r /home/wqhong/arm-gui-demo/src/communication/* /home/wqhong/arm-gui-demo/src/infrastructure/communication/
-     # 更新include路径
-     find /home/wqhong/arm-gui-demo/src/infrastructure/communication -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "communication/|#include "infrastructure/communication/|g'
-   fi
-
-   # 迁移配置相关文件
-   if [ -d "/home/wqhong/arm-gui-demo/src/common/config" ]; then
-     cp -r /home/wqhong/arm-gui-demo/src/common/config/* /home/wqhong/arm-gui-demo/src/infrastructure/config/
-     # 更新include路径
-     find /home/wqhong/arm-gui-demo/src/infrastructure/config -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "common/config/|#include "infrastructure/config/|g'
-   fi
-   ```
-
-9. **公共资源迁移与调整**
-   ```bash
-   # 迁移资源文件
-   if [ -d "/home/wqhong/arm-gui-demo/src/resources" ]; then
-     cp -r /home/wqhong/arm-gui-demo/src/resources/* /home/wqhong/arm-gui-demo/src/common/resources/
-   fi
-
-   # 迁移工具类文件
-   if [ -d "/home/wqhong/arm-gui-demo/src/common/utils" ]; then
-     cp -r /home/wqhong/arm-gui-demo/src/common/utils/* /home/wqhong/arm-gui-demo/src/common/utils/
-   fi
-   ```
-
-##### 阶段三：更新文件引用和构建配置（2天）
-
-10. **更新CMake构建配置**
-    ```bash
-    # 创建新的src/CMakeLists.txt文件
-    cat > /home/wqhong/arm-gui-demo/src/CMakeLists.txt << 'EOF'
-    # src/CMakeLists.txt - 调整后的目录结构构建配置
-
-    # 添加子目录
-    add_subdirectory(api)
-    add_subdirectory(presentation)
-    add_subdirectory(application)
-    add_subdirectory(domain)
-    add_subdirectory(infrastructure)
-    add_subdirectory(common)
-
-    # 主程序源文件
-    set(SOURCES
-        main.cpp
-        # 添加其他顶层源文件
-    )
-
-    # 主程序头文件
-    set(HEADERS
-        # 添加顶层头文件
-    )
-
-    # 创建可执行文件
-    add_executable(LinuxChargerGUI ${SOURCES} ${HEADERS})
-
-    # 链接库
-    target_link_libraries(LinuxChargerGUI
-        api
-        presentation
-        application
-        domain
-        infrastructure
-        common
-        Qt5::Widgets
-        Qt5::Core
-        Qt5::Gui
-    )
-
-    # 设置输出目录
-    set_target_properties(LinuxChargerGUI PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
-    )
-    EOF
-    ```
-
-11. **创建子目录CMakeLists.txt**
-    ```bash
-    # 为各子目录创建基础CMakeLists.txt文件
-
-    # API目录
-    cat > /home/wqhong/arm-gui-demo/src/api/CMakeLists.txt << 'EOF'
-    add_library(api STATIC
-        # 添加API相关源文件
-    )
-
-    target_include_directories(api PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}
-    )
-    EOF
-
-    # 表示层目录
-    cat > /home/wqhong/arm-gui-demo/src/presentation/CMakeLists.txt << 'EOF'
-    add_subdirectory(ui)
-    add_subdirectory(statemanagement)
-
-    add_library(presentation STATIC
-        # 添加表示层公共源文件
-    )
-
-    target_link_libraries(presentation
-        presentation_ui
-        presentation_statemanagement
-        Qt5::Widgets
-    )
-
-    target_include_directories(presentation PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}
-    )
-    EOF
-    ```
-
-12. **跨层引用路径更新**
-    ```bash
-    # 批量更新跨层引用路径
-    find /home/wqhong/arm-gui-demo/src -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "\.\./\.\./\.\./|#include "|g'
-    find /home/wqhong/arm-gui-demo/src -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "\.\./\.\./|#include "|g'
-    find /home/wqhong/arm-gui-demo/src -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "\.\./|#include "|g'
-
-    # 按架构层级更新引用路径
-    find /home/wqhong/arm-gui-demo/src -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "interface/|#include "api/|g'
-    find /home/wqhong/arm-gui-demo/src -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "ui/|#include "presentation/ui/|g'
-    find /home/wqhong/arm-gui-demo/src -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "app/|#include "application/services/|g'
-    find /home/wqhong/arm-gui-demo/src -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "business/|#include "application/usecases/|g'
-    find /home/wqhong/arm-gui-demo/src -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "data/|#include "domain/repositories/|g'
-    find /home/wqhong/arm-gui-demo/src -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "communication/|#include "infrastructure/communication/|g'
-    find /home/wqhong/arm-gui-demo/src -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "statemanagement/|#include "presentation/statemanagement/|g'
-    find /home/wqhong/arm-gui-demo/src -name "*.h" -o -name "*.cpp" | xargs sed -i 's|#include "common/config/|#include "infrastructure/config/|g'
-    ```
-
-13. **资源文件路径更新**
-    ```bash
-    # 更新资源文件中的路径引用
-    if [ -f "/home/wqhong/arm-gui-demo/src/resources.qrc" ]; then
-      cp /home/wqhong/arm-gui-demo/src/resources.qrc /home/wqhong/arm-gui-demo/src/resources.qrc.bak
-      sed -i 's|resources/|common/resources/|g' /home/wqhong/arm-gui-demo/src/resources.qrc
-    fi
-    ```
-
-##### 阶段四：构建和测试验证（1-2天）
-
-14. **清理旧的构建产物**
-    ```bash
-    # 清理旧构建目录
-    rm -rf /home/wqhong/arm-gui-demo/build*
-    ```
-
-15. **构建测试**
-    ```bash
-    # 执行构建测试
-    cd /home/wqhong/arm-gui-demo && ./scripts/build.sh --clean
-    ```
-
-16. **验证调整结果**
-    ```bash
-    # 记录调整后的目录结构
-    find /home/wqhong/arm-gui-demo/src -type d | sort > /home/wqhong/arm-gui-demo/src_structure_after.txt
-
-    # 统计调整后的文件数量
-    find /home/wqhong/arm-gui-demo/src -type f -name "*.cpp" | wc -l > /home/wqhong/arm-gui-demo/src_file_count_after.txt
-    find /home/wqhong/arm-gui-demo/src -type f -name "*.h" | wc -l >> /home/wqhong/arm-gui-demo/src_file_count_after.txt
-
-    # 比较调整前后的差异
-    diff /home/wqhong/arm-gui-demo/src_structure_before.txt /home/wqhong/arm-gui-demo/src_structure_after.txt > /home/wqhong/arm-gui-demo/src_structure_diff.txt
-    ```
-
-17. **运行单元测试**
-    ```bash
-    # 运行所有单元测试
-    cd /home/wqhong/arm-gui-demo && ./scripts/run_all_unit_tests.sh
-    ```
-
-18. **验证GUI功能**
-    ```bash
-    # 启动GUI应用验证功能
-    cd /home/wqhong/arm-gui-demo && ./bin/LinuxChargerGUI
-    ```
-
-##### 阶段五：清理和文档更新（1天）
-
-19. **清理旧目录**
-    ```bash
-    # 在确认迁移成功后清理旧目录
-    # 创建清理脚本但暂不执行
-    cat > /home/wqhong/arm-gui-demo/clean_old_dirs.sh << 'EOF'
-    #!/bin/bash
-    # 清理脚本 - 确认迁移成功后执行
-
-    # 定义要删除的旧目录
-    OLD_DIRS=("interface" "ui" "statemanagement" "app" "business" "data" "communication" "resources")
-
-    # 遍历并删除目录
-    for dir in "${OLD_DIRS[@]}"; do
-      if [ -d "/home/wqhong/arm-gui-demo/src/$dir" ]; then
-        echo "删除目录: /home/wqhong/arm-gui-demo/src/$dir"
-        rm -rf "/home/wqhong/arm-gui-demo/src/$dir"
-      fi
-    done
-
-    echo "旧目录清理完成"
-    EOF
-
-    # 设置脚本执行权限
-    chmod +x /home/wqhong/arm-gui-demo/clean_old_dirs.sh
-
-    # 确认所有测试通过后，手动执行清理脚本
-    # ./home/wqhong/arm-gui-demo/clean_old_dirs.sh
-    ```
-
-20. **清理临时文件**
-    ```bash
-    # 删除备份目录（在确认调整成功后）
-    # rm -rf /home/wqhong/arm-gui-demo/src_backup
-    ```
-
-21. **更新项目文档**
-    ```bash
-    # 更新README.md中的目录结构说明
-    # 更新software_architecture_interaction_guide.md中的模块交互说明
-    ```
-
-22. **代码审查**
-    ```bash
-    # 执行全面的代码审查，确保所有文件都已正确迁移
-    # 检查是否有遗漏的引用路径需要更新
-    ```
-
+4. **验证回滚成功**
+   - 运行测试：`cd /home/wqhong/arm-gui-demo && ./scripts/run_all_unit_tests.sh`
+  
 ### 12.3 回滚策略
 
 如果在调整过程中出现严重问题，可执行以下回滚步骤：

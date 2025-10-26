@@ -58,6 +58,7 @@ set(GUI_SOURCES
     infrastructure/eventbus/eventbus.cpp
     infrastructure/eventbus/eventbus.h
     infrastructure/eventbus/applicationevents.h
+    # ConfigManager相关文件已删除，因为未被使用
     domain/models/charginggun.cpp
     domain/models/chargingsession.cpp
     domain/services/chargingservice.cpp
@@ -91,6 +92,7 @@ set(GUI_HEADERS
     domain/repositories/memorysessionrepository.h
     domain/repositories/charginggunrepository.h
     domain/repositories/memorycharginggunrepository.h
+    # errorhandler.h已删除，因为未被使用
 )
 
 # 添加UI文件
@@ -106,7 +108,7 @@ set(GUI_FORMS
 
 # 添加资源文件
 set(GUI_RESOURCES
-    common/resources/resources.qrc
+    presentation/ui/resources/resources.qrc
 )
 
 # 设置包含目录
@@ -115,8 +117,8 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/api
     ${CMAKE_CURRENT_SOURCE_DIR}/application/services
     ${CMAKE_CURRENT_SOURCE_DIR}/application/usecases
-    ${CMAKE_CURRENT_SOURCE_DIR}/common
     ${CMAKE_CURRENT_SOURCE_DIR}/domain
+    # common目录下的utils和resources已移动/删除
     ${CMAKE_CURRENT_SOURCE_DIR}/domain/models
     ${CMAKE_CURRENT_SOURCE_DIR}/domain/repositories
     ${CMAKE_CURRENT_SOURCE_DIR}/domain/services
@@ -129,7 +131,7 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/ui
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/ui/components
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/ui/mainwindow
-    ${CMAKE_CURRENT_SOURCE_DIR}/common/resources
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/ui/resources
 )
 
 # 创建主函数文件

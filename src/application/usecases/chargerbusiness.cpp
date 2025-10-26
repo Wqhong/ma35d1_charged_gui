@@ -126,7 +126,7 @@ void ChargerBusiness::onDisconnected()
 void ChargerBusiness::onStatusReceived(const StatusMessage &status)
 {
     LOG_D("ChargerBusiness: 接收到状态消息 - 充电枪ID: %d, 状态: %d, 电池电量: %.2f%%, 电流: %.2fA, 电压: %.2fV, 充电时间: %d分钟",
-         status.gunId, status.state, status.batteryLevel, status.current, status.voltage, status.chargingTime);
+         status.gunId, static_cast<int>(status.state), status.batteryLevel, status.current, status.voltage, status.chargingTime);
 
     // 转换状态消息为业务数据
     BusinessData businessData = convertToBusinessData(status);
@@ -242,7 +242,7 @@ BusinessData ChargerBusiness::convertToBusinessData(const StatusMessage &status)
     }
 
     // 根据状态设置消息
-    LOG_D("ChargerBusiness: 应用状态: %d", status.state);
+    LOG_D("ChargerBusiness: 应用状态: %d", static_cast<int>(status.state));
     AppState appState = static_cast<AppState>(status.state);
     switch (appState) {
     case AppState::Standby:
