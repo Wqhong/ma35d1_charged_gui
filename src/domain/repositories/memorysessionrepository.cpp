@@ -1,5 +1,5 @@
 #include "memorysessionrepository.h"
-#include "../../infrastructure/logging/logmanager.h"
+#include "infrastructure/logging/logmanager.h"
 #include <stdexcept>
 
 MemorySessionRepository::MemorySessionRepository()

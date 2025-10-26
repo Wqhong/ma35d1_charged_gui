@@ -3,7 +3,7 @@
 
 #include <chrono>
 #include <memory>
-#include "../../api/interfacedefinitions.h"
+#include "api/interfacedefinitions.h"
 #include "charginggun.h"
 
 /**

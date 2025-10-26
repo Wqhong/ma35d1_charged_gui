@@ -1,7 +1,7 @@
 #include "chargingservice.h"
 #include "../../infrastructure/logging/logmanager.h"
 #include "../../infrastructure/errorhandling/IErrorHandler.h"
-#include "../common/errorhandler.h"
+#include "../../common/utils/errorhandler.h"
 #include "../models/errorcodes.h"
 #include <stdexcept>
 #include <string>

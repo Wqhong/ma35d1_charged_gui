@@ -26,7 +26,7 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${ROOT_DIR}/src/common
     ${ROOT_DIR}/src/infrastructure/logging
-    ${ROOT_DIR}/src/communication
+    ${ROOT_DIR}/src/infrastructure/communication
 )
 
 # 查找所需的库
@@ -36,7 +36,7 @@ find_package(GTest REQUIRED)
 add_executable(shm_test
     ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_manager_test.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/shared_memory_interface_test.cpp
-    ${ROOT_DIR}/src/communication/ma35_shm.cpp
+    ${ROOT_DIR}/src/infrastructure/communication/ma35_shm.cpp
     ${ROOT_DIR}/src/infrastructure/logging/logmanager.cpp
     ${ROOT_DIR}/src/infrastructure/logging/logconfig.cpp
     ${ROOT_DIR}/src/infrastructure/logging/logutils.cpp

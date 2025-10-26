@@ -4,9 +4,9 @@
 #include <QObject>
 #include <functional>
 #include <map>
-#include "../../api/appstates.h"
-#include "../../api/uistatedata.h"
-#include "../../api/interfacedefinitions.h"
+#include "appstates.h"
+#include "uistatedata.h"
+#include "interfacedefinitions.h"
 
 /**
  * @brief 业务数据结构体

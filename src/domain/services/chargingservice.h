@@ -6,7 +6,7 @@
 #include "../models/charginggun.h"
 #include "../models/chargingsession.h"
 #include "../models/errorcodes.h"
-#include "../common/errorhandler.h"
+#include "../../common/utils/errorhandler.h"
 #include "../repositories/charginggunrepository.h"
 #include "../repositories/sessionrepository.h"
 #include "../../api/appstates.h"

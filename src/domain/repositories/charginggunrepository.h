@@ -3,7 +3,7 @@
 
 #include <memory>
 #include <vector>
-#include "../models/charginggun.h"
+#include "models/charginggun.h"
 
 // 前向声明
 class ChargingGun;

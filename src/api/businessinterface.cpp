@@ -1,6 +1,6 @@
 #include "businessinterface.h"
-#include "../infrastructure/eventbus/eventbus.h"
-#include "../infrastructure/eventbus/applicationevents.h"
+#include "infrastructure/eventbus/eventbus.h"
+#include "infrastructure/eventbus/applicationevents.h"
 
 BusinessInterface::BusinessInterface(QObject *parent) : QObject(parent)
 {

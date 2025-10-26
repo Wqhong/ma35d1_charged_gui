@@ -1,7 +1,7 @@
 #include "charginggun.h"
 #include <stdexcept>
-#include "../../infrastructure/logging/log_adapter.h"
-#include "../../infrastructure/logging/new_logmacros.h"
+#include "infrastructure/logging/log_adapter.h"
+#include "infrastructure/logging/new_logmacros.h"
 
 ChargingGun::ChargingGun(int id) 
     : m_id(id),

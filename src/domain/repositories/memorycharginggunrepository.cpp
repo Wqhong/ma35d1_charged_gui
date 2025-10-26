@@ -1,6 +1,6 @@
 #include "memorycharginggunrepository.h"
-#include "../models/charginggun.h"
-#include "../../infrastructure/logging/logmanager.h"
+#include "models/charginggun.h"
+#include "infrastructure/logging/logmanager.h"
 #include <stdexcept>
 
 MemoryChargingGunRepository::MemoryChargingGunRepository()

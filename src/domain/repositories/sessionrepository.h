@@ -4,7 +4,7 @@
 #include <memory>
 #include <vector>
 #include <QDateTime>
-#include "../models/chargingsession.h"
+#include "models/chargingsession.h"
 
 /**
  * @brief 会话仓储接口

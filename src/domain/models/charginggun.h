@@ -3,8 +3,8 @@
 
 #include <string>
 #include <memory>
-#include "../../api/interfacedefinitions.h"
-#include "../../api/appstates.h"
+#include "api/interfacedefinitions.h"
+#include "api/appstates.h"
 
 /**
  * @brief 充电枪实体类
