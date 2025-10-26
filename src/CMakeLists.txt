@@ -39,7 +39,7 @@ find_package(Qt5 REQUIRED COMPONENTS Core Gui Widgets)
 # 添加源文件
 set(GUI_SOURCES
     presentation/ui/mainwindow/mainwindow.cpp
-    api/businessinterface.cpp
+    application/impl/businessinterfaceimpl.cpp
     presentation/statemanagement/uistatemanager.cpp
     application/services/applicationcontroller.cpp
     application/usecases/chargerbusiness.cpp

@@ -1,6 +1,7 @@
 #include "applicationcontroller.h"
 #include "../ui/mainwindow/mainwindow.h"
 #include "../../api/businessinterface.h"
+#include "../impl/businessinterfaceimpl.h"
 #include "../statemanagement/uistatemanager.h"
 #include "../usecases/chargerbusiness.h"
 #include <QTextCodec>
@@ -72,7 +73,7 @@ void ApplicationController::createDefaultDependencies()
     }
     
     if (!m_businessInterface) {
-        m_businessInterface = new BusinessInterface();
+        m_businessInterface = new BusinessInterfaceImpl();
         m_shouldCleanupBusinessInterface = true;
     }
     
