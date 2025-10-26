@@ -100,7 +100,7 @@ set(GUI_FORMS
 
 # 添加资源文件
 set(GUI_RESOURCES
-    resources/resources.qrc
+    common/resources/resources.qrc
 )
 
 # 设置包含目录
@@ -123,7 +123,7 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/ui
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/ui/components
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/ui/mainwindow
-    ${CMAKE_CURRENT_SOURCE_DIR}/resources
+    ${CMAKE_CURRENT_SOURCE_DIR}/common/resources
 )
 
 # 创建主函数文件
