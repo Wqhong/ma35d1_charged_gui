@@ -14,7 +14,7 @@ set(SOURCES
 
 # 收集头文件
 set(HEADERS
-    IConfigManager.h
+
     ConfigSource.h
     ConfigValidator.h
 )

@@ -66,7 +66,7 @@
 
 **功能**：
 - 自动运行项目中的所有单元测试程序
-- 目前包含9个测试程序：charging_gun_test, config_test, errorhandling_test, event_bus_test, infra_test, log_adapter_test, logging_test, shm_test, communication_test
+- 目前包含9个测试程序：charging_gun_test, charging_gun_selection_test, errorhandling_test, event_bus_test, infra_test, log_adapter_test, logging_test, shm_test, communication_test
 - 将测试日志输出到`logs/tests`目录下，按测试程序名称分类存储
 - 提供彩色的测试结果输出，清晰显示测试通过或失败状态
 - 测试完成后生成汇总报告，包括总测试数、通过数和失败数
@@ -76,6 +76,20 @@
 chmod +x ./scripts/run_all_unit_tests.sh
 ./scripts/run_all_unit_tests.sh
 ```
+
+## 8. 测试模块依赖说明
+
+### 8.1 模拟测试模块 (simu_test目录)
+- **依赖要求**：纯Linux开发，**禁止依赖Qt框架**
+- **技术栈**：C++、POSIX线程库(pthread)、UNIX域套接字(AF_UNIX)
+- **功能**：作为独立进程运行，模拟充电桩状态变化，通过进程间通信通知界面进程
+- **开发限制**：不得引入任何Qt相关头文件或库，必须严格遵循Linux原生开发模式
+
+### 8.2 单元测试模块 (test_case目录)
+- **依赖要求**：可以使用gtest框架，**根据需要可适当依赖Qt框架**
+- **使用原则**：仅当被测试的组件本身依赖Qt时，才在测试中引入Qt依赖
+- **功能**：验证各个组件的独立功能是否正常
+- **灵活性**：允许根据测试对象的特性选择最适合的测试框架和依赖
 
 ### 7.2 GUI测试脚本 - run_gui_with_test.sh
 

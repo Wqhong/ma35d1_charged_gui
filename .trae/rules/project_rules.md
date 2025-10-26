@@ -5,8 +5,12 @@
 - 所有临时文件、日志、构建产物等必须存放在专门的子目录中
 
 ## 1. 测试模块定义
-- **模拟测试模块（simu_test目录）**：是一个独立的进程，纯linux开发，不能依赖Qt框架，模拟充电桩的变化过程，并通过进程间通信将状态通知给界面进程，用来验证界面进程的业务逻辑模块的功能是否正常。
-- **单元测试模块（test_case目录）**：可以使用gtest框架实现，根据需要可适当依赖Qt框架（如果测试对象本身依赖Qt），用于验证各个组件的独立功能是否正常。
+- **模拟测试模块（simu_test目录）**：是一个独立的进程，**纯Linux开发，不能依赖Qt框架**，模拟充电桩的变化过程，并通过进程间通信将状态通知给界面进程，用来验证界面进程的业务逻辑模块的功能是否正常。
+- **单元测试模块（test_case目录）**：可以使用gtest框架实现，**根据需要可适当依赖Qt框架**（如果测试对象本身依赖Qt），用于验证各个组件的独立功能是否正常。
+
+**重要说明：**
+- simu_test目录中的代码必须严格遵循Linux原生开发，禁止引入任何Qt相关头文件或库依赖
+- test_case目录中的单元测试可以根据被测试组件的实际依赖情况，选择性地使用Qt框架
 
 ## 2. 测试框架要求
 - 启动界面进程前务必先启动测试进程，界面进程会自动连接业务逻辑进程，业务逻辑进程会自动改变界面状态，界面进程会自动接收业务逻辑进程的状态变化通知，界面进程会自动更新界面状态
@@ -74,7 +78,7 @@ GUI进程的问题分析，优先通过log模块记录的log进行分析，记�
 
 **功能**：
 - 自动运行项目中的所有单元测试程序
-- 目前包含10个测试程序：charging_gun_test, charging_gun_selection_test, config_test, errorhandling_test, event_bus_test, infra_test, log_adapter_test, logging_test, shm_test, communication_test
+- 目前包含9个测试程序：charging_gun_test, charging_gun_selection_test, errorhandling_test, event_bus_test, infra_test, log_adapter_test, logging_test, shm_test, communication_test
 - 将测试日志输出到`logs/tests`目录下，按测试程序名称分类存储
 - 提供彩色的测试结果输出，清晰显示测试通过或失败状态
 - 测试完成后生成汇总报告，包括总测试数、通过数和失败数

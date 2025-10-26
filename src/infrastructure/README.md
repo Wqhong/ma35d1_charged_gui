@@ -69,33 +69,10 @@ eventBus.unsubscribe(id);
 
 ### 3. 配置管理模块 (config)
 
-配置管理模块负责配置文件的加载、保存和配置项的管理，支持多种数据类型。
+配置管理模块目前仅保留配置源接口，用于支持日志配置等基础功能。
 
 **主要类**: 
-- `IConfigManager`: 配置管理器接口，定义了配置管理的基本方法
-- `ConfigManager`: 配置管理器实现，支持配置文件的读写和配置项的管理
-
-**使用示例**: 
-```cpp
-// 获取配置管理器实例
-auto& configManager = Infrastructure::Config::ConfigManager::getInstance();
-
-// 初始化配置管理器
-configManager.initialize("config.ini");
-
-// 设置配置项
-configManager.setString("app.name", "MyApp");
-configManager.setInt("app.version", 1);
-configManager.setBool("app.debug", true);
-
-// 获取配置项
-std::string appName = configManager.getString("app.name");
-int appVersion = configManager.getInt("app.version");
-bool debugMode = configManager.getBool("app.debug");
-
-// 保存配置
-configManager.saveConfig();
-```
+- `ConfigSource`: 配置源接口，定义了配置访问的基本方法
 
 ### 4. 错误处理模块 (errorhandling)
 

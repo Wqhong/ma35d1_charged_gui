@@ -19,8 +19,7 @@
 #include "eventbus/EventBus.h"
 
 // 配置管理模块
-#include "config/IConfigManager.h"
-#include "config/ConfigManager.h"
+#include "config/ConfigSource.h"
 
 // 错误处理模块
 #include "errorhandling/IErrorHandler.h"

@@ -18,7 +18,6 @@ mkdir -p "${LOG_DIR}"
 TEST_PROGRAMS=(
     "charging_gun_test"
     "charging_gun_selection_test"
-    "config_test"
     "errorhandling_test"
     "event_bus_test"
     "infra_test"

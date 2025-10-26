@@ -94,13 +94,8 @@ build_all_linux_tests() {
     fi
     echo_info "共享内存测试构建成功！"
     
-    # 构建配置系统测试 (输出: config_test)
-    echo_info "\n===== 构建配置系统测试 (输出: config_test) ====="
-    if ! "${SCRIPT_DIR}/build_config_test.sh" --linux; then
-        echo_error "配置系统测试构建失败！立即停止脚本执行。"
-        return 1
-    fi
-    echo_info "配置系统测试构建成功！"
+
+
     
     # 构建通信模块测试 (输出: communication_test)
     echo_info "\n===== 构建通信模块测试 (输出: communication_test) ====="
@@ -134,17 +129,16 @@ build_all_linux_tests() {
     echo_info "测试可执行文件列表:"
     ls -la "${BIN_DIR}" | grep "_test"
     
-    echo_info "\n===== 构建和可执行文件对应关系 ====="
+    echo_info "===== 构建和可执行文件对应关系 ====="
     echo_info "1. build_root_eventbus_test.sh   -> event_bus_test"
     echo_info "2. build_domain_test.sh          -> charging_gun_test, log_adapter_test"
     echo_info "3. build_errorhandling_test.sh   -> errorhandling_test"
     echo_info "4. build_logging_test.sh         -> logging_test"
     echo_info "5. build_shm_test.sh             -> shm_test"
-    echo_info "6. build_config_test.sh          -> config_test"
-    echo_info "7. build_communication_test.sh   -> communication_test"
-    echo_info "8. build_infra_coverage_test.sh  -> infra_coverage_test"
-    echo_info "9. build_integration_tests.sh    -> infra_test"
-    echo_info "10. build_charging_gun_repository_test.sh -> charging_gun_repository_test"
+    echo_info "6. build_communication_test.sh   -> communication_test"
+    echo_info "7. build_infra_coverage_test.sh  -> infra_coverage_test"
+    echo_info "8. build_integration_tests.sh    -> infra_test"
+    echo_info "9. build_charging_gun_repository_test.sh -> charging_gun_repository_test"
     return 0
 }
 
@@ -159,7 +153,6 @@ clean_all_builds() {
         "build_errorhandling_test.sh"
         "build_logging_test.sh"
         "build_shm_test.sh"
-        "build_config_test.sh"
         "build_communication_test.sh"
         "build_infra_coverage_test.sh"
         "build_integration_tests.sh"
