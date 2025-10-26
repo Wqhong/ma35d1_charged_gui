@@ -2,7 +2,6 @@
 #include <fstream>
 #include <string>
 #include <cstdio>
-#include "../include/test_utils.h"
 #include "../../src/infrastructure/logging/new_logmacros.h"
 #include "../../src/infrastructure/logging/log_adapter.h"
 #include "../../src/infrastructure/logging/logutils.h"

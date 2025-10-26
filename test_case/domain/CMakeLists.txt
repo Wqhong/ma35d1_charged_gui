@@ -31,7 +31,6 @@ add_custom_target(
 add_executable(charging_gun_test
     charging_gun_test.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/domain/models/charginggun.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../test_case/include/test_utils.cpp
 )
 add_dependencies(charging_gun_test clean_old_target)
 
@@ -56,7 +55,6 @@ target_link_libraries(charging_gun_test
 add_executable(log_adapter_test
     log_adapter_test.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging/log_adapter.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../test_case/include/test_utils.cpp
 )
 add_dependencies(log_adapter_test clean_old_target)
 
@@ -91,7 +89,6 @@ endfunction()
 # 充电枪选择测试
 add_executable(charging_gun_selection_test
     charging_gun_selection_test.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../test_case/include/test_utils.cpp
 )
 add_dependencies(charging_gun_selection_test clean_old_target)
 
