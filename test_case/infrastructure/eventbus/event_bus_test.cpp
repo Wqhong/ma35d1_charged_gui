@@ -6,7 +6,7 @@
 #include <vector>
 #include <thread>
 #include <atomic>
-#include "../../src/infrastructure/eventbus/eventbus.h"
+#include "../../../src/infrastructure/eventbus/EventBus.h"
 
 // 定义一个测试事件类型，继承自Event基类
 class TestEvent : public Event {

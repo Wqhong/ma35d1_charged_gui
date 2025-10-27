@@ -119,7 +119,7 @@ set(EVENT_BUS_SOURCES
 
 # 添加测试源文件
 set(TEST_SOURCES
-    "${ROOT_DIR}/test_case/eventbus/event_bus_test.cpp"
+    "${ROOT_DIR}/test_case/infrastructure/eventbus/event_bus_test.cpp"
 )
 
 # 创建测试可执行文件

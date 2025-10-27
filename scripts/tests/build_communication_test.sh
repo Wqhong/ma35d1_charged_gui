@@ -7,7 +7,7 @@ set -e
 
 # 设置项目根目录
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../" && pwd)"
-TEST_DIR="${PROJECT_ROOT}/test_case/communication"
+TEST_DIR="${PROJECT_ROOT}/test_case/infrastructure/communication"
 BUILD_DIR="${PROJECT_ROOT}/build/test/communication"
 LOG_DIR="${PROJECT_ROOT}/logs/tests"
 

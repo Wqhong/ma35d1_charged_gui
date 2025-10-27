@@ -11,7 +11,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # 输出目录设置
-get_filename_component(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
+get_filename_component(ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../ ABSOLUTE)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${ROOT_DIR}/bin)
 
 # 目标文件名
@@ -21,7 +21,7 @@ set(TARGET_NAME logging_test)
 find_package(GTest REQUIRED)
 
 # 添加日志系统的源代码目录
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../../../src/infrastructure/logging)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../../src)
 
 # 添加测试源文件
@@ -34,7 +34,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
 )
 
 # 添加日志系统的源文件
-file(GLOB LOG_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging/*.cpp")
+file(GLOB LOG_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/infrastructure/logging/*.cpp")
 
 # 排除示例文件和测试文件
 list(FILTER LOG_SOURCES EXCLUDE REGEX ".*(logexample|log_demo|logging_test)\.cpp$")

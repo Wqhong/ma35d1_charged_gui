@@ -42,7 +42,7 @@ clean_build() {
 build_linux_errorhandling_test() {
     mkdir -p "${LINUX_ERRORHANDLING_TEST_BUILD_DIR}"
     cd "${LINUX_ERRORHANDLING_TEST_BUILD_DIR}"
-    cmake -DCMAKE_BUILD_TYPE=Release "${PROJECT_ROOT}/test_case/errorhandling"
+    cmake -DCMAKE_BUILD_TYPE=Release "${PROJECT_ROOT}/test_case/infrastructure/errorhandling"
     if [ $? -ne 0 ]; then
         echo_error "Linux ErrorHandling测试配置失败！"
         return 1

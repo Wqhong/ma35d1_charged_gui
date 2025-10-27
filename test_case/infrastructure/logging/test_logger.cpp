@@ -5,13 +5,13 @@
 #include <vector>
 
 // 导入日志系统相关头文件
-#include "../../src/infrastructure/logging/ILogger.h"
-#include "../../src/infrastructure/logging/LogFactory.h"
-#include "../../src/infrastructure/logging/StdLogConfig.h"
-#include "../../src/infrastructure/logging/ConsoleAppender.h"
-#include "../../src/infrastructure/logging/FileAppender.h"
-#include "../../src/infrastructure/logging/StdLogFormatter.h"
-#include "../../src/infrastructure/logging/log_macros.h"
+#include "../../../src/infrastructure/logging/ILogger.h"
+#include "../../../src/infrastructure/logging/LogFactory.h"
+#include "../../../src/infrastructure/logging/StdLogConfig.h"
+#include "../../../src/infrastructure/logging/ConsoleAppender.h"
+#include "../../../src/infrastructure/logging/FileAppender.h"
+#include "../../../src/infrastructure/logging/StdLogFormatter.h"
+#include "../../../src/infrastructure/logging/log_macros.h"
 
 // 测试日志配置和输出器
 class TestLogger : public ::testing::Test {

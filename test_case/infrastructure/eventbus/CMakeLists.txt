@@ -38,12 +38,13 @@ include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/interface
     ${CMAKE_CURRENT_SOURCE_DIR}/../../api
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../src/infrastructure/eventbus
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../mocks
 )
 
 # 添加重构后的事件总线源文件
 set(EVENT_BUS_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus/eventbus.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../src/infrastructure/eventbus/eventbus.cpp
 )
 
 # === EventBus测试 ===
@@ -57,8 +58,9 @@ target_include_directories(event_bus_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/interface
     ${CMAKE_CURRENT_SOURCE_DIR}/../../api
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../src/infrastructure/eventbus
     ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../mocks
 )
 target_link_libraries(event_bus_test PRIVATE
     ${GTEST_BOTH_LIBRARIES}
@@ -88,8 +90,9 @@ target_include_directories(new_event_bus_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/interface
     ${CMAKE_CURRENT_SOURCE_DIR}/../../api
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../src/infrastructure/eventbus
     ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../mocks
 )
 target_link_libraries(new_event_bus_test PRIVATE
     ${GTEST_BOTH_LIBRARIES}
@@ -119,8 +122,9 @@ target_include_directories(event_pool_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/interface
     ${CMAKE_CURRENT_SOURCE_DIR}/../../api
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../src/infrastructure/eventbus
     ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../mocks
 )
 target_link_libraries(event_pool_test PRIVATE
     ${GTEST_BOTH_LIBRARIES}
@@ -150,8 +154,9 @@ target_include_directories(event_bus_enhanced_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/interface
     ${CMAKE_CURRENT_SOURCE_DIR}/../../api
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../src/infrastructure/eventbus
     ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../mocks
 )
 target_link_libraries(event_bus_enhanced_test PRIVATE
     ${GTEST_BOTH_LIBRARIES}

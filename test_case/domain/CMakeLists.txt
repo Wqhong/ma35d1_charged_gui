@@ -8,6 +8,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# 直接设置输出目录到项目根目录的bin文件夹
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/../../bin)
+
 # 查找Qt包
 find_package(Qt5 COMPONENTS Core Test REQUIRED)
 
@@ -81,9 +84,7 @@ function(set_test_compile_options TARGET)
         -Wextra
         -pedantic
     )
-    set_target_properties(${TARGET} PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../bin
-    )
+    # 输出目录已在全局设置
 endfunction()
 
 # 充电枪选择测试

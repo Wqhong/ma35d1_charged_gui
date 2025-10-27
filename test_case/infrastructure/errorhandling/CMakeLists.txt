@@ -7,20 +7,17 @@ project(ErrorHandlingTest)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# 设置项目根目录
-set(PROJECT_ROOT_DIR ${CMAKE_CURRENT_LIST_DIR}/../../)
-
 # Add source files for the error handling module
 set(ERROR_HANDLING_SOURCES
-    ${PROJECT_ROOT_DIR}/src/infrastructure/errorhandling/StdErrorHandler.cpp
-    ${PROJECT_ROOT_DIR}/src/infrastructure/errorhandling/ErrorHandlerManager.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../src/infrastructure/errorhandling/StdErrorHandler.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../src/infrastructure/errorhandling/ErrorHandlerManager.cpp
 )
 
 # 添加自定义目标，在构建开始时删除旧的可执行文件
 add_custom_target(
     clean_old_target
-    COMMAND ${CMAKE_COMMAND} -E remove -f "${PROJECT_ROOT_DIR}/bin/errorhandling_test"
-    COMMAND ${CMAKE_COMMAND} -E remove -f "${PROJECT_ROOT_DIR}/bin/error_handler_test"
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_CURRENT_SOURCE_DIR}/../../../bin/errorhandling_test"
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_CURRENT_SOURCE_DIR}/../../../bin/error_handler_test"
     COMMENT "Removing old executable files"
 )
 
@@ -40,7 +37,8 @@ endif()
 # Add include directories
 target_include_directories(errorhandling_test
     PRIVATE
-        ${PROJECT_ROOT_DIR}/src/infrastructure/errorhandling
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../src/infrastructure/errorhandling
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../mocks
         ${GTEST_INCLUDE_DIRS}
 )
 
@@ -64,5 +62,5 @@ add_test(
 # Set output directory
 set_target_properties(errorhandling_test
     PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY ${PROJECT_ROOT_DIR}/bin
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../../bin
 )

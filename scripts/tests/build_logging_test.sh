@@ -39,7 +39,7 @@ LOG_DIR="${PROJECT_ROOT}/logs/tests"
 LOG_FILE="${LOG_DIR}/logging_interface_test.log"
 
 # 设置测试源代码目录
-LOGGING_TEST_SRC_DIR="${PROJECT_ROOT}/test_case/logging"
+LOGGING_TEST_SRC_DIR="${PROJECT_ROOT}/test_case/infrastructure/logging"
 
 # 确保日志目录存在
 mkdir -p "${LOG_DIR}"

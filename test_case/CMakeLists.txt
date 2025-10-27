@@ -13,15 +13,15 @@ find_package(Qt5 COMPONENTS Core Widgets Test REQUIRED)
 # 查找GTest包
 find_package(GTest REQUIRED)
 
-# 包含子目录中的测试
-add_subdirectory(eventbus)
-add_subdirectory(logging)
-add_subdirectory(shm)
-add_subdirectory(integration)
-add_subdirectory(errorhandling)
-add_subdirectory(coverage)
+# 包含子目录中的测试 - 按照四层架构组织
 add_subdirectory(domain)
-add_subdirectory(communication)
+add_subdirectory(integration)
+add_subdirectory(infrastructure)
+add_subdirectory(api)
+add_subdirectory(application)
+add_subdirectory(presentation)
+add_subdirectory(mocks)
+add_subdirectory(utils)
 
 # 设置编译选项
 if(CMAKE_COMPILER_IS_GNUCXX)

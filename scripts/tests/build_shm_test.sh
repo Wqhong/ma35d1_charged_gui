@@ -48,8 +48,8 @@ build_linux_shm_test() {
     echo_info "正在构建Linux版本的共享内存测试..."
     mkdir -p "${LINUX_SHM_TEST_BUILD_DIR}"
     cd "${LINUX_SHM_TEST_BUILD_DIR}"
-    # 只构建shm子目录的测试
-    cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXE_LINKER_FLAGS="-lrt" "${PROJECT_ROOT}/test_case/shm"
+    # 只构建persistence子目录的测试
+    cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXE_LINKER_FLAGS="-lrt" "${PROJECT_ROOT}/test_case/infrastructure/persistence"
     if [ $? -ne 0 ]; then
         echo_error "Linux共享内存测试配置失败！"
         return 1

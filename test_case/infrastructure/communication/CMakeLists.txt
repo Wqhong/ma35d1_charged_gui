@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.10)
 project(CommunicationTest LANGUAGES CXX)
 
 # 设置项目根目录
-get_filename_component(PROJECT_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
+get_filename_component(PROJECT_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../../ ABSOLUTE)
 # 输出目录设置
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_ROOT}/bin)
 
@@ -48,8 +48,9 @@ target_link_libraries(${TEST_NAME} PRIVATE
 # 添加包含目录
 target_include_directories(${TEST_NAME}
     PRIVATE
-        ${CMAKE_SOURCE_DIR}/src/communication
-        ${CMAKE_SOURCE_DIR}/test_case/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../src/infrastructure/communication
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../src/api
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../mocks
 )
 
 # 添加测试到CTest

@@ -3,9 +3,9 @@
 #include <thread>
 #include <gtest/gtest.h>
 #include "test_utils.h"
-#include "../../src/infrastructure/logging/ILogConfig.h"
-#include "../../src/infrastructure/logging/StdLogConfig.h"
-#include "../../src/infrastructure/logging/LogFactory.h"
+#include "../../../src/infrastructure/logging/ILogConfig.h"
+#include "../../../src/infrastructure/logging/StdLogConfig.h"
+#include "../../../src/infrastructure/logging/LogFactory.h"
 
 // 测试用临时文件路径
 const std::string TEST_LOG_FILE = "/tmp/charger_gui_test_macros.log";
