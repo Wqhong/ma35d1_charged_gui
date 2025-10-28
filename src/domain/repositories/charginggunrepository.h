@@ -1,9 +1,9 @@
 #ifndef CHARGINGGUNREPOSITORY_H
 #define CHARGINGGUNREPOSITORY_H
 
-#include <memory>
+#include "../../domain/models/charginggun.h"
 #include <vector>
-#include "models/charginggun.h"
+#include <memory>
 
 // 前向声明
 class ChargingGun;

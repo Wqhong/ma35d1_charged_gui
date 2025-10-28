@@ -1,7 +1,17 @@
 #include "charginggun.h"
 #include <stdexcept>
+
+#ifdef USE_LOGMANAGER_MOCK
+#include "../../test_case/mocks/logmanager_mock.h"
+// 简单的日志宏实现
+#define LOG_INFO(format, ...) LogManager::getInstance()->info(format, ##__VA_ARGS__)
+#define LOG_DEBUG(format, ...) LogManager::getInstance()->debug(format, ##__VA_ARGS__)
+#define LOG_WARNING(format, ...) LogManager::getInstance()->warning(format, ##__VA_ARGS__)
+#define LOG_ERROR(format, ...) LogManager::getInstance()->error(format, ##__VA_ARGS__)
+#else
 #include "infrastructure/logging/log_adapter.h"
 #include "infrastructure/logging/new_logmacros.h"
+#endif
 
 ChargingGun::ChargingGun(int id) 
     : m_id(id),
@@ -113,7 +123,7 @@ bool ChargingGun::stopCharging()
 
 void ChargingGun::reset()
 {
-    LOG_I("重置充电枪 %d 状态", m_id);
+    LOG_INFO("重置充电枪 %d 状态", m_id);
     m_state = ChargerDataTypes::GunState::OFFLINE;
     m_appState = AppState::Maintenance;
     m_isInUse = false;

@@ -1,6 +1,16 @@
 #include "memorycharginggunrepository.h"
-#include "models/charginggun.h"
+#include "../../domain/models/charginggun.h"
+
+#ifdef USE_LOGMANAGER_MOCK
+// 简单的日志宏实现
+#define LOG_INFO(format, ...) LogManager::getInstance()->info(format, ##__VA_ARGS__)
+#define LOG_DEBUG(format, ...) LogManager::getInstance()->debug(format, ##__VA_ARGS__)
+#define LOG_WARNING(format, ...) LogManager::getInstance()->warning(format, ##__VA_ARGS__)
+#define LOG_ERROR(format, ...) LogManager::getInstance()->error(format, ##__VA_ARGS__)
+#else
 #include "infrastructure/logging/logmanager.h"
+#endif
+
 #include <stdexcept>
 
 MemoryChargingGunRepository::MemoryChargingGunRepository()

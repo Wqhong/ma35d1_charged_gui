@@ -1,9 +1,18 @@
 #ifndef MEMORYCHARGINGGUNREPOSITORY_H
 #define MEMORYCHARGINGGUNREPOSITORY_H
 
-#include "charginggunrepository.h"
+#include "./charginggunrepository.h"
+#include "../../domain/models/charginggun.h"
 #include <mutex>
 #include <map>
+#include <vector>
+#include <memory>
+#include <string>
+#ifdef USE_LOGMANAGER_MOCK
+#include "../../test_case/mocks/logmanager_mock.h"
+#else
+#include "../../infrastructure/logging/logmanager.h"
+#endif
 
 /**
  * @brief 内存充电枪仓储实现

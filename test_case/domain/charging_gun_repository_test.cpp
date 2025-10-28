@@ -1,301 +1,223 @@
 #include <gtest/gtest.h>
-#include "../mocks/mock_charging_gun.h"
-#include "../mocks/mock_logger.h"
-#include <memory>
-#include <mutex>
-#include <map>
+#include "../../src/domain/repositories/charginggunrepositoryimpl.h"
+#include "../../src/domain/models/charginggun.h"
+#include "../../api/interfacedefinitions.h"
+#include "../../api/appstates.h"
 
-// 直接在测试中定义仓储接口，避免依赖实际实现
-class ChargingGunRepository {
-public:
-    using ChargingGunPtr = std::shared_ptr<ChargingGun>;
-    
-    virtual ~ChargingGunRepository() = default;
-    
-    // 根据ID获取充电枪
-    virtual ChargingGunPtr getGunById(int id) = 0;
-    
-    // 获取所有充电枪
-    virtual std::vector<ChargingGunPtr> getAllGuns() = 0;
-    
-    // 保存充电枪
-    virtual bool saveGun(ChargingGunPtr gun) = 0;
-    
-    // 删除充电枪
-    virtual bool deleteGun(int id) = 0;
-};
-
-// 内存实现的充电枪仓储
-class MemoryChargingGunRepository : public ChargingGunRepository {
-public:
-    using ChargingGunPtr = std::shared_ptr<ChargingGun>;
-    
-    MemoryChargingGunRepository() : m_initialized(false) {}
-    
-    ~MemoryChargingGunRepository() override {
-        if (m_initialized) {
-            close();
-        }
-    }
-    
-    // 初始化仓储，创建一些测试数据
-    void initialize() {
-        if (m_initialized) {
-            return;
-        }
-        
-        std::lock_guard<std::mutex> lock(m_mutex);
-        
-        // 创建两个充电枪用于测试
-        m_guns[1] = std::make_shared<ChargingGun>(1);
-        m_guns[2] = std::make_shared<ChargingGun>(2);
-        
-        m_initialized = true;
-        LOG_INFO_STREAM() << "MemoryChargingGunRepository initialized.";
-    }
-    
-    // 关闭仓储
-    void close() {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        m_guns.clear();
-        m_initialized = false;
-        LOG_INFO_STREAM() << "MemoryChargingGunRepository closed.";
-    }
-    
-    // 根据ID获取充电枪
-    ChargingGunPtr getGunById(int id) override {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        
-        auto it = m_guns.find(id);
-        if (it != m_guns.end()) {
-            return it->second;
-        }
-        
-        LOG_WARNING_STREAM() << "Gun with ID " << id << " not found.";
-        return nullptr;
-    }
-    
-    // 获取所有充电枪
-    std::vector<ChargingGunPtr> getAllGuns() override {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        
-        std::vector<ChargingGunPtr> result;
-        result.reserve(m_guns.size());
-        
-        for (const auto& pair : m_guns) {
-            result.push_back(pair.second);
-        }
-        
-        return result;
-    }
-    
-    // 保存充电枪
-    bool saveGun(ChargingGunPtr gun) override {
-        if (!gun) {
-            LOG_ERROR("Cannot save null gun.");
-            return false;
-        }
-        
-        std::lock_guard<std::mutex> lock(m_mutex);
-        m_guns[gun->getId()] = gun;
-        LOG_INFO_STREAM() << "Saved gun with ID " << gun->getId();
-        return true;
-    }
-    
-    // 删除充电枪
-    bool deleteGun(int id) override {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        
-        auto it = m_guns.find(id);
-        if (it != m_guns.end()) {
-            m_guns.erase(it);
-            LOG_INFO_STREAM() << "Deleted gun with ID " << id;
-            return true;
-        }
-        
-        LOG_WARNING_STREAM() << "Failed to delete gun with ID " << id << " - not found.";
-        return false;
-    }
-    
-private:
-    std::mutex m_mutex; // 用于线程安全
-    std::map<int, ChargingGunPtr> m_guns; // 存储充电枪的容器
-    bool m_initialized; // 初始化标志
-};
-
-/**
- * @brief 充电枪仓储接口测试
- */
 class ChargingGunRepositoryTest : public ::testing::Test {
 protected:
-    std::shared_ptr<ChargingGunRepository> repository;
-    
+    std::shared_ptr<ChargingGunRepositoryImpl> repository;
+
     void SetUp() override {
-        // 使用内存实现进行测试
-        repository = std::make_shared<MemoryChargingGunRepository>();
-        auto memRepo = std::dynamic_pointer_cast<MemoryChargingGunRepository>(repository);
-        if (memRepo) {
-            memRepo->initialize();
-        }
+        repository = std::make_shared<ChargingGunRepositoryImpl>();
+        ASSERT_TRUE(repository->initialize()) << "Repository initialization failed";
     }
-    
+
     void TearDown() override {
-        auto memRepo = std::dynamic_pointer_cast<MemoryChargingGunRepository>(repository);
-        if (memRepo) {
-            memRepo->close();
-        }
-        repository.reset();
+        repository->close();
     }
 };
 
-/**
- * @brief 测试获取现有充电枪
- */
-TEST_F(ChargingGunRepositoryTest, GetExistingGun) {
-    // 获取ID为1的充电枪
+// 测试初始化
+TEST_F(ChargingGunRepositoryTest, InitializeTest) {
+    EXPECT_TRUE(repository->getCount() > 0) << "Repository should have guns after initialization";
+}
+
+// 测试获取充电枪
+TEST_F(ChargingGunRepositoryTest, GetGunByIdTest) {
+    // 测试获取有效ID的充电枪
     auto gun = repository->getGunById(1);
-    
-    // 验证充电枪不为空且ID正确
-    EXPECT_TRUE(gun != nullptr);
-    EXPECT_EQ(gun->getId(), 1);
+    EXPECT_TRUE(gun != nullptr) << "Should be able to get gun with ID 1";
+    if (gun) {
+        EXPECT_EQ(gun->getId(), 1) << "Gun ID should be 1";
+    }
+
+    // 测试获取无效ID的充电枪
+    gun = repository->getGunById(999);
+    EXPECT_TRUE(gun == nullptr) << "Should return nullptr for non-existent gun ID";
 }
 
-/**
- * @brief 测试获取不存在的充电枪
- */
-TEST_F(ChargingGunRepositoryTest, GetNonExistingGun) {
-    // 获取不存在的充电枪
-    auto gun = repository->getGunById(999);
-    
-    // 验证返回空指针
-    EXPECT_TRUE(gun == nullptr);
-}
-
-/**
- * @brief 测试获取所有充电枪
- */
-TEST_F(ChargingGunRepositoryTest, GetAllGuns) {
-    // 获取所有充电枪
+// 测试获取所有充电枪
+TEST_F(ChargingGunRepositoryTest, GetAllGunsTest) {
     auto allGuns = repository->getAllGuns();
-    
-    // 验证至少有一个充电枪
-    EXPECT_FALSE(allGuns.empty());
-    
-    // 检查返回的充电枪ID是否在合理范围内
-    for (const auto& gun : allGuns) {
-        EXPECT_TRUE(gun != nullptr);
-        EXPECT_TRUE(gun->getId() > 0);
-    }
+    EXPECT_TRUE(allGuns.size() >= 2) << "Repository should have at least 2 guns";
+    EXPECT_EQ(allGuns.size(), repository->getCount()) << "getAllGuns() should return same count as getCount()";
 }
 
-/**
- * @brief 测试保存充电枪
- */
-TEST_F(ChargingGunRepositoryTest, SaveGun) {
+// 测试保存充电枪
+TEST_F(ChargingGunRepositoryTest, SaveGunTest) {
     // 创建新的充电枪
-    auto newGun = std::make_shared<ChargingGun>(3);
-    
+    auto newGun = std::make_shared<ChargingGun>(10);
+    newGun->setState(ChargerDataTypes::GunState::DISCONNECTED);
+    newGun->setAppState(AppState::Standby);
+
     // 保存充电枪
-    bool saveResult = repository->saveGun(newGun);
-    
+    bool saved = repository->saveGun(newGun);
+    EXPECT_TRUE(saved) << "Should be able to save a new gun";
+
     // 验证保存成功
-    EXPECT_TRUE(saveResult);
-    
-    // 验证能够获取保存的充电枪
-    auto retrievedGun = repository->getGunById(3);
-    EXPECT_TRUE(retrievedGun != nullptr);
-    EXPECT_EQ(retrievedGun->getId(), 3);
-}
-
-/**
- * @brief 测试保存空充电枪
- */
-TEST_F(ChargingGunRepositoryTest, SaveNullGun) {
-    // 尝试保存空指针
-    bool saveResult = repository->saveGun(nullptr);
-    
-    // 验证保存失败
-    EXPECT_FALSE(saveResult);
-}
-
-/**
- * @brief 测试删除现有充电枪
- */
-TEST_F(ChargingGunRepositoryTest, DeleteExistingGun) {
-    // 删除ID为1的充电枪
-    bool deleteResult = repository->deleteGun(1);
-    
-    // 验证删除成功
-    EXPECT_TRUE(deleteResult);
-    
-    // 验证充电枪已不存在
-    auto deletedGun = repository->getGunById(1);
-    EXPECT_TRUE(deletedGun == nullptr);
-}
-
-/**
- * @brief 测试删除不存在的充电枪
- */
-TEST_F(ChargingGunRepositoryTest, DeleteNonExistingGun) {
-    // 尝试删除不存在的充电枪
-    bool deleteResult = repository->deleteGun(999);
-    
-    // 验证删除失败
-    EXPECT_FALSE(deleteResult);
-}
-
-/**
- * @brief 测试更新现有充电枪
- */
-TEST_F(ChargingGunRepositoryTest, UpdateExistingGun) {
-    // 获取现有充电枪
-    auto gun = repository->getGunById(1);
-    ASSERT_TRUE(gun != nullptr);
-    
-    // 记录原始状态
-    auto originalState = gun->getState();
-    
-    // 更新状态
-    gun->setState(ChargerDataTypes::GunState::CONNECTED);
-    
-    // 保存更新
-    bool saveResult = repository->saveGun(gun);
-    EXPECT_TRUE(saveResult);
-    
-    // 重新获取并验证状态已更新
-    auto updatedGun = repository->getGunById(1);
-    EXPECT_TRUE(updatedGun != nullptr);
-    EXPECT_EQ(updatedGun->getState(), ChargerDataTypes::GunState::CONNECTED);
-    EXPECT_NE(updatedGun->getState(), originalState);
-}
-
-/**
- * @brief 测试批量操作
- */
-TEST_F(ChargingGunRepositoryTest, BatchOperations) {
-    // 初始状态下获取所有充电枪
-    auto initialGuns = repository->getAllGuns();
-    size_t initialCount = initialGuns.size();
-    
-    // 创建并保存多个新充电枪
-    for (int i = 10; i < 15; ++i) {
-        auto newGun = std::make_shared<ChargingGun>(i);
-        EXPECT_TRUE(repository->saveGun(newGun));
+    auto retrievedGun = repository->getGunById(10);
+    EXPECT_TRUE(retrievedGun != nullptr) << "Should be able to retrieve the saved gun";
+    if (retrievedGun) {
+        EXPECT_EQ(retrievedGun->getState(), ChargerDataTypes::GunState::DISCONNECTED) << "Gun state should be preserved";
+        EXPECT_EQ(retrievedGun->getAppState(), AppState::Standby) << "Gun app state should be preserved";
     }
-    
-    // 验证数量增加
-    auto afterSaveGuns = repository->getAllGuns();
-    EXPECT_EQ(afterSaveGuns.size(), initialCount + 5);
-    
-    // 删除部分充电枪
-    int deleteCount = 0;
-    for (int i = 10; i < 13; ++i) {
-        if (repository->deleteGun(i)) {
-            deleteCount++;
+
+    // 更新充电枪
+    retrievedGun->setState(ChargerDataTypes::GunState::CONNECTED);
+    saved = repository->saveGun(retrievedGun);
+    EXPECT_TRUE(saved) << "Should be able to update an existing gun";
+
+    // 验证更新成功
+    auto updatedGun = repository->getGunById(10);
+    EXPECT_TRUE(updatedGun != nullptr) << "Should be able to retrieve the updated gun";
+    if (updatedGun) {
+        EXPECT_EQ(updatedGun->getState(), ChargerDataTypes::GunState::CONNECTED) << "Gun state should be updated";
+    }
+}
+
+// 测试删除充电枪
+TEST_F(ChargingGunRepositoryTest, DeleteGunTest) {
+    // 创建并保存一个新的充电枪用于删除测试
+    auto newGun = std::make_shared<ChargingGun>(20);
+    repository->saveGun(newGun);
+
+    // 验证保存成功
+    EXPECT_TRUE(repository->exists(20)) << "New gun should exist before deletion";
+
+    // 删除充电枪
+    bool deleted = repository->deleteGun(20);
+    EXPECT_TRUE(deleted) << "Should be able to delete the gun";
+
+    // 验证删除成功
+    EXPECT_FALSE(repository->exists(20)) << "Gun should not exist after deletion";
+    EXPECT_TRUE(repository->getGunById(20) == nullptr) << "getGunById should return nullptr after deletion";
+
+    // 尝试删除不存在的充电枪
+    deleted = repository->deleteGun(999);
+    EXPECT_FALSE(deleted) << "Deleting non-existent gun should fail";
+}
+
+// 测试批量保存充电枪
+TEST_F(ChargingGunRepositoryTest, SaveGunsTest) {
+    std::vector<ChargingGunPtr> newGuns;
+    newGuns.push_back(std::make_shared<ChargingGun>(30));
+    newGuns.push_back(std::make_shared<ChargingGun>(31));
+    newGuns.push_back(std::make_shared<ChargingGun>(32));
+
+    // 批量保存
+    bool saved = repository->saveGuns(newGuns);
+    EXPECT_TRUE(saved) << "Should be able to save multiple guns";
+
+    // 验证保存成功
+    for (int i = 30; i <= 32; ++i) {
+        EXPECT_TRUE(repository->exists(i)) << "Gun " << i << " should exist after batch save";
+    }
+}
+
+// 测试根据状态获取充电枪
+TEST_F(ChargingGunRepositoryTest, GetGunsByStateTest) {
+    // 修改一些充电枪的状态以便测试
+    auto gun1 = std::make_shared<ChargingGun>(40);
+    gun1->setState(ChargerDataTypes::GunState::CONNECTED);
+    repository->saveGun(gun1);
+
+    auto gun2 = std::make_shared<ChargingGun>(41);
+    gun2->setState(ChargerDataTypes::GunState::CONNECTED);
+    repository->saveGun(gun2);
+
+    // 根据状态获取充电枪
+    auto connectedGuns = repository->getGunsByState(ChargerDataTypes::GunState::CONNECTED);
+    bool foundGuns = false;
+    for (const auto &gun : connectedGuns) {
+        if (gun && (gun->getId() == 40 || gun->getId() == 41)) {
+            foundGuns = true;
+            break;
         }
     }
-    
-    // 验证数量减少
-    auto afterDeleteGuns = repository->getAllGuns();
-    EXPECT_EQ(afterDeleteGuns.size(), initialCount + 5 - deleteCount);
+    EXPECT_TRUE(foundGuns) << "Should find guns with CONNECTED state";
+
+    // 获取不存在的状态
+    auto offlineGuns = repository->getGunsByState(ChargerDataTypes::GunState::OFFLINE);
+    // 这里不期望是空的，因为初始化时可能就有处于OFFLINE状态的枪
+}
+
+// 测试批量删除充电枪
+TEST_F(ChargingGunRepositoryTest, DeleteGunsTest) {
+    // 创建并保存几个新的充电枪用于删除测试
+    std::vector<ChargingGunPtr> gunsToDelete;
+    gunsToDelete.push_back(std::make_shared<ChargingGun>(50));
+    gunsToDelete.push_back(std::make_shared<ChargingGun>(51));
+    gunsToDelete.push_back(std::make_shared<ChargingGun>(52));
+    repository->saveGuns(gunsToDelete);
+
+    // 准备删除ID列表
+    std::vector<int> gunIds = {50, 51, 52, 999}; // 包含一个不存在的ID
+
+    // 批量删除
+    int deletedCount = repository->deleteGuns(gunIds);
+    EXPECT_EQ(deletedCount, 3) << "Should delete 3 guns (one ID is invalid)";
+
+    // 验证删除成功
+    for (int i = 50; i <= 52; ++i) {
+        EXPECT_FALSE(repository->exists(i)) << "Gun " << i << " should not exist after batch deletion";
+    }
+}
+
+// 测试检查充电枪是否存在
+TEST_F(ChargingGunRepositoryTest, ExistsTest) {
+    // 检查存在的充电枪
+    EXPECT_TRUE(repository->exists(1)) << "Gun with ID 1 should exist";
+
+    // 检查不存在的充电枪
+    EXPECT_FALSE(repository->exists(999)) << "Gun with ID 999 should not exist";
+
+    // 创建一个新充电枪后检查
+    auto newGun = std::make_shared<ChargingGun>(60);
+    repository->saveGun(newGun);
+    EXPECT_TRUE(repository->exists(60)) << "Newly created gun should exist";
+
+    // 删除后再检查
+    repository->deleteGun(60);
+    EXPECT_FALSE(repository->exists(60)) << "Deleted gun should not exist";
+}
+
+// 测试清空所有充电枪
+TEST_F(ChargingGunRepositoryTest, ClearTest) {
+    size_t initialCount = repository->getCount();
+    EXPECT_TRUE(initialCount > 0) << "Repository should have guns before clear";
+
+    // 清空所有充电枪
+    bool cleared = repository->clear();
+    EXPECT_TRUE(cleared) << "Should be able to clear all guns";
+
+    // 验证清空成功
+    EXPECT_EQ(repository->getCount(), 0) << "Repository should be empty after clear";
+    EXPECT_TRUE(repository->getAllGuns().empty()) << "getAllGuns() should return empty vector after clear";
+}
+
+// 测试刷新数据
+TEST_F(ChargingGunRepositoryTest, RefreshTest) {
+    // 先清空数据
+    repository->clear();
+    EXPECT_EQ(repository->getCount(), 0) << "Repository should be empty before refresh";
+
+    // 刷新数据
+    bool refreshed = repository->refresh();
+    EXPECT_TRUE(refreshed) << "Should be able to refresh data";
+
+    // 验证刷新成功
+    EXPECT_TRUE(repository->getCount() > 0) << "Repository should have guns after refresh";
+}
+
+// 测试持久化数据
+TEST_F(ChargingGunRepositoryTest, PersistTest) {
+    // 测试持久化方法（当前版本只记录日志）
+    bool persisted = repository->persist();
+    EXPECT_TRUE(persisted) << "Persist method should return true";
+}
+
+int main(int argc, char **argv) {
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
 }

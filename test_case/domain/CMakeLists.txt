@@ -27,6 +27,7 @@ add_custom_target(
     COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/charging_gun_test"
     COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/log_adapter_test"
     COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/charging_gun_selection_test"
+    COMMAND ${CMAKE_COMMAND} -E remove -f "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/charging_gun_repository_test"
     COMMENT "Removing old executable files"
 )
 
@@ -124,8 +125,8 @@ add_test(NAME charging_gun_selection_test COMMAND charging_gun_selection_test)
 
 # 添加便捷目标
 add_custom_target(run_domain_tests
-    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/../../bin bash -c "./charging_gun_test && ./log_adapter_test && ./charging_gun_selection_test"
-    DEPENDS charging_gun_test log_adapter_test charging_gun_selection_test
+    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/../../bin bash -c "./charging_gun_test && ./log_adapter_test && ./charging_gun_selection_test && ./charging_gun_repository_test"
+    DEPENDS charging_gun_test log_adapter_test charging_gun_selection_test charging_gun_repository_test
     COMMENT "Running all domain tests..."
 )
 
@@ -136,3 +137,46 @@ add_custom_target(run_domain_test
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../bin
     COMMENT "Running domain tests..."
 )
+
+# 便捷目标：运行充电枪仓储测试
+add_custom_target(run_repository_test
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/../../bin/charging_gun_repository_test
+    DEPENDS charging_gun_repository_test
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../bin
+    COMMENT "Running charging_gun_repository_test..."
+)
+
+# 充电枪仓储测试
+add_executable(charging_gun_repository_test
+    charging_gun_repository_test.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/domain/models/charginggun.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/domain/repositories/charginggunrepositoryimpl.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/domain/repositories/memorycharginggunrepository.cpp
+)
+add_dependencies(charging_gun_repository_test clean_old_target)
+
+# 设置充电枪仓储测试的编译选项
+set_test_compile_options(charging_gun_repository_test)
+
+# 链接依赖项
+target_link_libraries(charging_gun_repository_test
+    Qt5::Core
+    Qt5::Test
+    GTest::GTest
+    GTest::Main
+    logging
+)
+
+# 设置头文件搜索路径
+target_include_directories(charging_gun_repository_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/domain
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/domain/repositories
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/domain/models
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/api
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/logging
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+
+# 将测试添加到CTest
+add_test(NAME charging_gun_repository_test COMMAND charging_gun_repository_test)
