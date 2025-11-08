@@ -29,21 +29,15 @@ public:
     bool saveGun(const ChargingGunPtr &gun) override;
     bool deleteGun(int gunId) override;
     
-    /**
-     * @brief 初始化仓储
-     * 
-     * 预创建一些默认的充电枪实例
-     * @return 是否初始化成功
-     */
-    bool initialize();
-    
-    /**
-     * @brief 关闭仓储
-     * 
-     * 清理资源
-     * @return 是否关闭成功
-     */
-    bool close();
+    // 实现新添加的接口方法
+    bool saveGuns(const std::vector<ChargingGunPtr> &guns) override;
+    std::vector<ChargingGunPtr> getGunsByState(ChargerDataTypes::GunState state) override;
+    int deleteGuns(const std::vector<int> &gunIds) override;
+    bool exists(int gunId) override;
+    size_t getCount() const override;
+    bool clear() override;
+    bool initialize() override;
+    bool close() override;
     
 private:
     std::map<int, ChargingGunPtr> m_guns; // 存储所有充电枪

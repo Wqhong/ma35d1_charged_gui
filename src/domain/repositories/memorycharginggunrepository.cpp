@@ -12,6 +12,7 @@
 #endif
 
 #include <stdexcept>
+#include <algorithm>
 
 MemoryChargingGunRepository::MemoryChargingGunRepository()
 {
@@ -86,6 +87,104 @@ bool MemoryChargingGunRepository::deleteGun(int gunId)
         return false;
     } catch (const std::exception &e) {
         LOG_ERROR("删除充电枪失败: %s", e.what());
+        return false;
+    }
+}
+
+bool MemoryChargingGunRepository::saveGuns(const std::vector<ChargingGunPtr> &guns)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    
+    try {
+        bool allSuccess = true;
+        for (const auto &gun : guns) {
+            if (!gun) {
+                LOG_WARNING("跳过无效的充电枪指针");
+                allSuccess = false;
+                continue;
+            }
+            
+            int gunId = gun->getId();
+            m_guns[gunId] = gun;
+            LOG_DEBUG("批量保存充电枪: ID=%d", gunId);
+        }
+        
+        LOG_INFO("批量保存充电枪完成: 总数=%zu, 结果=%s", guns.size(), allSuccess ? "成功" : "部分失败");
+        return allSuccess;
+    } catch (const std::exception &e) {
+        LOG_ERROR("批量保存充电枪失败: %s", e.what());
+        return false;
+    }
+}
+
+std::vector<ChargingGunPtr> MemoryChargingGunRepository::getGunsByState(ChargerDataTypes::GunState state)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    std::vector<ChargingGunPtr> result;
+    
+    for (const auto &gunPair : m_guns) {
+        const auto &gun = gunPair.second;
+        if (gun && gun->getState() == state) {
+            result.push_back(gun);
+        }
+    }
+    
+    LOG_DEBUG("根据状态获取充电枪: 状态=%d, 找到=%zu个", static_cast<int>(state), result.size());
+    return result;
+}
+
+int MemoryChargingGunRepository::deleteGuns(const std::vector<int> &gunIds)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    
+    try {
+        int deletedCount = 0;
+        for (int gunId : gunIds) {
+            auto it = m_guns.find(gunId);
+            if (it != m_guns.end()) {
+                m_guns.erase(it);
+                deletedCount++;
+                LOG_DEBUG("批量删除充电枪: ID=%d", gunId);
+            } else {
+                LOG_WARNING("批量删除中未找到充电枪: ID=%d", gunId);
+            }
+        }
+        
+        LOG_INFO("批量删除充电枪完成: 请求删除=%zu个, 实际删除=%d个", gunIds.size(), deletedCount);
+        return deletedCount;
+    } catch (const std::exception &e) {
+        LOG_ERROR("批量删除充电枪失败: %s", e.what());
+        return 0;
+    }
+}
+
+bool MemoryChargingGunRepository::exists(int gunId)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    bool exists = m_guns.find(gunId) != m_guns.end();
+    LOG_DEBUG("检查充电枪是否存在: ID=%d, 结果=%s", gunId, exists ? "存在" : "不存在");
+    return exists;
+}
+
+size_t MemoryChargingGunRepository::getCount() const
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    size_t count = m_guns.size();
+    LOG_DEBUG("获取充电枪总数: %zu个", count);
+    return count;
+}
+
+bool MemoryChargingGunRepository::clear()
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    
+    try {
+        size_t countBefore = m_guns.size();
+        m_guns.clear();
+        LOG_INFO("清空充电枪数据: 已清空%d个充电枪", countBefore);
+        return true;
+    } catch (const std::exception &e) {
+        LOG_ERROR("清空充电枪数据失败: %s", e.what());
         return false;
     }
 }

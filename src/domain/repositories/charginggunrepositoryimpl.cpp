@@ -211,7 +211,7 @@ bool ChargingGunRepositoryImpl::exists(int gunId)
         return false;
     }
     
-    return m_memoryRepository->getGunById(gunId) != nullptr;
+    return m_memoryRepository->exists(gunId);
 }
 
 size_t ChargingGunRepositoryImpl::getCount() const
@@ -223,7 +223,7 @@ size_t ChargingGunRepositoryImpl::getCount() const
         return 0;
     }
     
-    return m_memoryRepository->getAllGuns().size();
+    return m_memoryRepository->getCount();
 }
 
 bool ChargingGunRepositoryImpl::clear()
@@ -235,23 +235,11 @@ bool ChargingGunRepositoryImpl::clear()
         return false;
     }
     
-    try {
-        // 清空所有充电枪
-        auto allGuns = m_memoryRepository->getAllGuns();
-        std::vector<int> gunIds;
-        for (const auto &gun : allGuns) {
-            if (gun) {
-                gunIds.push_back(gun->getId());
-            }
-        }
-        
-        deleteGuns(gunIds);
-        LOG_INFO("清空所有充电枪数据完成");
-        return true;
-    } catch (const std::exception &e) {
-        LOG_ERROR("清空充电枪数据失败: %s", e.what());
-        return false;
+    bool success = m_memoryRepository->clear();
+    if (success) {
+        LOG_INFO("充电枪仓储数据已清空");
     }
+    return success;
 }
 
 bool ChargingGunRepositoryImpl::refresh()
@@ -263,34 +251,21 @@ bool ChargingGunRepositoryImpl::refresh()
         return false;
     }
     
-    try {
-        // 当前版本只使用内存仓储，所以refresh只需要重新初始化
-        close();
-        bool success = initialize();
-        LOG_INFO("刷新充电枪数据%s", success ? "成功" : "失败");
-        return success;
-    } catch (const std::exception &e) {
-        LOG_ERROR("刷新充电枪数据失败: %s", e.what());
-        return false;
-    }
+    // 目前只有内存实现，所以刷新操作就是重新初始化
+    LOG_INFO("刷新充电枪仓储数据");
+    return m_memoryRepository->initialize();
 }
 
 bool ChargingGunRepositoryImpl::persist()
 {
     std::lock_guard<std::mutex> lock(m_mutex);
     
-    if (!m_isInitialized) {
-        LOG_ERROR("仓储未初始化");
+    if (!m_isInitialized || !m_memoryRepository) {
+        LOG_ERROR("仓储未初始化或内部仓储无效");
         return false;
     }
     
-    try {
-        // 当前版本只使用内存仓储，没有持久化存储
-        // 这里可以扩展为保存到文件、数据库等
-        LOG_DEBUG("持久化充电枪数据（当前版本仅记录日志）");
-        return true;
-    } catch (const std::exception &e) {
-        LOG_ERROR("持久化充电枪数据失败: %s", e.what());
-        return false;
-    }
+    // 目前只有内存实现，所以持久化操作只是记录日志
+    LOG_INFO("持久化充电枪仓储数据: 总数=%zu", m_memoryRepository->getCount());
+    return true;
 }

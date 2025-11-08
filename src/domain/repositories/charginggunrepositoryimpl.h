@@ -65,7 +65,7 @@ public:
      * 初始化内部的内存仓储并准备数据
      * @return 是否初始化成功
      */
-    bool initialize();
+    bool initialize() override;
     
     /**
      * @brief 关闭仓储
@@ -73,7 +73,7 @@ public:
      * 清理资源
      * @return 是否关闭成功
      */
-    bool close();
+    bool close() override;
     
     /**
      * @brief 批量保存充电枪
@@ -82,7 +82,7 @@ public:
      * @param guns 充电枪列表
      * @return 是否全部保存成功
      */
-    bool saveGuns(const std::vector<ChargingGunPtr> &guns);
+    bool saveGuns(const std::vector<ChargingGunPtr> &guns) override;
     
     /**
      * @brief 根据状态获取充电枪
@@ -91,7 +91,7 @@ public:
      * @param state 充电枪状态
      * @return 符合条件的充电枪列表
      */
-    std::vector<ChargingGunPtr> getGunsByState(ChargerDataTypes::GunState state);
+    std::vector<ChargingGunPtr> getGunsByState(ChargerDataTypes::GunState state) override;
     
     /**
      * @brief 批量删除充电枪
@@ -100,7 +100,7 @@ public:
      * @param gunIds 充电枪ID列表
      * @return 删除的充电枪数量
      */
-    int deleteGuns(const std::vector<int> &gunIds);
+    int deleteGuns(const std::vector<int> &gunIds) override;
     
     /**
      * @brief 检查充电枪是否存在
@@ -108,21 +108,21 @@ public:
      * @param gunId 充电枪ID
      * @return 是否存在
      */
-    bool exists(int gunId);
+    bool exists(int gunId) override;
     
     /**
      * @brief 获取充电枪总数
      * 
      * @return 充电枪总数
      */
-    size_t getCount() const;
+    size_t getCount() const override;
     
     /**
      * @brief 清空所有充电枪数据
      * 
      * @return 是否清空成功
      */
-    bool clear();
+    bool clear() override;
     
     /**
      * @brief 刷新数据（从持久化存储重新加载，如果有的话）
