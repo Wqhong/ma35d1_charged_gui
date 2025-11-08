@@ -63,8 +63,8 @@ check_dependencies() {
     fi
     
     # 检查测试目录是否存在
-    if [ ! -d "${PROJECT_ROOT}/test_case/eventbus" ]; then
-        echo_error "测试目录不存在: ${PROJECT_ROOT}/test_case/eventbus"
+    if [ ! -d "${PROJECT_ROOT}/test_case/infrastructure" ]; then
+        echo_error "测试目录不存在: ${PROJECT_ROOT}/test_case/infrastructure"
         return 1
     fi
     
@@ -99,7 +99,7 @@ build_linux_eventbus_test() {
     
     # 运行CMake配置
     echo_info "正在配置CMake..."
-    cmake -DCMAKE_BUILD_TYPE=Release "${PROJECT_ROOT}/test_case/eventbus" 2>&1 | tee -a "${LOG_FILE}"
+    cmake -DCMAKE_BUILD_TYPE=Release "${PROJECT_ROOT}/test_case/infrastructure" 2>&1 | tee -a "${LOG_FILE}"
     if [ $? -ne 0 ]; then
         echo_error "Linux EventBus测试配置失败！"
         echo_error "详细信息请查看日志: ${LOG_FILE}"
@@ -115,27 +115,25 @@ build_linux_eventbus_test() {
         return 1
     fi
     
-    echo_success "Linux EventBus测试构建成功！"
-    echo_success "测试可执行文件位于: ${LINUX_EVENTBUS_TEST_BUILD_DIR}"
+    echo_info "测试可执行文件位于: ${LINUX_EVENTBUS_TEST_BUILD_DIR}"
     
     # 运行测试
 echo_info "正在运行测试..."
 echo "\n========= 测试结果 =========" >> "${LOG_FILE}"
 
-# 运行eventbus_test
-echo "\n----- EventBus测试结果 -----" >> "${LOG_FILE}"
-if ! ${PROJECT_ROOT}/bin/eventbus_test 2>&1 | tee -a "${LOG_FILE}"; then
-    echo_error "EventBus测试执行失败！"
-    return 1
-fi
-EVENT_BUS_RESULT=0
-
-# 综合测试结果
-if [ ${EVENT_BUS_RESULT} -eq 0 ]; then
-        echo_success "EventBus测试通过！"
-    TEST_RESULT=0
+# 运行EventBusBatchTest测试
+echo "\n----- EventBusBatchTest测试结果 -----" >> "${LOG_FILE}"
+if [ -f "${LINUX_EVENTBUS_TEST_BUILD_DIR}/EventBusBatchTest" ]; then
+    if ! ${LINUX_EVENTBUS_TEST_BUILD_DIR}/EventBusBatchTest 2>&1 | tee -a "${LOG_FILE}"; then
+        echo_error "EventBusBatchTest测试失败！"
+        TEST_RESULT=1
+    else
+        echo_success "EventBusBatchTest测试通过！"
+        echo_success "Linux EventBus测试构建成功！"
+        TEST_RESULT=0
+    fi
 else
-    echo_error "测试失败！"
+    echo_error "找不到测试可执行文件: ${LINUX_EVENTBUS_TEST_BUILD_DIR}/EventBusBatchTest"
     TEST_RESULT=1
 fi
     

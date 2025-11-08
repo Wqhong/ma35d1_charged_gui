@@ -8,6 +8,8 @@
 #include <QMetaType>
 #include <QVariant>
 #include <QDebug>
+#include <QTimer>
+#include "IEventBus.h"
 #include <functional>
 #include <typeindex>
 #include <chrono>
@@ -17,8 +19,9 @@
 
 // 事件基类
 class Event : public IEvent {
-    Q_GADGET
+    // 移除Q_GADGET宏以避免编译问题
 public:
+    // 虚析构函数
     virtual ~Event() = default;
     
     // 构造函数
@@ -90,7 +93,7 @@ private:
 Q_DECLARE_METATYPE(std::shared_ptr<Event>)
 
 // 事件总线类 - 实现组件间低耦合通信
-class EventBus : public QObject {
+class EventBus : public QObject, public IEventBus {
     Q_OBJECT
 
 public:
@@ -134,7 +137,7 @@ public:
     void publishOnMainThread(const EventType& event);
     
     // 取消订阅（通过订阅ID）
-    void unsubscribe(uint64_t subscriptionId);
+    bool unsubscribe(SubscriptionId subscriptionId) override;
     
     // 取消指定对象的所有订阅并返回移除数量
     size_t unsubscribeAll(QObject* object);
@@ -149,9 +152,18 @@ public:
     // 取消所有订阅
     void unsubscribeAll();
     
-    // 获取订阅数量
+    // 获取订阅数量（模板方法）
     template<typename EventType>
     int getSubscriptionCount();
+    
+    // 实现IEventBus接口的非模板虚方法
+    size_t getSubscriptionCount() const override;
+    
+    // 实现IEventBus接口的unsubscribeAll方法
+    size_t unsubscribeAll(const void* object) override;
+    
+    // 实现IEventBus接口的cleanupExpiredSubscriptions方法
+    size_t cleanupExpiredSubscriptions() override;
     
     // 检查订阅ID是否有效
     bool isValidSubscription(uint64_t subscriptionId) const;
@@ -164,10 +176,33 @@ public:
     
     // 获取当前总订阅数
     size_t getTotalSubscriptionCount() const;
+    
+    // 配置事件批处理
+    void setBatchConfig(const EventBatchConfig& config);
+    
+    // 获取当前批处理配置
+    EventBatchConfig getBatchConfig() const;
+    
+    // 刷新批处理队列（立即处理所有批处理事件）
+    void flushBatchQueue();
+    
+    // 实现IEventBus接口的方法
+    virtual size_t publishImpl(const Event& event);
+    virtual size_t publishImpl(const Event& event, bool useBatch);
+    virtual bool publishOnMainThreadImpl(const Event& event);
+    virtual size_t getSubscriptionCountImpl(const std::type_index& eventType) const;
+    virtual SubscriptionId subscribeImpl(const std::type_index& eventType, GenericEventHandler handler, const void* source = nullptr, std::shared_ptr<EventFilter> filter = nullptr);
+    virtual size_t unsubscribeAllImpl(const std::type_index& eventType);
+    
+    // 辅助方法
+    size_t dispatchEventImpl(const std::type_info& eventType, const QVariant& eventVariant);
 
 private slots:
     // 内部槽函数，用于在主线程中处理事件
-    void handleEventInMainThread(const QVariant& eventVariant, const QString& eventTypeName);
+    Q_INVOKABLE void handleEventInMainThread(const QVariant& eventVariant, const QString& eventTypeName);
+    
+    // 内部槽函数，用于处理批处理事件
+    void processBatchEvents();
 
 private:
     // 私有构造函数（单例模式）
@@ -200,11 +235,31 @@ private:
         }
     };
     
+    // 批处理事件结构体
+    struct BatchedEvent {
+        std::type_index eventType;         // 事件类型
+        QVariant eventData;                // 事件数据
+        EventPriority priority;            // 事件优先级
+        uint64_t timestamp;                // 事件时间戳
+    };
+    
     // 事件监听器映射
     QMap<std::type_index, QList<Subscription>> m_listeners;
     
+    // 批处理事件队列
+    std::vector<BatchedEvent> m_batchQueue;
+    
+    // 批处理配置
+    EventBatchConfig m_batchConfig;
+    
+    // 批处理计时器
+    QTimer* m_batchTimer;
+    
     // 互斥锁，保证线程安全
     mutable QMutex m_mutex;
+    
+    // 批处理队列专用锁（减少锁竞争）
+    QMutex m_batchQueueMutex;
     
     // 单例实例
     static std::atomic<EventBus*> m_instance;

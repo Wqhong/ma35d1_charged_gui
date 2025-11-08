@@ -19,6 +19,11 @@ add_executable(infra_coverage_test
     infra_coverage_test.cpp
 )
 
+# 添加事件总线批处理测试目标
+add_executable(EventBusBatchTest
+    EventBusBatchTest.cpp
+)
+
 # 包含头文件目录
 target_include_directories(infra_coverage_test PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src
@@ -56,3 +61,51 @@ add_test(NAME infra_coverage_test COMMAND infra_coverage_test)
 set_target_properties(infra_coverage_test PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../bin
 )
+
+# 创建事件总线库
+add_library(eventbus_lib STATIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus/EventBus.cpp
+)
+
+# 为eventbus_lib添加Qt5依赖
+target_link_libraries(eventbus_lib PRIVATE Qt5::Core)
+
+# 测试EventBusBatchTest - 修复版本
+add_executable(EventBusBatchTest 
+    EventBusBatchTest.cpp
+)
+set_target_properties(EventBusBatchTest PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}
+    COMPILE_FLAGS "-fpermissive"
+)
+
+# 为库文件设置包含目录
+target_include_directories(eventbus_lib PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus
+)
+
+# 添加Qt5依赖
+target_link_libraries(EventBusBatchTest PRIVATE
+    eventbus_lib
+    Qt5::Core
+    gtest
+    pthread
+)
+
+# 添加包含目录 - 使用绝对路径
+target_include_directories(EventBusBatchTest PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/infrastructure/eventbus
+    ${GTEST_INCLUDE_DIRS}
+)
+
+# 链接必要的库
+target_link_libraries(EventBusBatchTest PRIVATE
+    ${GTEST_LIBRARIES}
+    Qt5::Core
+    pthread
+)
+
+# 添加测试
+add_test(NAME EventBusBatchTest COMMAND EventBusBatchTest)
