@@ -8,12 +8,13 @@ set(LIB_NAME eventbus)
 
 # 收集源文件
 set(SOURCES
-    eventbus.cpp
+    EventBus.cpp
 )
 
 # 收集头文件
 set(HEADERS
-    eventbus.h
+    EventBus.h
+    IEventBus.h
     applicationevents.h
 )
 

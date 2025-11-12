@@ -55,9 +55,7 @@ set(GUI_SOURCES
     presentation/ui/components/chargingstatuswidget.cpp
     presentation/ui/components/chargedstatuswidget.cpp
     presentation/ui/components/maintenancewidget.cpp
-    infrastructure/eventbus/eventbus.cpp
-    infrastructure/eventbus/eventbus.h
-    infrastructure/eventbus/applicationevents.h
+    # 使用eventbus库而不是直接引用源文件
     # ConfigManager相关文件已删除，因为未被使用
     domain/models/charginggun.cpp
     domain/models/chargingsession.cpp
@@ -158,8 +156,11 @@ target_link_libraries(${GUI_TARGET_NAME} PRIVATE
     Qt5::Core
     Qt5::Gui
     Qt5::Widgets
-    infrastructure
+    eventbus
     ${CMAKE_DL_LIBS}
+    logging
+    communication
+    errorhandling
 )
 
 # 设置定义

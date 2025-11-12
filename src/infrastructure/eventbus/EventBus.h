@@ -27,6 +27,11 @@ public:
     // 构造函数
     Event(EventPriority priority = EventPriority::NORMAL) : m_priority(priority) {}
     
+    // 元对象支持
+    static const QMetaObject staticMetaObject;
+    virtual const QMetaObject* metaObject() const;
+    virtual int qt_metacall(QMetaObject::Call call, int id, void** argv);
+    
     // 获取事件类型ID
     std::type_index getEventType() const override {
         return typeid(*this);

@@ -6,6 +6,7 @@
 #include <QObject>
 #include <mutex>
 #include <condition_variable>
+// 日志系统通过logmacros.h使用
 
 /**
  * @brief IPC通信适配器类
@@ -45,6 +46,18 @@ public:
      */
     IPCClient* getIPCClient();
     
+    /**
+     * @brief 设置最大重试次数
+     * @param attempts 重试次数
+     */
+    void setMaxRetryAttempts(int attempts);
+    
+    /**
+     * @brief 设置重试间隔
+     * @param milliseconds 重试间隔(毫秒)
+     */
+    void setRetryInterval(int milliseconds);
+    
 private slots:
     /**
      * @brief 处理接收到的状态消息
@@ -58,6 +71,16 @@ private slots:
      */
     void onErrorOccurred(const QString &errorMsg);
     
+    /**
+     * @brief 处理连接成功事件
+     */
+    void onConnected();
+    
+    /**
+     * @brief 处理连接断开事件
+     */
+    void onDisconnected();
+    
 private:
     IPCClient* m_ipcClient;                       // 底层IPCClient实例
     std::string m_socketPath;                     // 套接字路径
@@ -68,6 +91,9 @@ private:
     int m_lastError;                              // 最后错误码
     std::string m_lastErrorString;                // 最后错误描述
     bool m_dataReady;                             // 数据就绪标志
+    int m_maxRetryAttempts;                       // 最大重试次数
+    int m_retryInterval;                          // 重试间隔(毫秒)
+    // 日志系统通过logmacros.h集成
 };
 
 #endif // IPC_COMMUNICATION_ADAPTER_H
